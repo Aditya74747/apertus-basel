@@ -9,7 +9,7 @@
   :root { --ink:#0b2a5b; --muted:#5a6880; --line:#e3e8ef; --soft:#f4f7fb; --accent:#0077b6; --accent-ink:#fff;
           --franchise:#3f6fd1; --sb:#e39b2d; --insurer:#3aa38a; --warn:#fff6e0; }
   * { box-sizing:border-box; }
-  html,body { height:100%; margin:0; }
+  html,body { height:100%; margin:0; } body { position:relative; }
   body { font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#fff; display:flex; flex-direction:column; }
   header { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); }
   .avatar { width:46px; height:46px; border-radius:50%; background:#e8f6fd; border:2px solid #00A5DF; flex:none; position:relative; }
@@ -35,9 +35,48 @@
   .icon svg { width:20px; height:20px; }
   .notice { margin:0; padding:6px 14px; font-size:12px; color:#5c4300; background:var(--warn); border-bottom:1px solid #f0dfa8; }
   #log { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px; scroll-behavior:smooth; }
-  .msg { max-width:88%; padding:10px 13px; border-radius:14px; white-space:normal; word-wrap:break-word; }
-  .user { align-self:flex-end; background:linear-gradient(135deg,#00A5DF,#0077b6); color:var(--accent-ink); border-bottom-right-radius:4px; }
-  .bot { align-self:flex-start; background:var(--soft); border-bottom-left-radius:4px; }
+  .msg { max-width:92%; white-space:normal; word-wrap:break-word; }
+  /* Calm reading layout: Franzi's answers are plain text with a small action row; the user's turns are pills. */
+  .user { align-self:flex-end; background:#e3f4fc; color:var(--ink); padding:7px 13px; border-radius:16px; max-width:80%; font-size:14.5px; }
+  .bot { align-self:flex-start; font-size:15.5px; line-height:1.6; padding:2px 2px 0; }
+  .bot > p:first-child::before { content:""; }
+  .acts { display:flex; gap:2px; margin-top:6px; }
+  .acts button { border:0; background:none; color:#7a879b; width:30px; height:30px; border-radius:8px; cursor:pointer; display:grid; place-items:center; }
+  .acts button:hover { background:var(--soft); color:var(--ink); }
+  .acts button[aria-pressed=true] { color:#0077b6; background:#e3f4fc; }
+  .acts svg { width:16px; height:16px; }
+  .menu { position:absolute; right:10px; top:52px; z-index:20; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 30px rgba(11,42,91,.16);
+          padding:6px; min-width:210px; display:none; }
+  .menu.on { display:block; }
+  .menu button, .menu a { display:flex; align-items:center; gap:10px; width:100%; border:0; background:none; font:inherit; font-size:14px; color:var(--ink);
+          padding:9px 10px; border-radius:8px; cursor:pointer; text-decoration:none; text-align:left; }
+  .menu button:hover, .menu a:hover { background:var(--soft); }
+  .menu .sw { margin-left:auto; width:34px; height:20px; border-radius:10px; background:#cfd8e3; position:relative; transition:background .15s; flex:none; }
+  .menu .sw::after { content:""; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .15s; }
+  .menu [aria-checked=true] .sw { background:#00A5DF; } .menu [aria-checked=true] .sw::after { left:16px; }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
+  /* First-run card: a few things first (name stays in this tab, never sent). */
+  #intro { position:absolute; inset:0; z-index:30; background:linear-gradient(180deg,#f3fbfe 0%,#ffffff 45%); display:none; flex-direction:column; padding:22px 22px 18px; overflow:auto; }
+  #intro.on { display:flex; }
+  #intro .ipen { width:150px; height:150px; align-self:center; position:relative; }
+  #intro .ipen img { width:120px; height:120px; position:absolute; left:15px; top:15px; }
+  #intro h2 { font-size:26px; font-weight:600; margin:6px 0 2px; letter-spacing:-.01em; }
+  #intro h2 em { font-style:normal; color:#0077b6; }
+  #intro .sub { color:var(--muted); margin:0 0 18px; }
+  #intro label.f { display:block; font-size:13px; color:var(--muted); margin:0 0 6px; }
+  #intro input[type=text] { width:100%; border:1.5px solid #bfe3f4; border-radius:12px; padding:11px 13px; font:inherit; color:var(--ink); background:#fff; }
+  #intro input[type=text]:focus { outline:none; border-color:#00A5DF; box-shadow:0 0 0 4px rgba(0,165,223,.15); }
+  #intro .hint { font-size:12px; color:var(--muted); margin:6px 0 16px; }
+  #intro .opts { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+  #intro .opt { display:flex; align-items:center; gap:10px; border:1.5px solid #dbe6ef; border-radius:12px; padding:10px 12px; cursor:pointer; background:#fff; }
+  #intro .opt:has(input:checked) { border-color:#00A5DF; background:#f0f9fe; }
+  #intro .opt input { accent-color:#0077b6; width:18px; height:18px; }
+  #intro .langs { display:flex; gap:6px; margin-bottom:20px; }
+  #intro .langs button { flex:1; border:1.5px solid #dbe6ef; background:#fff; border-radius:10px; padding:8px 0; font:inherit; font-weight:600; color:var(--ink); cursor:pointer; }
+  #intro .langs button[aria-pressed=true] { border-color:#00A5DF; background:#00A5DF; color:#fff; }
+  #intro .go { margin-top:auto; border:0; border-radius:14px; padding:14px; font:inherit; font-weight:600; font-size:16px; color:#fff; cursor:pointer;
+               background:linear-gradient(135deg,#00A5DF,#0068a8); box-shadow:0 8px 20px rgba(0,119,182,.3); }
+  #intro .go:hover { filter:brightness(1.05); }
   .bot a { color:var(--accent); }
   .bot p { margin:0 0 8px; } .bot p:last-child { margin:0; }
   .typing { color:var(--muted); font-style:italic; }
@@ -64,16 +103,18 @@
   #memory { display:none; align-items:center; gap:6px; flex-wrap:wrap; padding:6px 14px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); background:#fbfcfe; }
   #memory b { color:var(--ink); font-weight:600; }
   #memory button { margin-left:auto; border:0; background:none; color:var(--accent); font:inherit; cursor:pointer; }
-  form { display:flex; align-items:flex-end; gap:8px; padding:10px 12px 8px; border-top:1px solid var(--line); }
-  textarea { flex:1; resize:none; border:1px solid #cdd6e3; border-radius:12px; padding:10px 12px; font:inherit; color:var(--ink); max-height:130px; min-height:44px; }
-  textarea:focus { outline:2px solid #9cbcf0; border-color:transparent; }
-  .round { width:44px; height:44px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; flex:none; }
-  .round svg { width:20px; height:20px; }
-  #mic { background:#fff; color:#0077b6; box-shadow:inset 0 0 0 2px #00A5DF; }
+  form { display:flex; align-items:flex-end; gap:6px; margin:8px 12px 6px; padding:6px; border:1.5px solid #cfe3ef; border-radius:26px; background:#fff;
+         box-shadow:0 4px 16px rgba(11,42,91,.07); transition:border-color .15s, box-shadow .15s; }
+  form:focus-within { border-color:#00A5DF; box-shadow:0 0 0 4px rgba(0,165,223,.12); }
+  textarea { flex:1; resize:none; border:0; padding:9px 4px; font:inherit; font-size:15px; color:var(--ink); max-height:130px; min-height:38px; background:none; }
+  textarea:focus { outline:none; }
+  .round { width:38px; height:38px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; flex:none; }
+  .round svg { width:18px; height:18px; }
+  #mic { background:#eaf7fd; color:#0077b6; }
   #mic:hover { background:#eaf7fd; }
   #mic.rec { background:#d93a3a; color:#fff; animation:pulse 1.2s infinite; }
-  #send { background:linear-gradient(135deg,#00A5DF,#0068a8); color:#fff; box-shadow:0 4px 12px rgba(0,120,190,.30); }
-  #send:disabled { opacity:.45; cursor:default; }
+  #send { background:linear-gradient(135deg,#00A5DF,#0068a8); color:#fff; }
+  #send:disabled { background:#d5e3ec; cursor:default; }
   @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(217,58,58,.45);} 50% { box-shadow:0 0 0 8px rgba(217,58,58,0);} }
   .status { min-height:18px; padding:0 14px 8px; font-size:12px; color:var(--muted); }
   .foot { display:flex; justify-content:space-between; padding:0 14px 10px; font-size:12px; }
@@ -87,10 +128,33 @@
   <div class="avatar" id="avatar" aria-hidden="true"><img src="/static/penguin-head.svg" alt="" width="40" height="40"></div>
   <div><h1 data-t="title"></h1><p data-t="subtitle"></p></div>
   <div class="hbtn">
-    <button class="icon" id="new" type="button" data-title="newChat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
+    <button class="icon" id="more" type="button" data-title="more" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
     <button class="icon" id="close" type="button" data-title="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 </header>
+<div class="menu" id="menu" role="menu">
+  <button type="button" role="menuitemcheckbox" id="autoread" aria-checked="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg><span data-t="autoRead"></span><span class="sw" aria-hidden="true"></span></button>
+  <button type="button" role="menuitem" id="new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span data-t="newChat"></span></button>
+  <button type="button" role="menuitem" id="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-t="profile"></span></button>
+  <hr>
+  <a role="menuitem" id="human2" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-t="human"></span></a>
+</div>
+<section id="intro" aria-labelledby="introTitle">
+  <div class="ipen" id="ipen"><img src="/static/penguin.svg" alt=""></div>
+  <h2 id="introTitle"></h2>
+  <p class="sub" data-t="introSub"></p>
+  <label class="f" for="nick" data-t="askName"></label>
+  <input type="text" id="nick" maxlength="30" autocomplete="given-name">
+  <p class="hint" data-t="nameHint"></p>
+  <label class="f" data-t="askFor"></label>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="who" value="adult" checked><span data-t="forMe"></span></label>
+    <label class="opt"><input type="radio" name="who" value="child"><span data-t="forChild"></span></label>
+  </div>
+  <label class="f" data-t="askLang"></label>
+  <div class="langs" id="langs"><button type="button" data-l="de">DE</button><button type="button" data-l="fr">FR</button><button type="button" data-l="it">IT</button><button type="button" data-l="en">EN</button></div>
+  <button type="button" class="go" id="go" data-t="go"></button>
+</section>
 <section id="stage" aria-live="polite">
   <div class="pen" id="pen"><img src="/static/penguin.svg" alt=""></div>
   <div id="say"><b>Franzi</b><span id="sayText"></span></div>
@@ -120,6 +184,11 @@ const TXT = {
         listening:"Ich höre zu… nochmals 🎤 drücken zum Beenden.", transcribing:"Transkribiere…", checkTranscript:"Bitte prüfen und bei Bedarf korrigieren, dann senden.",
         noMic:"Kein Mikrofon verfügbar. Bitte tippen Sie Ihre Frage.", thinking:"Suche in den Quellen…", error:"Das hat nicht geklappt. Bitte nochmals versuchen oder mit einer Person sprechen.",
         moods:{ idle:"Fragen Sie mich etwas, ich höre gern zu.", sleep:"Zzz… Psst, einfach fragen, dann bin ich wach!", listening:"Ich höre zu…", thinking:"Ich denke nach und suche Quellen…", talking:"Ich erkläre es Ihnen.", happy:"Gerechnet! So teilt sich die Rechnung auf." },
+        more:"Mehr", autoRead:"Antworten vorlesen", profile:"Name & Sprache ändern",
+        introTitle:"Hoi! Ich bin <em>Franzi</em>.", introSub:"Kurz vorab, dann erkläre ich Ihnen Franchise & Selbstbehalt.",
+        askName:"Wie darf ich Sie nennen? (optional)", nameHint:"Nur ein Vorname. Er bleibt in diesem Browser-Tab und wird nicht an den Server geschickt.",
+        askFor:"Für wen fragen Sie?", forMe:"Für mich (ab 19 Jahren)", forChild:"Für ein Kind (0–18 Jahre)", askLang:"Sprache", go:"Los geht's",
+        helloName:"Grüezi {name}, ich bin **Franzi**!", copy:"Kopieren", read:"Vorlesen", good:"Hilfreich", bad:"Nicht hilfreich", copied:"Kopiert.",
         remembered:"Gemerkt:", bill:"Rechnung", franchise:"Franchise", used:"schon bezahlt", exhausted:"ausgeschöpft", child:"Kind", forget:"Vergessen",
         youPay:"Sie zahlen", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Versicherung", steps:"Rechenweg anzeigen", sources:"Quellen",
         external:"Spracherkennung über einen externen Dienst (ElevenLabs).", local:"Spracherkennung lokal (Whisper).", offline:"Demo-Modus ohne Sprachmodell: Antworten zeigen nur Berechnung und Quellen." },
@@ -132,6 +201,11 @@ const TXT = {
         listening:"J'écoute… appuyez à nouveau sur 🎤 pour terminer.", transcribing:"Transcription…", checkTranscript:"Vérifiez et corrigez si nécessaire, puis envoyez.",
         noMic:"Pas de microphone disponible. Veuillez écrire votre question.", thinking:"Recherche dans les sources…", error:"Cela n'a pas fonctionné. Réessayez ou parlez à une personne.",
         moods:{ idle:"Posez-moi une question, je vous écoute.", sleep:"Zzz… Psst, posez une question et je me réveille !", listening:"Je vous écoute…", thinking:"Je réfléchis et je cherche des sources…", talking:"Je vous explique.", happy:"Calculé ! Voici la répartition." },
+        more:"Plus", autoRead:"Lire les réponses à voix haute", profile:"Changer nom et langue",
+        introTitle:"Salut ! Je suis <em>Franzi</em>.", introSub:"Deux petites choses, puis je vous explique franchise et quote-part.",
+        askName:"Comment puis-je vous appeler ? (facultatif)", nameHint:"Seulement un prénom. Il reste dans cet onglet et n'est pas envoyé au serveur.",
+        askFor:"Pour qui posez-vous la question ?", forMe:"Pour moi (dès 19 ans)", forChild:"Pour un enfant (0–18 ans)", askLang:"Langue", go:"C'est parti",
+        helloName:"Bonjour {name}, je suis **Franzi** !", copy:"Copier", read:"Lire à voix haute", good:"Utile", bad:"Pas utile", copied:"Copié.",
         remembered:"Retenu :", bill:"Facture", franchise:"Franchise", used:"déjà payé", exhausted:"atteinte", child:"Enfant", forget:"Oublier",
         youPay:"Vous payez", franchisePart:"Franchise", sbPart:"Quote-part (10 %)", insurerPart:"Assurance", steps:"Afficher le calcul", sources:"Sources",
         external:"Reconnaissance vocale par un service externe (ElevenLabs).", local:"Reconnaissance vocale locale (Whisper).", offline:"Mode démo sans modèle de langue : calcul et sources uniquement." }
@@ -162,9 +236,47 @@ function scroll() { log.scrollTop = log.scrollHeight; }
 function bubble(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; log.appendChild(d); scroll(); return d; }
 function setStatus(t) { statusEl.textContent = t || ""; }
 
+// Read aloud with the browser's built-in voices (runs on the device; nothing is sent anywhere).
+const LOCALE = { de: "de-CH", fr: "fr-CH", it: "it-CH", en: "en-GB" };
+let autoRead = sessionStorage.getItem("franzi-autoread") === "1";
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[*#_`>\[\]]/g, "").replace(/https?:\/\/\S+/g, ""));
+  u.lang = LOCALE[lang] || "de-CH";
+  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith(u.lang.slice(0, 2)));
+  if (v) u.voice = v;
+  u.onstart = () => mood("talking");
+  u.onend = () => mood("idle");
+  speechSynthesis.speak(u);
+}
+const ICON = {
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
+  read: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  good: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 10v11H3V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg>',
+  bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M17 14V3h4v11zM17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 6.4 3H17"/></svg>'
+};
+// Copy / read aloud / thumbs under an answer. Feedback stays on screen only (nothing is logged).
+function addActions(el, getText) {
+  const row = document.createElement("div"); row.className = "acts";
+  for (const k of ["copy", "read", "good", "bad"]) {
+    const b = document.createElement("button"); b.type = "button"; b.title = T[k]; b.setAttribute("aria-label", T[k]); b.innerHTML = ICON[k];
+    if (k === "good" || k === "bad") b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      if (k === "copy") { navigator.clipboard && navigator.clipboard.writeText(getText()); setStatus(T.copied); }
+      else if (k === "read") speak(getText());
+      else { row.querySelectorAll("[aria-pressed]").forEach(x => x.setAttribute("aria-pressed", String(x === b && x.getAttribute("aria-pressed") !== "true"))); }
+    };
+    row.appendChild(b);
+  }
+  el.appendChild(row);
+}
+
 function greet() {
   log.innerHTML = "";
-  const b = bubble("bot", md(T.hello));
+  const nick = sessionStorage.getItem("franzi-name");
+  const hello = nick ? T.hello.replace(/^[^!]*!/, () => T.helloName.replace("{name}", () => nick)) : T.hello;
+  const b = bubble("bot", md(hello));
   const chips = document.createElement("div"); chips.className = "chips"; chips.style.marginTop = "10px";
   T.chips.forEach(c => { const x = document.createElement("button"); x.type = "button"; x.className = "chip"; x.textContent = c; x.onclick = () => ask(c); chips.appendChild(x); });
   b.appendChild(chips);
@@ -218,7 +330,7 @@ async function ask(text) {
   const b = bubble("bot", `<span class="typing">${T.thinking}</span>`);
   let meta = null, answer = "";
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, text }) });
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, text, person: sessionStorage.getItem("franzi-person") || null }) });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const reader = r.body.getReader(), dec = new TextDecoder();
     let buf = "";
@@ -236,6 +348,8 @@ async function ask(text) {
         else if (ev.type === "delta") { answer += ev.text; paint(); }
         else if (ev.type === "done") {
           answer = ev.text || answer; paint(); renderMemory(ev.slots);
+          addActions(b, () => answer);
+          if (autoRead && answer) speak(answer);
           // A finished calculation gets a little hop; a hand-over gets a wave towards the buttons.
           if (meta && meta.calc) { mood("happy"); setTimeout(() => mood("idle"), 1400); }
           else if (meta && meta.actions && meta.actions.length) { mood("idle"); penguin && penguin.wave(); }
@@ -311,20 +425,60 @@ function autosize() { q.style.height = "auto"; q.style.height = Math.min(q.scrol
 q.addEventListener("input", () => { autosize(); send.disabled = !q.value.trim() || busy; });
 q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
 $("f").addEventListener("submit", e => { e.preventDefault(); ask(q.value); });
-$("new").addEventListener("click", () => { reset(); if (penguin) penguin.wave(); });
-$("close").addEventListener("click", () => parent.postMessage({ type: "vb-close" }, "*"));
+$("new").addEventListener("click", () => { closeMenu(); reset(); if (penguin) penguin.wave(); });
+const menuEl = $("menu"), moreBtn = $("more");
+function closeMenu() { menuEl.classList.remove("on"); moreBtn.setAttribute("aria-expanded", "false"); }
+moreBtn.addEventListener("click", e => { e.stopPropagation(); const on = !menuEl.classList.contains("on"); menuEl.classList.toggle("on", on); moreBtn.setAttribute("aria-expanded", String(on)); });
+document.addEventListener("click", e => { if (!menuEl.contains(e.target)) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+const ar = $("autoread");
+ar.setAttribute("aria-checked", String(autoRead));
+ar.addEventListener("click", () => { autoRead = !autoRead; sessionStorage.setItem("franzi-autoread", autoRead ? "1" : "0"); ar.setAttribute("aria-checked", String(autoRead)); if (!autoRead && window.speechSynthesis) speechSynthesis.cancel(); });
+$("settings").addEventListener("click", () => { closeMenu(); showIntro(); });
+
+// First run: name (stays in the tab), adult/child (sets the yearly cap), language.
+function showIntro() {
+  const intro = $("intro");
+  $("introTitle").innerHTML = T.introTitle;
+  $("nick").value = sessionStorage.getItem("franzi-name") || "";
+  const who = sessionStorage.getItem("franzi-person") || "adult";
+  intro.querySelectorAll("input[name=who]").forEach(x => x.checked = x.value === who);
+  $("langs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l === lang)));
+  intro.classList.add("on");
+  $("nick").focus();
+}
+$("langs").addEventListener("click", e => {
+  const l = e.target.dataset && e.target.dataset.l;
+  if (!l || l === lang) return;
+  sessionStorage.setItem("franzi-name", $("nick").value.trim());
+  const u = new URL(location.href); u.searchParams.set("lang", l); u.searchParams.set("intro", "1"); location.replace(u);
+});
+$("go").addEventListener("click", () => {
+  const nick = $("nick").value.trim().replace(/[<>]/g, "").slice(0, 30);
+  const who = ($("intro").querySelector("input[name=who]:checked") || {}).value || "adult";
+  const changed = who !== (sessionStorage.getItem("franzi-person") || "adult");
+  sessionStorage.setItem("franzi-name", nick);
+  sessionStorage.setItem("franzi-person", who);
+  sessionStorage.setItem("franzi-intro", "done");
+  $("intro").classList.remove("on");
+  if (changed) reset(); else greet();
+  if (penguin) penguin.wave();
+  q.focus();
+});
+$("close").addEventListener("click", () => { if (window.speechSynthesis) speechSynthesis.cancel(); parent.postMessage({ type: "vb-close" }, "*"); });
 
 (async () => {
   try {
     const c = await (await fetch("/api/config")).json();
     links = c.links || {};
-    $("human").href = links.contact || "#";
+    $("human").href = $("human2").href = links.contact || "#";
     session = c.session;  // a fresh conversation per page load; the server forgets old ones after 30 min
     $("q").title = c.external_asr ? T.external : T.local;
     if (!c.llm) setStatus(T.offline);
   } catch (e) { console.error(e); }
   if (!session) session = crypto.getRandomValues(new Uint32Array(4)).join("-");
   greet();
+  if (sessionStorage.getItem("franzi-intro") !== "done" || params.get("intro") === "1") showIntro();
 })();
 </script>
 </body>

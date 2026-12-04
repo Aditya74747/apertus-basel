@@ -71,3 +71,13 @@ def test_recommendation_links_to_priminfo(client):
 def test_input_limits(client):
     assert client.post("/api/chat", json={"session": "short", "text": "hi"}).status_code == 422
     assert client.post("/api/chat", json={"session": "session-x-123", "text": "x" * 1001}).status_code == 422
+
+
+def test_person_from_first_run_card(client):
+    r = client.post("/api/chat", json={"session": "session-kid-123", "text": "Franchise 0, Rechnung 5000 Franken, noch nichts bezahlt",
+                                       "person": "child"})
+    ev = [json.loads(l) for l in r.text.splitlines() if l.strip()]
+    assert ev[-1]["slots"]["person"] == "child"
+    assert ev[0]["calc"]["patient_total"] == 350  # child cap
+    bad = {"session": "session-kid-456", "text": "hi", "person": "someone"}
+    assert client.post("/api/chat", json=bad).status_code == 422
