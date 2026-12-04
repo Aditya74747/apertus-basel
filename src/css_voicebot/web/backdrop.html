@@ -13,7 +13,7 @@
   .badge { position:fixed; left:50%; top:8px; transform:translateX(-50%); font:12px system-ui,sans-serif; color:#5c4300; background:#fff4d6cc;
            border:1px solid #f0dfa8; border-radius:12px; padding:2px 10px; z-index:5; }
   /* Live language switch laid over the screenshot's own De/Fr/It/En buttons (which are only pixels). */
-  #langs { position:fixed; z-index:6; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:999px; }
+  #langs { box-sizing:border-box; position:fixed; z-index:6; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:999px; }
   #langs button { border:0; background:none; cursor:pointer; border-radius:50%; color:#5b6fa3; font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
                   font-weight:500; padding:0; display:grid; place-items:center; transition:background .15s; }
   #langs button:hover { background:#f2f4f8; }
@@ -33,7 +33,7 @@
     s.dataset.contactUrl = "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html";
     document.body.appendChild(s);
 
-    // Where the screenshot's language buttons are, as fractions of the image (centre x of De…En, centre y,
+    // Fallback: where the screenshot's language buttons are, as fractions of the image (centre x of De…En, centre y,
     // button size as a fraction of the image width). Tune with ?langpos=x1,x2,x3,x4,y,size if a new
     // screenshot puts them elsewhere; ?langpos=off hides the switch.
     var pos = (q.get("langpos") || "0.8558,0.8935,0.9312,0.9689,0.0575,0.0377").split(",").map(Number);
@@ -70,7 +70,57 @@
     });
     document.addEventListener("claris-lang", function (e) { mark(e.detail); });   // switched inside the widget menu
     mark(cur);
-    if (bg.complete) place(); else bg.addEventListener("load", place);
+    // Find the buttons in the screenshot itself, so any screenshot size works: the active language is a
+    // light grey disc in the top-right corner; the four labels are the ink clusters on its row.
+    function detect() {
+      try {
+        var w = bg.naturalWidth, h = bg.naturalHeight, x0 = Math.floor(w * 0.6), y1 = Math.floor(h * 0.2);
+        var c = document.createElement("canvas"); c.width = w - x0; c.height = y1;
+        var g = c.getContext("2d"); g.drawImage(bg, -x0, 0);
+        var px = g.getImageData(0, 0, c.width, y1).data, W = c.width;
+        function disc(x, y) {   // light grey-blue fill of the active button
+          var i = (y * W + x) * 4, r = px[i], gg = px[i + 1], bb = px[i + 2];
+          return r > 215 && r < 240 && bb > r + 4 && bb - r < 22 && gg >= r - 2;
+        }
+        // Longest solid horizontal run per row; the disc gives the longest ones, stacked around one centre.
+        var rows = [], best = 0, bestMid = 0;
+        for (var y = 0; y < y1; y++) {
+          var run = 0, len = 0, mid = 0;
+          for (var x = 0; x < W; x++) {
+            if (disc(x, y)) { run++; if (run > len) { len = run; mid = x - run / 2; } } else run = 0;
+          }
+          rows.push([len, mid]);
+          if (len > best) { best = len; bestMid = mid; }
+        }
+        var d = best, minY = 1e9, maxY = -1;
+        rows.forEach(function (rw, y) { if (rw[0] >= d * 0.45 && Math.abs(rw[1] - bestMid) < d * 0.25) { minY = Math.min(minY, y); maxY = Math.max(maxY, y); } });
+        var minX = bestMid - d / 2, maxX = bestMid + d / 2;
+        if (d < 12 || maxY < 0 || Math.abs((maxY - minY) - d) > d * 0.35) return false;
+        var cy = (minY + maxY) / 2, band = [Math.round(cy - d * 0.3), Math.round(cy + d * 0.3)], cols = [];
+        for (var x2 = 0; x2 < W; x2++) {
+          var ink = false;
+          for (var y2 = band[0]; y2 <= band[1] && !ink; y2++) {
+            var j = (y2 * W + x2) * 4;
+            if (px[j + 2] - px[j] > 25 && px[j] < 170) ink = true;                 // bluish text
+          }
+          if (ink) cols.push(x2);
+        }
+        var groups = [], start = null, prev = null;
+        cols.forEach(function (x3) {
+          if (start === null) start = x3;
+          else if (x3 - prev > d * 0.3) { groups.push((start + prev) / 2); start = x3; }
+          prev = x3;
+        });
+        if (start !== null) groups.push((start + prev) / 2);
+        if (groups.length < 4) return false;
+        var g4 = groups.slice(-4);
+        if (Math.abs(g4[3] - (minX + maxX) / 2) > d * 0.5) return false;           // last label sits in the disc
+        pos = g4.map(function (gx) { return (gx + x0) / w; }).concat([cy / h, d / w]);
+        return true;
+      } catch (e) { return false; }
+    }
+    function ready() { if (!q.get("langpos")) detect(); place(); }
+    if (bg.complete) ready(); else bg.addEventListener("load", ready);
     addEventListener("resize", place);
   </script>
 </body>

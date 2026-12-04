@@ -226,4 +226,4 @@ when CUDA DLLs are missing.
 ### 2026-12-04 · Jiaqi + Claude · language switch in the widget and on the backdrop demo
 
 - Help menu header has De · Fr · It · En; switching rebuilds the widget in that language (menu stays open) and the assistant panel opens in it. The choice is remembered (`localStorage claris-lang`). API: `window.Claris.setLang("fr")`.
-- `/backdrop`: the screenshot's own language buttons were only pixels. A live switch now sits exactly on top of them (positions as fractions of the image, mapped through `object-fit:cover`; tune with `?langpos=x1,x2,x3,x4,y,size`, hide with `?langpos=off`). Clicking it switches the widget; the screenshot itself stays as it is.
+- `/backdrop`: the screenshot's own language buttons were only pixels. A live switch now sits exactly on top of them. It finds them in the screenshot itself (the grey disc of the active language plus the four labels on its row), so any screenshot size works; fallback positions as fractions of the image, mapped through `object-fit:cover`; tune with `?langpos=x1,x2,x3,x4,y,size`, hide with `?langpos=off`). Clicking it switches the widget; the screenshot itself stays as it is.
