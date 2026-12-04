@@ -9,7 +9,7 @@ from functools import lru_cache
 
 from bag_scraper.retrieve import SYSTEM_PROMPT, BM25Index, Hit
 
-from . import guardrails, llm
+from . import guardrails, llm, scope_policy
 from .calculator import ASSUMPTIONS, CostSplit, chf, split_bill
 from .config import settings
 from .documents import Bill, Document
@@ -205,7 +205,7 @@ def _bill_check_lines(doc: Document) -> list[str]:
 def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str,
                    lang2: str | None = None, doc: Document | None = None) -> list[dict]:
     rule = INTENT_RULES.get("document" if doc else intent.name, INTENT_RULES["explain"])
-    system = SYSTEM_PROMPT + "\n\nAUFGABE: " + rule
+    system = scope_policy.POLICY + "\n" + SYSTEM_PROMPT + "\n\nAUFGABE: " + rule
     system += "\nHalte dich kurz (höchstens etwa 120 Wörter): die Antwort wird auf dem Handy gelesen."
     system += "\n" + NO_MEDICAL_ADVICE
     if guardrails.mentions_health(question):
@@ -224,7 +224,8 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
     user += f"FRAGE: {question}\n\n{ANSWER_IN[lang]}"
     if lang2:
         user += f" {SUMMARY_IN[lang2]}"
-    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": system},
+            {"role": "user", "content": scope_policy.data_message(untrusted_context=user)}]
 
 
 def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict]) -> str:
@@ -313,6 +314,11 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None) ->
         texts = [REFER_PERSONAL_DATA.get(l, REFER_PERSONAL_DATA["de"]) for l in dict.fromkeys([lang, lang2]) if l]
         return _fixed(question, intent.name, lang, lang2, "\n\n".join(texts), **doc_kw), None
 
+    # Document text is an indirect-injection surface, even when its title says insurance.
+    if doc and scope_policy.injection(doc.name + "\n" + doc.text):
+        return _fixed(question, "injection", lang, lang2,
+                      guardrails.REPLIES["injection"].get(lang, guardrails.REPLIES["injection"]["de"])), None
+
     # 3. Documents: must contain text and be about health insurance.
     if doc:
         problem = "empty" if doc.is_empty else None if guardrails.document_in_scope(doc.text) else "off_topic"
@@ -336,6 +342,14 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None) ->
     # 5. Retrieval.
     hint = RETRIEVAL_HINTS.get(name, "") + (" " + FR_RETRIEVAL_HINT if "fr" in (lang, lang2) else "")
     hits = index().search(question + " " + hint, k=k or settings.top_k, per_source=1)
+    hits = [h for h in hits if len(h.chunk["context"]) <= scope_policy.MAX_CONTEXT
+            and not scope_policy.injection("\n".join(str(h.chunk.get(key, ""))
+                                                      for key in ("context", "title", "url", "citation")))]
+    if not hits:
+        return _fixed(question, "off_topic", lang, lang2,
+                      "Ich finde dafür keine verlässliche Quelle. Bitte wenden Sie sich an CSS."
+                      if lang != "fr" else
+                      "Je ne trouve pas de source fiable. Veuillez contacter la CSS."), None
     sources = _sources(hits)
 
     a = Answer(question, name, lang, "", lang2, sources, calc, suggestions=suggest(
@@ -361,8 +375,10 @@ def make_visual(a: Answer) -> Visual:
         return a.visual
     if a.visual_messages:
         try:
-            v = parse_visual(llm.chat(a.visual_messages, temperature=0.2, max_tokens=450,
-                                       model=settings.visual_model))
+            raw = llm.chat([{"role": "system", "content": scope_policy.POLICY}, *a.visual_messages],
+                           temperature=0.2, max_tokens=450, model=settings.visual_model)
+            # Validate all text before parsing/truncating it into visible SVG labels.
+            v = parse_visual(raw) if _output_allowed(raw, a.sources) else None
             if v:
                 a.visual = v
                 return v
@@ -375,17 +391,42 @@ def make_visual(a: Answer) -> Visual:
 def answer(question: str, k: int | None = None, doc: Document | None = None) -> Answer:
     a, messages = prepare(question, k, doc)
     if messages:
-        a.text = llm.chat(messages)
+        _finalize(a, llm.chat(messages))
     make_visual(a)
     return a
 
 
 def answer_stream(question: str, k: int | None = None, doc: Document | None = None) -> Iterator[Answer]:
-    """Yield the same Answer object with growing text, for the live demo (picture: see make_visual)."""
+    """Buffer generated text until the output guard passes; never leak a rejected prefix."""
     a, messages = prepare(question, k, doc)
     if not messages:
         yield a
         return
+    if a.calculation and not a.bill:
+        yield a  # code-computed card only: no model text exists yet, so nothing unvalidated is shown
+    text = ""
     for piece in llm.stream(messages):
-        a.text += piece
-        yield a
+        text += piece
+        if len(text) > 12000:
+            break
+    _finalize(a, text)
+    yield a
+
+
+def _output_allowed(text: str, sources: list[dict]) -> bool:
+    return (scope_policy.output_safe(text, sources)
+            and (not settings.llm_configured or guardrails._ask_model(text) == "ok"))
+
+
+def _finalize(a: Answer, text: str) -> None:
+    if _output_allowed(text, a.sources):
+        a.text = text
+        return
+    a.intent = "off_topic"
+    a.text = guardrails.REPLIES["off_topic"].get(a.lang, guardrails.REPLIES["off_topic"]["de"])
+    a.sources = []
+    a.calculation = None
+    a.bill = None
+    a.suggestions = []
+    a.visual_messages = None
+    a.visual = static_visual("off_topic", a.lang)
