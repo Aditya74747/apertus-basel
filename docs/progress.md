@@ -181,3 +181,9 @@ when CUDA DLLs are missing.
 ### 2026-12-04 · Jiaqi + Claude · show Franzi on the real portal page (bookmarklet)
 
 - `/bookmarklet`: a bookmark that loads `widget.js` from the local server into the page open in the presenter's own browser (e.g. the real myCSS login), as a portal script tag would. Nothing on the real site changes and nothing is copied. Can be blocked by the site's Content-Security-Policy or by Safari's mixed-content rules (http://localhost on https); Chrome works best. Fallback: the neutral start page `/`.
+
+### 2026-12-04 · Jiaqi + Claude · full-screen picker, myCSS check, local backdrop demo
+
+- Full screen always opens a picker with two big call blocks (Franzi light blue, Luca deep blue, 3D penguins, phone icon); the launcher menu has a "Vollbild-Gespräch" entry (`Franzi.talk()`, `/assistant?voice=1`).
+- Checked the real myCSS pages (public response headers, no login): the login (id.css.ch) allows scripts only from itself (+nonce, cookiebot, Azure monitor), frames only from itself, blocks mixed content and sets `Permissions-Policy: microphone=()`; my.css.ch is similar and sends `X-Frame-Options: SAMEORIGIN`. So the widget cannot be injected there, not even by bookmarklet. Real integration needs CSS to add the script tag and allow our origin (script-src, frame-src, microphone for the iframe).
+- For the pitch: `/backdrop` shows a screenshot of the portal (git-ignored `local/backdrop.png`, served to localhost only, never via a share link) with the live widget on top, lifted above the portal's own help button (`data-bottom`).

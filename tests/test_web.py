@@ -96,3 +96,9 @@ def test_transcribe_accepts_an_upload(client, monkeypatch):
     monkeypatch.setattr(asr, "transcribe", lambda path: T())
     r = client.post("/api/transcribe", files={"audio": ("q.webm", b"\x1a\x45\xdf\xa3 fake", "audio/webm")})
     assert r.status_code == 200 and r.json()["text"] == "Was ist der Selbstbehalt?"
+
+
+def test_backdrop_is_local_only(client):
+    # TestClient's client host is "testclient", i.e. not this computer: the screenshot page must not be served.
+    assert client.get("/backdrop").status_code == 404
+    assert client.get("/local/backdrop.png").status_code == 404

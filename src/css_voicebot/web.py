@@ -36,10 +36,10 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field  # installed with openai
 
-try:  # module level: with postponed annotations FastAPI resolves `UploadFile` by name in this module
-    from fastapi import UploadFile
+try:  # module level: with postponed annotations FastAPI resolves these by name in this module
+    from fastapi import Request, UploadFile
 except ImportError:  # the web extra is optional; create_app() raises a clear error then
-    UploadFile = None
+    Request = UploadFile = None
 
 from .config import settings
 
@@ -168,6 +168,29 @@ def create_app():
     @app.get("/")
     def entry():
         return FileResponse(STATIC / "entry.html")
+
+    # Local presentation only: a screenshot of the real portal as backdrop (the real pages forbid foreign
+    # scripts and frames via CSP). The image lives in the git-ignored local/ folder and is served to this
+    # computer only, never through a share link or tunnel.
+    LOCAL = Path(__file__).resolve().parents[2] / "local"
+
+    def _local_only(request):
+        host = request.client.host if request.client else ""
+        if host not in ("127.0.0.1", "::1", "localhost") or request.headers.get("x-forwarded-for"):
+            raise HTTPException(404)
+
+    @app.get("/backdrop")
+    def backdrop(request: Request):
+        _local_only(request)
+        return FileResponse(STATIC / "backdrop.html")
+
+    @app.get("/local/backdrop.png")
+    def backdrop_image(request: Request):
+        _local_only(request)
+        path = LOCAL / "backdrop.png"
+        if not path.is_file():
+            raise HTTPException(404, "Put a screenshot at local/backdrop.png")
+        return FileResponse(path)
 
     @app.get("/bookmarklet")
     def bookmarklet():
