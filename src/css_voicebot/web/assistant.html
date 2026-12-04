@@ -12,8 +12,11 @@
   html,body { height:100%; margin:0; }
   body { font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#fff; display:flex; flex-direction:column; }
   header { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); }
-  .avatar { width:42px; height:42px; border-radius:50%; background:#fff; border:2px solid #00A5DF; display:grid; place-items:center; flex:none; overflow:hidden; }
-  .avatar img { width:38px; height:38px; display:block; }
+  .avatar { width:46px; height:46px; border-radius:50%; background:#e8f6fd; border:2px solid #00A5DF; flex:none; position:relative; }
+  .avatar img { width:42px; height:42px; display:block; }
+  /* The 3D penguin is larger than its circle and stands on its rim. */
+  .avatar.has3d { overflow:visible; }
+  .avatar .stage { position:absolute; left:-17px; top:-24px; width:80px; height:80px; pointer-events:none; }
   .hero { display:flex; gap:12px; align-items:flex-end; }
   .hero img { width:76px; height:76px; flex:none; margin-bottom:-4px; }
   header h1 { font-size:16px; margin:0; font-weight:600; line-height:1.2; }
@@ -70,7 +73,7 @@
 </head>
 <body>
 <header>
-  <div class="avatar" aria-hidden="true"><img src="/static/penguin-head.svg" alt="" width="40" height="40"></div>
+  <div class="avatar" id="avatar" aria-hidden="true"><img src="/static/penguin-head.svg" alt="" width="40" height="40"></div>
   <div><h1 data-t="title"></h1><p data-t="subtitle"></p></div>
   <div class="hbtn">
     <button class="icon" id="new" type="button" data-title="newChat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
@@ -198,6 +201,7 @@ async function ask(text) {
   if (!text || busy) return;
   busy = true; send.disabled = true; q.value = ""; autosize(); setStatus("");
   bubble("user", esc(text));
+  mood("thinking");
   const b = bubble("bot", `<span class="typing">${T.thinking}</span>`);
   let meta = null, answer = "";
   try {
@@ -215,14 +219,21 @@ async function ask(text) {
         const line = buf.slice(0, i); buf = buf.slice(i + 1);
         if (!line.trim()) continue;
         const ev = JSON.parse(line);
-        if (ev.type === "meta") { meta = ev; answer = ev.text || ""; if (answer) paint(); }
+        if (ev.type === "meta") { meta = ev; answer = ev.text || ""; if (answer) paint(); mood("talking"); }
         else if (ev.type === "delta") { answer += ev.text; paint(); }
-        else if (ev.type === "done") { answer = ev.text || answer; paint(); renderMemory(ev.slots); }
+        else if (ev.type === "done") {
+          answer = ev.text || answer; paint(); renderMemory(ev.slots);
+          // A finished calculation gets a little hop; a hand-over gets a wave towards the buttons.
+          if (meta && meta.calc) { mood("happy"); setTimeout(() => mood("idle"), 1400); }
+          else if (meta && meta.actions && meta.actions.length) { mood("idle"); penguin && penguin.wave(); }
+          else setTimeout(() => mood("idle"), 600);
+        }
         else if (ev.type === "error") { throw new Error(ev.message); }
       }
     }
   } catch (e) {
     console.error(e);
+    mood("idle");
     b.innerHTML = md(T.error) + `<div class="actions"><a href="${esc(links.contact || "#")}" target="_blank" rel="noopener">${T.human} ↗</a></div>`;
   } finally {
     busy = false; send.disabled = !q.value.trim(); q.focus();
@@ -247,6 +258,7 @@ mic.addEventListener("click", async () => {
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     rec.onstop = async () => {
       stream.getTracks().forEach(t => t.stop());
+      mood("thinking");
       mic.classList.remove("rec"); setStatus(T.transcribing);
       const fd = new FormData();
       fd.append("audio", new Blob(chunks, { type: rec.mimeType || "audio/webm" }), "question." + ((rec.mimeType || "").includes("mp4") ? "m4a" : "webm"));
@@ -255,17 +267,30 @@ mic.addEventListener("click", async () => {
         const j = await r.json();
         if (!r.ok || j.error) throw new Error(j.error || r.status);
         q.value = j.text; autosize(); send.disabled = !q.value.trim(); q.focus(); setStatus(T.checkTranscript);
-      } catch (e) { console.error(e); setStatus(T.error); }
+        mood("idle");
+      } catch (e) { console.error(e); setStatus(T.error); mood("idle"); }
     };
-    rec.start(); mic.classList.add("rec"); setStatus(T.listening);
+    rec.start(); mic.classList.add("rec"); setStatus(T.listening); mood("listening");
   } catch (e) { console.error(e); setStatus(T.noMic); }
 });
+
+// 3D penguin (three.js, bundled locally). The SVG stays if WebGL or the module is not available.
+let penguin = null;
+function mood(m) { if (penguin) penguin.setMood(m); }
+import("/static/penguin3d.js").then(mod => {
+  const av = $("avatar"), stage = document.createElement("div");
+  stage.className = "stage"; av.appendChild(stage);
+  penguin = mod.mountPenguin(stage, { scale: 1.05 });
+  if (!penguin) { stage.remove(); return; }
+  av.classList.add("has3d"); av.querySelector("img").style.visibility = "hidden";
+  setTimeout(() => penguin.wave(), 400);
+}).catch(e => console.warn("3D mascot not available", e));
 
 function autosize() { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 130) + "px"; }
 q.addEventListener("input", () => { autosize(); send.disabled = !q.value.trim() || busy; });
 q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
 $("f").addEventListener("submit", e => { e.preventDefault(); ask(q.value); });
-$("new").addEventListener("click", reset);
+$("new").addEventListener("click", () => { reset(); if (penguin) penguin.wave(); });
 $("close").addEventListener("click", () => parent.postMessage({ type: "vb-close" }, "*"));
 
 (async () => {

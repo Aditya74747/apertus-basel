@@ -139,7 +139,10 @@ def create_app():
     from fastapi import FastAPI, File, HTTPException, UploadFile
     from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
+    from fastapi.middleware.gzip import GZipMiddleware
+
     app = FastAPI(title="CSS voicebot web assistant", docs_url=None, redoc_url=None)
+    app.add_middleware(GZipMiddleware, minimum_size=1000)  # penguin3d.js: 535 kB -> ~140 kB
 
     @app.get("/")
     def portal():
@@ -164,7 +167,8 @@ def create_app():
         path = (STATIC / name).resolve()
         if path.parent != STATIC.resolve() or not path.is_file():
             raise HTTPException(404)
-        return FileResponse(path)
+        # The widget runs on the portal's origin and imports the 3D mascot from here.
+        return FileResponse(path, headers={"Access-Control-Allow-Origin": "*"})
 
     @app.get("/api/config")
     def config():
