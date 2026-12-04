@@ -58,36 +58,62 @@ def test_bill_rows_from_ocr_lines():
     assert bill.franchise == 500 and bill.sb_cap == 700 and bill.matches() is True
 
 
-def _photo(tmp_path, name):
-    from PIL import Image, ImageDraw
+def _bill_photo(tmp_path, name="photo.jpg"):
+    """A tilted, blurred, compressed 'phone photo' of the Anna sample bill."""
+    pdfium = pytest.importorskip("pypdfium2")
+    pytest.importorskip("rapidocr_onnxruntime")
+    from PIL import ImageFilter
 
-    img = Image.new("RGB", (600, 300), "white")
-    ImageDraw.Draw(img).text((20, 20), "Versicherte Person: Max Muster\nRechnung 1200 Franken", fill="black")
+    img = pdfium.PdfDocument(str(DATA / "synthetic_leistungsabrechnung.pdf"))[0].render(scale=2).to_pil()
+    img = img.convert("RGB").resize((img.width * 2 // 3, img.height * 2 // 3))
+    img = img.rotate(1.5, expand=True, fillcolor="white").filter(ImageFilter.GaussianBlur(0.8))
     path = tmp_path / name
-    img.save(path)
+    img.save(path, format="JPEG", quality=70)
     return path
 
 
-@pytest.mark.parametrize("name,reason", [
-    ("bill.jpg", "not_pdf"),     # a photo
-    ("bill.png", "not_pdf"),
-    ("renamed.pdf", "not_pdf"),  # a photo renamed to .pdf: checked by content, not by name
-])
-def test_photos_and_images_are_refused(tmp_path, name, reason):
-    path = _photo(tmp_path, name + (".png" if name.endswith(".pdf") else ""))
-    if name.endswith(".pdf"):
-        path = path.rename(tmp_path / name)
-    with pytest.raises(DocumentRejected, match=reason):
-        read_document(path)
+def test_tilted_photo_of_a_bill_is_read_and_checked(tmp_path):
+    d = read_document(_bill_photo(tmp_path))
+    assert d.method == "image-ocr"
+    assert d.bill and d.bill.matches() is True                 # recomputed to the centime
+    assert "Anna" not in d.text and "Musterweg" not in d.text  # personal data removed before the model
 
 
-def test_scanned_pdf_is_refused(tmp_path):
+def test_type_is_detected_by_content(tmp_path):
+    d = read_document(_bill_photo(tmp_path, "renamed.pdf"))   # a JPEG with a .pdf name
+    assert d.method == "image-ocr" and d.bill and d.bill.matches() is True
+
+
+def test_scanned_pdf_is_read_with_ocr(tmp_path):
     from PIL import Image
 
     scan = tmp_path / "scan.pdf"
-    Image.open(_photo(tmp_path, "page.png")).save(scan)  # a PDF that only contains an image
-    with pytest.raises(DocumentRejected, match="scan"):
-        read_document(scan)
+    Image.open(_bill_photo(tmp_path)).save(scan)              # a PDF that only contains an image
+    d = read_document(scan)
+    assert d.method == "pdf-ocr" and d.bill and d.bill.matches() is True
+
+
+def test_unreadable_file_is_refused(tmp_path):
+    junk = tmp_path / "notes.docx"
+    junk.write_bytes(b"PK\x03\x04 not an image or pdf")
+    with pytest.raises(DocumentRejected, match="not_supported"):
+        read_document(junk)
+
+
+def test_friendly_note_only_for_users_documents_without_css():
+    from css_voicebot.documents import Document
+    from css_voicebot.pipeline import _outro
+
+    other = Document("helsana_abrechnung.jpg", "Leistungsabrechnung Helsana, Franchise 300", "image-ocr")
+    css = Document("meine_abrechnung.jpg", "CSS Kranken-Versicherung AG, Leistungsabrechnung", "image-ocr")
+    sample = Document("synthetic_leistungsabrechnung.pdf", "Leistungsabrechnung", "pdf-text")
+    note = _outro(other, "de")
+    assert note and "CSS" in note and "priminfo.admin.ch" in note   # inviting, plus the neutral comparison
+    assert "wechseln" not in note.lower()                           # no recommendation to switch insurer
+    assert _outro(css, "de") is None and _outro(sample, "de") is None and _outro(None, "de") is None
+    assert "CSS" in _outro(other, "fr")
+    refused = _outro(other, "de", off_topic=True)                   # e.g. a pizza receipt: refused, with a wink
+    assert refused != note and "trotzdem" not in refused and "priminfo.admin.ch" in refused
 
 
 # --------------------------------------------------------------------------- guardrails
@@ -214,6 +240,11 @@ def test_svg_numbers_come_from_the_calculator():
 def test_markdown_is_escaped_and_citations_become_links():
     html = md("<script>alert(1)</script> **fett** [Q1, Q2]")
     assert "<script>" not in html and "<strong>fett</strong>" in html and 'href="#src-2"' in html
+
+
+def test_round_bracket_citations_become_links():
+    html = md("Franchise (Q1, Q3) und Selbstbehalt (Q2).")
+    assert 'href="#src-1"' in html and 'href="#src-3"' in html and 'href="#src-2"' in html and "(Q" not in html
 
 
 def test_answer_card_renders():

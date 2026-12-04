@@ -20,7 +20,9 @@ voice = [
 ui = [
     "gradio>=5.0",
     "pypdf>=5.0",
+    "pypdfium2>=4.30",
     "qrcode[pil]>=8.0",
+    "rapidocr-onnxruntime>=1.4",
 ]
 
 [project.scripts]

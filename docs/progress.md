@@ -39,6 +39,13 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 ---
 
+## 2026-12-04 (night, later): Aditya, with Claude Code: photos back, "not from CSS" note, dark-mode contrast
+
+- **Decision (Aditya): photos re-enabled** ("📷 Foto einer Rechnung" in the chat tools, camera or gallery). Safeguards: local OCR (RapidOCR), redaction before the model, nothing stored, notice to prefer sample bills. Type detected by content; scanned PDFs OCR'd. Tilted/blurred bill photo verified to the centime in tests.
+- **"Not from CSS" note:** users' own documents without a CSS mention end with a humorous invitation to the CSS Kundencenter + priminfo.admin.ch; off-topic documents (e.g. a pizza receipt) get a separate funny refusal note. No "switch to CSS" (ethics rule: no insurer recommendation); one-line change if the organisers allow it.
+- **Contrast audit** (every visible text element, WCAG AA, phone/desktop, light/dark, live Space): 69 problems found (dark mode white-on-white outside the card, avatar, bar labels, links) and fixed; 0 now. Citations "(Q1, Q3)" render as chips. Starter chips hide after the first answer.
+- Tests 118 passed, intents 10/10.
+
 ## 2026-12-04 (late night): Aditya, with Claude Code: no images, medical safety, app-style UI (branch `aditya/privacy-medical-safety`)
 
 - **Decision (Aditya):** no camera, no image upload, no OCR (data protection). Removed from UI, code and dependencies; text PDFs only, checked by content; scans and renamed photos refused. Sample bills Anna/Lea load with one tap.

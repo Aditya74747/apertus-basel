@@ -55,6 +55,7 @@ sdk_version: {gradio}
 python_version: "3.12"
 app_file: app.py
 pinned: false
+header: mini
 license: apache-2.0
 short_description: Voicebot on Swiss health insurance (Apertus v1.5 70B)
 ---
@@ -86,8 +87,8 @@ def build() -> Path:
     (STAGE / "README.md").write_text(README.format(gradio=gradio.__version__), encoding="utf-8")
     (STAGE / "requirements.txt").write_text(
         "openai>=1.50\npython-dotenv>=1.0\nhttpx>=0.27\nqrcode[pil]>=8.0\n"
-        # text PDFs only (no images, no OCR: data protection)
-        "pypdf>=5.0\n", encoding="utf-8"
+        # documents: text PDFs; scans and photos via local OCR (CPU, no system packages)
+        "pypdf>=5.0\npypdfium2>=4.30\nrapidocr-onnxruntime>=1.4\nnumpy\npillow\n", encoding="utf-8"
     )
     return STAGE
 

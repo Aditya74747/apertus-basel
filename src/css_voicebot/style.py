@@ -103,8 +103,8 @@ CARD_CSS = r"""
 .bar.thin {height: 10px; margin: 0; border-radius: 6px; min-width: 70px;}
 .seg {display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700;
   font-size: 13px; white-space: nowrap; transition: width .5s ease;}
-.seg.franchise, .dot.franchise {background: #f59e0b;} .seg.sb, .dot.sb {background: #ef4444;}
-.seg.insurer, .dot.insurer {background: #10b981;}
+.seg.franchise, .dot.franchise {background: #b45309;} .seg.sb, .dot.sb {background: #b91c1c;}
+.seg.insurer, .dot.insurer {background: #047857;}
 .legend {display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px;}
 .dot {display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px;}
 .steps {margin: 14px 0;} .steps-title {font-weight: 800; margin: 14px 0 8px;}
@@ -159,6 +159,13 @@ CARD_CSS = r"""
 
 POLISH_CSS = r"""
 /* polish */
+/* On Hugging Face Spaces an injected link style (padding 2px 8px, no border) overrides the rows and
+   the help icon, so these are pinned. */
+.sheet a.row {padding: 15px 20px !important; border-bottom: 1px solid #e6e9ef !important; margin: 0 !important;
+  border-radius: 0 !important; display: flex !important;}
+.sheet a.row:last-child {border-bottom: none !important;}
+.sheet {border: 1px solid #e6e9ef !important;}
+.qmark {border: 2px solid #13286b !important; width: 34px !important; height: 34px !important; border-radius: 50% !important;}
 .row, .row * {text-align: left !important;}
 .row > div {flex: 1;}
 #ai-row {width: calc(100% - 56px) !important; box-sizing: border-box; margin: -9px 28px 0 !important;
@@ -177,4 +184,36 @@ HEAD_STYLE = """<style>
   .gradio-container .contain {padding: 0 !important; margin: 0 !important; max-width: 100% !important;}
   #phone {max-width: 100% !important;}
 }
+/* The app is always light (like the insurer's app). Gradio's dark mode otherwise turns all text light on our
+   white surfaces (measured contrast 1.1:1). Override Gradio's theme variables inside the app area ... */
+#phone, .dark #phone {
+  color-scheme: light; color: #13286b;
+  --body-text-color: #1f2937; --body-text-color-subdued: #4b5563; --block-label-text-color: #4b5563;
+  --block-title-text-color: #1f2937; --block-info-text-color: #4b5563; --input-placeholder-color: #6b7280;
+  --background-fill-primary: #ffffff; --background-fill-secondary: #f4f6f9; --block-background-fill: #ffffff;
+  --input-background-fill: #f4f6f9; --input-background-fill-focus: #ffffff; --border-color-primary: #e5e7eb;
+  --block-border-color: #e5e7eb; --button-secondary-background-fill: #ffffff; --button-secondary-text-color: #0067ac;
+  --checkbox-background-color: #ffffff; --slider-color: #0067ac; --link-text-color: #1d4ed8;
+  --color-accent-soft: #e0ecf8; --neutral-50: #f9fafb; --neutral-100: #f3f4f6; --neutral-200: #e5e7eb;
+  --neutral-700: #374151; --neutral-800: #1f2937; --neutral-900: #111827;
+}
+/* ... and pin the colours of our own elements (measured WCAG AA, 4.5:1 for normal text). */
+#phone .qmark, #phone .home-hero h1, #phone .sheet h2, #phone .row .t, #phone .chev, #phone .head-title,
+#phone .welcome, #phone .welcome *, #phone .home-hero .mark {color: #13286b !important;}
+#phone .home-hero p, #phone .row .s, #phone .row small, #phone .head-sub {color: #4b5563 !important;}
+#phone .home-note {color: #4b5563 !important;}
+#phone .proto {color: #6b4400 !important; background: #fff4d6 !important;}
+#phone .avatar {color: #ffffff !important;}
+#phone .msg.user .bubble, #phone .msg.user .bubble * {color: #ffffff !important;}
+#phone .visual .dl {color: #1d4ed8 !important;}
+#phone #composer textarea {color: #13286b !important; background: #f4f6f9 !important;}
+#phone #composer textarea::placeholder {color: #6b7280 !important;}
+#phone #tools, #phone #tools .label-wrap, #phone #tools label, #phone #tools span, #phone #tools p {color: #1f2937 !important;}
+#phone #tools .card :is(.step .num, .seg, .seg *, .cite, .srcn) {color: #ffffff !important;}  /* white on coloured chips */
+#phone #chips button, #phone .followups button {color: #0b4f8a !important; background: #ffffff !important;}
+#phone .card .outro {margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #eef6ff !important;
+  border: 1px dashed #93c5fd;}
+#phone .card .outro, #phone .card .outro * {color: #13286b !important;}
+#phone .app-primary {background: linear-gradient(90deg, #2e3a8f, #0067ac) !important; color: #ffffff !important;
+  border: none !important;}
 </style>"""
