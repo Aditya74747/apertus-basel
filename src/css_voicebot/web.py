@@ -58,6 +58,8 @@ _sessions: dict[str, tuple[object, float]] = {}
 class ChatIn(BaseModel):
     session: str = Field(min_length=8, max_length=64)
     text: str = Field(min_length=1, max_length=MAX_TEXT)
+    # Optional, from the first-run card: whose insurance the question is about.
+    person: str | None = Field(default=None, pattern="^(adult|child)$")
 
 
 class ResetIn(BaseModel):
@@ -185,6 +187,8 @@ def create_app():
         from .conversation import respond_stream
 
         conv = _conversation(body.session)
+        if body.person and not conv.history:  # first turn only; later text can change it
+            conv.slots.person = body.person
 
         def events():
             sent_meta = False
