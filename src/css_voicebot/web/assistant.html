@@ -228,7 +228,7 @@
   <h2 id="introTitle"></h2>
   <p class="sub" data-t="introSub"></p>
   <label class="f" for="nick" data-t="askName"></label>
-  <input type="text" id="nick" maxlength="30" autocomplete="given-name">
+  <input type="text" id="nick" name="claris-nick" maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" data-form-type="other" data-lpignore="true">
   <p class="hint" data-t="nameHint"></p>
   <label class="f" data-t="askFor"></label>
   <div class="opts">
@@ -368,7 +368,7 @@ TXT.en = { title:"Claris", subtitle:"Your penguin for Franchise & Selbstbehalt",
         notice:"General information with sources, no advice. Please don't share personal data; nothing is stored.",
         placeholder:"Type a question or press 🎤…", mic:"Speak (press again to stop)", send:"Send",
         human:"Talk to a person", powered:"Answers by Apertus v1.5 · may contain mistakes",
-        hello:"Hi, I'm **Claris**! I explain how the deductible (Franchise) and the co-payment (Selbstbehalt) work, with a worked example if you like. You can speak or type.",
+        hello:"Hi, I'm **Claris**! I explain how the deductible and the co-payment work, with a worked example if you like. You can speak or type.",
         chips:["What is the difference between Franchise and Selbstbehalt?","My Franchise is 300 francs and the bill is 1000 francs. How much do I pay?","I got a bill. Do I have to pay it myself?","Which Franchise should I choose?"],
         listening:"Listening… when you pause, I'll answer.", transcribing:"Transcribing…", checkTranscript:"Please check and correct if needed, then send.",
         noMic:"No microphone available. Please type your question.", thinking:"Searching the sources…", error:"That didn't work. Please try again or talk to a person.",
@@ -566,9 +566,31 @@ function renderMemory(s) {
   $("forget").onclick = reset;
 }
 
+// "My name is Anna" / "Ich heisse Anna" / "Je m'appelle Anna" / "Mi chiamo Anna": the penguin greets that
+// name. It stays in this tab only and is never sent on its own; a question in the same message still goes out.
+const NAME_RE = /^(?:(?:hi|hello|hallo|hoi|grüezi|salut|bonjour|ciao|buongiorno)[,!.\s]+)?(my name is|call me|i am|i'm|ich heisse|ich heiße|mein name ist|ich bin|je m'appelle|je suis|mi chiamo|il mio nome è|sono)\s+([A-Za-zÀ-ÖØ-öø-ÿ'’-]{2,20})\s*(?:[.!,?]\s*(.*))?$/i;
+function takeName(text) {
+  const m = text.match(NAME_RE);
+  if (!m) return null;
+  const rest = (m[3] || "").trim();
+  // "I am / ich bin / je suis / sono" also start ordinary sentences ("I am confused"): only a capitalised word counts.
+  if (/^(i am|i'm|ich bin|je suis|sono)$/i.test(m[1]) && !/^[A-ZÀ-Ö]/.test(m[2])) return null;
+  if (/^(a|an|the|ein|eine|un|une|uno|una|student|studentin|étudiant|studente|from|aus|de|di|swiss|schweizer|suisse|svizzero)$/i.test(m[2])) return null;
+  const name = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+  sessionStorage.setItem("claris-name", name);
+  return { name, rest };
+}
 async function ask(text, voice = false) {
   text = (text || "").trim();
   if (!text || busy) return;
+  const named = takeName(text);
+  if (named && !named.rest) {   // only a name: greet back with it, nothing goes to the server
+    q.value = ""; autosize();
+    bubble("user", esc(text));
+    bubble("bot", md(helloText()));
+    sayHello();
+    return;
+  }
   busy = true; send.disabled = true; q.value = ""; autosize(); setStatus("");
   bubble("user", esc(text));
   mood("thinking");
