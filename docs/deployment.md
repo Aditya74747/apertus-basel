@@ -1,4 +1,4 @@
-# Live demo: Apertus 8B backend, public link, QR code
+# Live demo: Apertus 70B backend, public link, QR code
 
 ## How it runs
 
@@ -9,25 +9,26 @@ phone (scans QR) ──HTTPS──► public tunnel ──► laptop: Gradio app
                                                └─ calculator (code)
                                                       │ OpenAI-compatible API
                                                       ▼
-                                   Apertus v1.5 8B on the hackathon endpoint (CSCS / Keera)
+                                   Apertus v1.5 70B on the hackathon endpoint (CSCS / Keera)
 ```
 
-Apertus 8B does **not** run on the laptop: in bf16 it needs about 16 GB of GPU memory, and the laptop has
+Apertus does **not** run on the laptop (not even the 8B): in bf16 it needs about 16 GB of GPU memory, and the laptop has
 6 GB. Use the organisers' endpoint. Phones need **HTTPS** for the microphone, so a plain
 `http://<laptop-ip>:7860` link will not work for voice; use one of the tunnels below.
 
-## 1. Connect Apertus 8B
+## 1. Connect Apertus
 
 CSCS serves Apertus through the **Keera gateway** (OpenAI-compatible):
 
 | Setting | Value |
 | --- | --- |
 | `LLM_BASE_URL` | `https://gateway.keera.ch/api/v1` |
-| `LLM_NAME` | `apertus-v1-5-8b` (supports tool calls) |
+| `LLM_NAME` | `apertus-v1-5-70b` (supports tool calls) |
 | `LLM_API_KEY` | one key per team; request it from the organisers on-site / on Discord |
 
-Other models on the gateway: `apertus-v1-5-8b-thinking` (reasoning mode, slower, no tool calls),
-`apertus-v1-5-70b` and `apertus-v1-5-70b-thinking`. We use the plain 8B for low latency in a voice demo.
+Other models on the gateway: `apertus-v1-5-70b-thinking` (reasoning mode, slower, no tool calls),
+`apertus-v1-5-8b` and `apertus-v1-5-8b-thinking`. We use the plain 70B: first text after 0.1–0.6 s
+(streamed), full answer 2–5 s with the 120-word limit. The 8B (under 1 s) is the fallback if the 70B is slow.
 Arithmetic is done in code, so we don't need the reasoning mode.
 
 ```bash

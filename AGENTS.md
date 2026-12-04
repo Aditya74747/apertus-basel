@@ -36,7 +36,7 @@ this file) as a human decision. Record decisions in `docs/progress.md` with a li
 
 ## 2. Hard rules (do not break these)
 
-1. **Model:** answers come from **Apertus v1.5** (we use `apertus-v1-5-8b` on the Keera gateway). Required by the hackathon.
+1. **Model:** answers come from **Apertus v1.5** (we use `apertus-v1-5-70b` on the Keera gateway; `apertus-v1-5-8b` is the faster fallback). Required by the hackathon.
 2. **Env var names are fixed** by the organisers: `LLM_NAME`, `LLM_BASE_URL`, `LLM_API_KEY`.
 3. **Never commit secrets.** Keys live only in `.env` (git-ignored). Share keys privately, never in issues, PRs, code or chat logs you paste publicly.
 4. **No personal or health data.** No real customer data anywhere; the bot must not accept insurance numbers or bill details.
@@ -50,7 +50,7 @@ this file) as a human decision. Record decisions in `docs/progress.md` with a li
 ## 3. Stack
 
 - Python ≥ 3.12, **uv** workspace: root package `css-voicebot` (`src/css_voicebot/`) + member `bag-scraper` (`scraper/`).
-- **LLM:** Keera gateway `https://gateway.keera.ch/api/v1` (OpenAI-compatible, by CSCS). Models: `apertus-v1-5-8b` (used), `apertus-v1-5-8b-thinking`, `apertus-v1-5-70b`, `apertus-v1-5-70b-thinking`. One key per team, from the organisers.
+- **LLM:** Keera gateway `https://gateway.keera.ch/api/v1` (OpenAI-compatible, by CSCS). Models: `apertus-v1-5-70b` (used), `apertus-v1-5-70b-thinking`, `apertus-v1-5-8b` (fallback), `apertus-v1-5-8b-thinking`. One key per team, from the organisers.
 - **Speech-to-text:** `ASR_BACKEND=elevenlabs` (Scribe API, hackathon partner perk, fast) or `whisper` (local faster-whisper `large-v3-turbo`, open weights, sovereign fallback).
 - **Retrieval:** BM25 (no dependencies) over `knowledge/chunks.core.jsonl` (default) or `knowledge/chunks.jsonl`.
 - **UI:** Gradio (phone-friendly, streaming), public link + QR code via `--share`.
@@ -82,6 +82,7 @@ Without `LLM_API_KEY` the bot runs offline and prints intent, calculation and re
 | --- | --- |
 | `src/css_voicebot/pipeline.py` | question → intent → retrieval (+ calculation) → prompt → Apertus; prompts per intent live here |
 | `src/css_voicebot/intents.py` | rule-based router + amount extraction (handles `1'000`, `1’000`, `1.000`, `1 000`) |
+| `src/css_voicebot/numbers.py` | spoken number words → digits (German, Swiss German, French) |
 | `src/css_voicebot/calculator.py` | franchise / Selbstbehalt / cap split, step-by-step text, assumptions |
 | `src/css_voicebot/asr.py`, `llm.py`, `app.py`, `cli.py`, `qr.py`, `config.py` | speech, Apertus client, UI, CLI, QR, settings |
 | `knowledge/` | **committed** knowledge base (11,404 chunks, 2,477 sources, de/fr/it); see `knowledge/README.md`, `curation.md` |
@@ -93,8 +94,10 @@ Without `LLM_API_KEY` the bot runs offline and prints intent, calculation and re
 
 ## 6. Known pitfalls (learned the hard way)
 
-- **8B model language:** the system prompt is German; French questions were answered in German until the language instruction was put at the top of the system prompt *and* at the end of the user message (`ANSWER_IN` in `pipeline.py`). Keep both.
-- **8B model facts:** it once claimed "below the franchise you don't pay yourself" (wrong). The clarify prompt now states the core rule explicitly. Always read real outputs after prompt changes.
+- **Answer language:** the system prompt is German; French questions were answered in German until the language instruction was put at the top of the system prompt *and* at the end of the user message (`ANSWER_IN` in `pipeline.py`). Keep both.
+- **Mixed languages:** people mix German and French in one question. `detect_langs()` counts function words (incl. Swiss German) and returns (main, second); the answer is in the main language plus a 1–2 sentence summary in the second (`SUMMARY_IN`). Before, two French words were enough to answer entirely in French.
+- **Spoken numbers:** transcripts contain number words ("dreihundert", "drüühundert Franke", "trois cents", "deux mille cinq cents"). `numbers.words_to_digits()` converts them before routing; lone small numbers ("eine Rechnung") are only converted before a currency word. Add a test for every new form.
+- **Model facts:** the 8B model it once claimed "below the franchise you don't pay yourself" (wrong). The clarify prompt now states the core rule explicitly. Always read real outputs after prompt changes.
 - **Amounts from speech:** ElevenLabs writes `1.000 Franken`; the parser once read that as CHF 1. Covered by tests now; add a test for any new format.
 - **Router overfits:** the regex rules were written against the 10 known questions (10/10). Paraphrases fail, e.g. "Muss ich die selber bezahlen?" → `explain` instead of `clarify`. An Apertus-based classifier is an open task.
 - **The CSS page "Kostenbeteiligung" contains a franchise recommendation.** Never let the bot repeat it.

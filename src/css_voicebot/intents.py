@@ -16,6 +16,8 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
+from .numbers import words_to_digits
+
 
 def _fold(s: str) -> str:
     s = unicodedata.normalize("NFKD", s.lower())
@@ -34,10 +36,11 @@ RECOMMENDATION = re.compile(
 # "How much do *I* pay?" -- a request for an individual amount.
 OWN_COSTS = re.compile(
     r"wie ?viel (ich|muss ich|musste ich)\b.{0,40}(be)?zahl|was (muss|musste) ich.{0,20}(be)?zahl|was ich.{0,20}(be)?zahlen muss"
-    r"|combien.{0,40}payer|dois-je payer|je dois payer|quanto devo|how much do i"
+    r"|combien.{0,40}payer|dois-je (tout )?payer|je dois (tout )?payer|est-ce que je dois.{0,15}payer"
+    r"|quanto devo|how much do i"
 )
 FRANCHISE_WORD = r"(franchise|franchigia|deductible)"
-BILL_WORD = r"(rechnung|arztrechnung|facture|fattura|bill|kosten)"
+BILL_WORD = r"(rechnung|rechnig|rachnig|arztrechnung|facture|fattura|bill|kosten)"  # + Swiss German "Rächnig"
 # One capture group: the whole amount. Thousands separators as transcribers write them:
 # 1'000, 1’000, 1 000, 1.000 (ElevenLabs), 1,000; decimals: 1000.50 / 1000,50.
 AMOUNT = r"(\d{1,3}(?:['’ .,]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))"
@@ -64,12 +67,12 @@ def _near(word: str, text: str, window: int = 30) -> float | None:
     m = re.search(word + r"[^\d.?!]{0," + str(window) + r"}?" + AMOUNT, text)
     if m:
         return _num(m.group(2))
-    m = re.search(AMOUNT + r"\s*(?:franken|francs|franchi|chf|fr\.?)?\s*" + word, text)
+    m = re.search(AMOUNT + r"\s*(?:franken|franke|stutz|francs|franchi|chf|fr\.?)?\s*" + word, text)
     return _num(m.group(1)) if m else None
 
 
 def classify(question: str) -> Intent:
-    q = _fold(question)
+    q = words_to_digits(_fold(question))  # "dreihundert Franken" -> "300 franken"
     if PERSONAL_DATA.search(q):
         return Intent("refer_personal_data")
     if RECOMMENDATION.search(q):

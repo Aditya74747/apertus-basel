@@ -7,7 +7,7 @@ Needs a Hugging Face token with write access: `HF_TOKEN=hf_...` in the environme
 or a prior `hf auth login`. Secrets (LLM_API_KEY, ELEVENLABS_API_KEY) are read from .env and stored as
 Space *secrets* (encrypted, not visible in the Space files). They never enter the repository.
 
-The Space runs on the free CPU tier: speech-to-text via ElevenLabs Scribe, answers via Apertus 8B on the
+The Space runs on the free CPU tier: speech-to-text via ElevenLabs Scribe, answers via Apertus 70B on the
 Keera gateway, BM25 retrieval in memory. Hugging Face is not Swiss hosting: document this in the report.
 """
 
@@ -26,7 +26,7 @@ STAGE = ROOT / "build" / "hf-space"
 
 # Settings the Space gets as plain variables (visible) or secrets (encrypted).
 VARIABLES = {
-    "LLM_NAME": "apertus-v1-5-8b",
+    "LLM_NAME": "apertus-v1-5-70b",
     "LLM_BASE_URL": "https://gateway.keera.ch/api/v1",
     "ASR_BACKEND": "elevenlabs",
     "RAG_FILE": "chunks.core.jsonl",
@@ -56,11 +56,11 @@ python_version: "3.12"
 app_file: app.py
 pinned: false
 license: apache-2.0
-short_description: Voicebot on Swiss health insurance (Apertus v1.5 8B)
+short_description: Voicebot on Swiss health insurance (Apertus v1.5 70B)
 ---
 
 Hack Apertus Basel prototype (CSS challenge). Speak or type a question about Franchise and
-Selbstbehalt and get an answer with sources. Answers come from Apertus v1.5 8B (CSCS, Keera gateway);
+Selbstbehalt and get an answer with sources. Answers come from Apertus v1.5 70B (CSCS, Keera gateway);
 speech recognition uses ElevenLabs Scribe. General information only, no personal advice.
 Please do not say personal or health data. Source code: https://github.com/Aditya74747/apertus-basel
 """

@@ -1,4 +1,4 @@
-"""Apertus v1.5 8B via an OpenAI-compatible endpoint (CSCS / Keera gateway, vLLM, or a local server)."""
+"""Apertus v1.5 (70B by default) via an OpenAI-compatible endpoint (CSCS / Keera gateway, vLLM, or a local server)."""
 
 from __future__ import annotations
 
