@@ -36,6 +36,27 @@ def cmd_voice(args) -> None:
     _print_answer(answer(t.text))
 
 
+def cmd_chat(args) -> None:
+    """Multi-turn conversation in the terminal (one question per line; empty line or Ctrl-D ends)."""
+    from .conversation import Conversation, respond
+
+    conv = Conversation()
+    interactive = sys.stdin.isatty()
+    while True:
+        try:
+            q = input("Sie: " if interactive else "")
+        except EOFError:
+            break
+        if not q.strip():
+            break
+        if not interactive:
+            print(f"Sie: {q}")
+        _print_answer(respond(conv, q))
+        s = conv.slots
+        print(f"  [gemerkt: Rechnung={s.bill} Franchise={s.franchise} schon bezahlt={s.franchise_used_before} "
+              f"Person={s.person} | offen: {conv.pending}]\n")
+
+
 def cmd_calc(args) -> None:
     from .calculator import split_bill
 
@@ -133,6 +154,9 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("question")
     a.add_argument("-k", type=int, default=None)
     a.set_defaults(func=cmd_ask)
+
+    ch = sub.add_parser("chat", help="multi-turn conversation that remembers amounts between questions")
+    ch.set_defaults(func=cmd_chat)
 
     v = sub.add_parser("voice", help="transcribe an audio file, then answer")
     v.add_argument("audio", type=Path)

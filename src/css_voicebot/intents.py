@@ -35,7 +35,7 @@ RECOMMENDATION = re.compile(
 )
 # "How much do *I* pay?" -- a request for an individual amount.
 OWN_COSTS = re.compile(
-    r"wie ?viel (ich|muss ich|musste ich)\b.{0,40}(be)?zahl|was (muss|musste) ich.{0,20}(be)?zahl|was ich.{0,20}(be)?zahlen muss"
+    r"wie ?viel (ich|muss ich|musste ich)\b.{0,40}(be)?zahl|muss ich (die|das|sie|diese|den betrag)?\s?(\w+ )?(selber|selbst) (be)?zahlen|was (muss|musste) ich.{0,20}(be)?zahl|was ich.{0,20}(be)?zahlen muss"
     r"|combien.{0,40}payer|dois-je (tout )?payer|je dois (tout )?payer|est-ce que je dois.{0,15}payer"
     r"|quanto devo|how much do i"
 )
@@ -81,7 +81,9 @@ def classify(question: str) -> Intent:
     amounts = [_num(m.group(1)) for m in re.finditer(AMOUNT, q)]
     franchise = _near(FRANCHISE_WORD, q)
     bill = _near(BILL_WORD, q)
-    if franchise is not None and bill is not None and franchise != bill:
+    # Equal values are only trusted when the amount really occurs twice ("Franchise 300, Rechnung 300"),
+    # not when both keywords grabbed the same number.
+    if franchise is not None and bill is not None and (franchise != bill or amounts.count(bill) >= 2):
         return Intent("calculate", franchise=franchise, bill=bill, amounts=amounts)
     if OWN_COSTS.search(q):
         return Intent("clarify", franchise=franchise, bill=bill, amounts=amounts)

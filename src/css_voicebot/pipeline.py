@@ -10,7 +10,7 @@ from functools import lru_cache
 from bag_scraper.retrieve import SYSTEM_PROMPT, BM25Index, Hit
 
 from . import llm
-from .calculator import ASSUMPTIONS, CostSplit, split_bill
+from .calculator import ASSUMPTIONS, CostSplit, chf, split_bill
 from .config import settings
 from .intents import Intent, _fold, classify
 
@@ -145,8 +145,17 @@ def _sources(hits: list[Hit]) -> list[dict]:
 
 
 def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str,
-                   lang2: str | None = None) -> list[dict]:
+                   lang2: str | None = None, history: list[dict] | None = None, ask: str | None = None,
+                   notes: list[str] | None = None) -> list[dict]:
     system = SYSTEM_PROMPT + "\n\nAUFGABE: " + INTENT_RULES.get(intent.name, INTENT_RULES["explain"])
+    if ask:  # multi-turn: the conversation decided which single value is still missing
+        known = [f"{label} CHF {chf(v)}" for label, v in (("Rechnung", intent.bill), ("Franchise", intent.franchise))
+                 if v is not None]
+        system += ("\nBereits bekannt aus dem Gespräch: " + ", ".join(known) + "." if known else "")
+        system += f"\nStelle GENAU diese eine Rückfrage, wörtlich am Schluss: «{ask}»"
+    if history:
+        system += ("\nDer bisherige Gesprächsverlauf steht vor der aktuellen Frage. Zahlen NUR aus der BERECHNUNG "
+                   "unten verwenden, nicht aus früheren Antworten.")
     system += "\nHalte dich kurz (höchstens etwa 120 Wörter): die Antwort wird auf dem Handy gelesen."
     if lang != "de":  # the rules are German; without this the model may answer French questions in German
         system = f"{ANSWER_IN[lang]} (LANGUE / LINGUA: {lang.upper()})\n\n{system}"
@@ -154,56 +163,73 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
     user = f"QUELLEN:\n\n{sources}\n\n"
     if calc:
         user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(calc.steps())
-        user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS) + "\n\n"
+        user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS + (notes or [])) + "\n\n"
     user += f"FRAGE: {question}\n\n{ANSWER_IN[lang]}"
     if lang2:
         user += f" {SUMMARY_IN[lang2]}"
-    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": system}, *(history or []), {"role": "user", "content": user}]
 
 
-def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict]) -> str:
+def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict], ask: str | None = None,
+                  notes: list[str] | None = None) -> str:
     """Fallback when no LLM endpoint is configured: show what the model would have been given."""
     parts = [f"[Kein LLM konfiguriert – Intent: {intent.name}]"]
     if calc:
-        parts += calc.steps()
-    if intent.name == "clarify":
+        parts += calc.steps() + list(notes or [])
+    if ask:
+        parts.append(f"Rückfrage: {ask}")
+    elif intent.name == "clarify":
         parts.append("Rückfrage: Wie hoch ist Ihre Franchise, wie hoch ist die Rechnung, und wie viel "
                      "haben Sie dieses Jahr schon an Franchise bezahlt?")
     parts.append("Quellen:\n" + "\n".join(f"[Q{s['n']}] {s['citation']}" for s in sources))
     return "\n".join(parts)
 
 
-def prepare(question: str, k: int | None = None) -> tuple[Answer, list[dict] | None]:
-    """Everything up to the LLM call. Returns the answer so far and the messages (None = no LLM needed)."""
-    intent = classify(question)
-    lang, lang2 = detect_langs(question)
+def prepare(question: str, k: int | None = None, turn=None, history: list[dict] | None = None,
+            lang: str | None = None) -> tuple[Answer, list[dict] | None]:
+    """Everything up to the LLM call. Returns the answer so far and the messages (None = no LLM needed).
+
+    Single questions: `turn` is None and the question is classified on its own.
+    Chat (conversation.py): `turn` carries the intent, calculation and follow-up question decided with the
+    conversation state, `history` the recent messages, `lang` the conversation's language.
+    """
+    intent = turn.intent if turn else classify(question)
+    detected, lang2 = detect_langs(question)
+    lang = lang or detected
+    lang2 = None if lang2 == lang else lang2
 
     # Hand-over without retrieval or LLM: no personal data may enter the system.
     if intent.name == "refer_personal_data":
         texts = [REFER_PERSONAL_DATA.get(l, REFER_PERSONAL_DATA["de"]) for l in dict.fromkeys([lang, lang2]) if l]
         return Answer(question, intent.name, lang, "\n\n".join(texts), lang2=lang2), None
 
+    search = turn.search if turn and turn.search else question
     hint = RETRIEVAL_HINTS.get(intent.name, "") + (" " + FR_RETRIEVAL_HINT if "fr" in (lang, lang2) else "")
-    hits = index().search(question + " " + hint, k=k or settings.top_k, per_source=1)
-    calc = split_bill(intent.bill, intent.franchise) if intent.name == "calculate" else None
+    hits = index().search(search + " " + hint, k=k or settings.top_k, per_source=1)
+    if turn:
+        calc = turn.calc
+    else:
+        calc = split_bill(intent.bill, intent.franchise) if intent.name == "calculate" else None
+    ask, notes = (turn.ask, turn.notes) if turn else (None, None)
     sources = _sources(hits)
 
     if not settings.llm_configured:
-        return Answer(question, intent.name, lang, _offline_text(intent, calc, sources), lang2, sources, calc), None
+        text = _offline_text(intent, calc, sources, ask, notes)
+        return Answer(question, intent.name, lang, text, lang2, sources, calc), None
     a = Answer(question, intent.name, lang, "", lang2, sources, calc, used_llm=True)
-    return a, build_messages(question, intent, hits, calc, lang, lang2)
+    return a, build_messages(question, intent, hits, calc, lang, lang2, history, ask, notes)
 
 
-def answer(question: str, k: int | None = None) -> Answer:
-    a, messages = prepare(question, k)
+def answer(question: str, k: int | None = None, **chat) -> Answer:
+    a, messages = prepare(question, k, **chat)
     if messages:
         a.text = llm.chat(messages)
     return a
 
 
-def answer_stream(question: str, k: int | None = None) -> Iterator[Answer]:
-    """Yield the same Answer object with growing text, for the live demo."""
-    a, messages = prepare(question, k)
+def answer_stream(question: str, k: int | None = None, **chat) -> Iterator[Answer]:
+    """Yield the same Answer object with growing text, for the live demo. `chat`: see prepare()."""
+    a, messages = prepare(question, k, **chat)
     if not messages:
         yield a
         return

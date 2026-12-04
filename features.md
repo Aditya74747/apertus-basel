@@ -9,7 +9,7 @@ Legend: impact on judging (H/M/L) · effort (S ≈ hours, M ≈ half a day, L �
 
 | # | Feature | Impact | Effort | Status |
 | --- | --- | --- | --- | --- |
-| 1 | [Conversation memory within a session (chat history)](#1-conversation-memory-chat-history) | H | M | proposed (Aditya) |
+| 1 | [Conversation memory within a session (chat history)](#1-conversation-memory-chat-history) | H | M | in progress (Jiaqi/Claude, branch `yu`) |
 | 2 | [Camera: photograph a bill or letter and ask about it](#2-camera-photograph-a-bill-or-letter) | M | L | proposed (Aditya); camera/OCR was out of scope in the handoff, needs team decision |
 | 3 | [Apertus-based intent classifier](#3-apertus-based-intent-classifier) | H | M | open task |
 | 4 | [Bill view: explain a synthetic bill line by line](#4-bill-view-explain-a-synthetic-bill-line-by-line) | H | M | proposed by Sooraj/Codex |
