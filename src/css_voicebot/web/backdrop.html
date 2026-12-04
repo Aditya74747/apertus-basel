@@ -9,7 +9,7 @@
      localhost only). It is a picture, nothing on it works; Claris is the only live element. -->
 <style>
   html,body { margin:0; height:100%; background:#fff; overflow:hidden; }
-  #bg { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; object-position:top left; user-select:none; pointer-events:none; }
+  #bg { position:fixed; left:0; top:0; width:100%; height:auto; user-select:none; pointer-events:none; }   /* full width: nothing cut off on narrow windows */
   .badge { position:fixed; left:50%; top:8px; transform:translateX(-50%); font:12px system-ui,sans-serif; color:#5c4300; background:#fff4d6cc;
            border:1px solid #f0dfa8; border-radius:12px; padding:2px 10px; z-index:5; }
   /* Live language switch laid over the screenshot's own De/Fr/It/En buttons (which are only pixels). */
@@ -49,8 +49,11 @@
     }
     function place() {
       if (q.get("langpos") === "off" || pos.length < 6 || !bg.naturalWidth) { box.style.display = "none"; return; }
-      // #bg uses object-fit:cover anchored top-left: same scale on both axes, cropped right/bottom.
-      var k = Math.max(innerWidth / bg.naturalWidth, innerHeight / bg.naturalHeight);
+      // #bg is as wide as the window (height follows), so the whole screenshot width is always visible.
+      var k = innerWidth / bg.naturalWidth;
+      // Keep our launcher just above the screenshot's own help button (near the image's bottom edge).
+      if (!q.get("bottom")) document.documentElement.style.setProperty("--vb-b",
+        Math.max(24, Math.round(innerHeight - bg.naturalHeight * k + 0.0565 * innerWidth + 8)) + "px");
       var W = bg.naturalWidth * k, H = bg.naturalHeight * k, d = pos[5] * W, pad = d * 0.25;
       box.style.display = "flex";
       box.style.left = (pos[0] * W - d / 2 - pad) + "px";
