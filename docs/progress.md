@@ -240,3 +240,7 @@ when CUDA DLLs are missing.
 
 - Asked by Jiaqi: no need to press the mic again. Once the user has spoken, a pause (default 5 s as Jiaqi asked; `?pause=2` for 2 s) stops the recording; the transcript is sent right away and the answer streams in. If nobody speaks for ~8 s it stops without sending. Pressing the mic manually still works (then the transcript goes into the box to check first). Level detection is local (Web Audio), it learns the room noise first.
 - Full-screen voice mode is hands-free: after the answer (and after it has been read aloud) the mic listens again by itself; pressing the mic or leaving voice mode ends that. Tested with a simulated mic: 2 s of sound + pause → transcribe + chat; silence → nothing sent.
+
+### 2026-12-04 · Jiaqi + Claude · speech recognition follows the chosen language
+
+- Bug (Jiaqi): with English selected, spoken English came out wrong. `/api/transcribe` never got the UI language, so Whisper / ElevenLabs Scribe auto-detected (and leaned to German). The assistant now sends `lang` with the recording and the server passes it as the language hint (de/fr/it/en; anything else = auto-detect). Test added, 149 passed.
