@@ -6,7 +6,8 @@ Public link + QR code:    uv run css-voicebot ui --share
 
 Mock-up of the myCSS integration (an optional deliverable of the challenge). Deliberately **no CSS logo
 and no login screen**: a public page imitating an insurer's login would look like phishing. A visible
-"Prototyp" label says this is not the official app. No photos/images (data protection), text PDFs only.
+"Prototyp" label says this is not the official app. Photos of bills are read locally (OCR) and personal
+data is removed before the model sees text; nothing is stored (re-enabled by Aditya, see documents.py).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from .config import ROOT, settings
 from .style import CSS, HEAD_STYLE
 
 _asr_lock = threading.Lock()  # one transcription at a time
+_ocr_lock = threading.Lock()  # one OCR at a time (CPU-heavy)
 _pool = ThreadPoolExecutor(max_workers=8)  # infographic design runs next to the streamed text
 MAX_TURNS = 8  # turns kept on screen (in the browser session only; never stored, never sent to the model)
 
@@ -37,12 +39,12 @@ SAMPLE_BILLS = {
     "📄 Beispielrechnung Lea": "synthetic_leistungsabrechnung_v2.pdf",
 }
 REJECTED = {
-    "not_pdf": "Aus Datenschutzgründen verarbeite ich keine Fotos oder Bilder, nur Text-PDFs. "
-               "Probieren Sie eine der Beispielrechnungen.",
-    "scan": "Dieses PDF enthält keinen Text (ein Scan oder Foto). Aus Datenschutzgründen werden Scans und "
-            "Bilder nicht verarbeitet. Probieren Sie eine der Beispielrechnungen.",
+    "not_supported": "Diese Datei kann ich nicht lesen. Bitte ein Foto (JPG/PNG) oder ein PDF verwenden.",
     "too_long": "Das PDF ist zu lang (max. 5 Seiten).",
 }
+PHOTO_NOTE = ("Fotos werden **lokal** gelesen (Texterkennung), Namen, Versichertennummer und Adresse werden "
+              "entfernt, bevor die KI den Text sieht, und nichts wird gespeichert. Am liebsten mit einer "
+              "Beispielrechnung oder erfundenen Daten ausprobieren.")
 PROTO = '<div class="proto">Prototyp · Hack Apertus Basel · keine offizielle CSS-App · keine echten Daten eingeben</div>'
 
 WELCOME = (
@@ -105,7 +107,7 @@ def _buttons(suggestions: list[str]):
     return [gr.update(value=s[i], visible=True) if i < len(s) else gr.update(visible=False) for i in range(3)]
 
 
-def respond(audio_path: str | None, typed: str, file_obj, turns: list[str] | None):
+def respond(audio_path: str | None, typed: str, file_obj, image_path: str | None, turns: list[str] | None):
     """Generator: chat log, turns state, 3 follow-ups, then cleared audio, file and text box."""
     import gradio as gr
 
@@ -120,14 +122,16 @@ def respond(audio_path: str | None, typed: str, file_obj, turns: list[str] | Non
 
     def inputs_update():
         if cleared[0]:
-            return [gr.update(), gr.update(), gr.update()]
+            return [gr.update(), gr.update(), gr.update(), gr.update()]
         cleared[0] = True
-        return [gr.update(value=None), gr.update(value=None), gr.update(value="")]  # audio, file, text box
+        return [gr.update(value=None), gr.update(value=None), gr.update(value=None),
+                gr.update(value="")]  # audio, file, photo, text box
     question, note = (typed or "").strip(), ""
-    doc_path = (getattr(file_obj, "name", None) or file_obj) if file_obj else None
+    doc_path = (getattr(file_obj, "name", None) or file_obj) if file_obj else image_path
 
     def out(log, buttons=hidden):
-        return [log, turns, *buttons, *inputs_update()]
+        # the 3 starter chips disappear after the first question; the follow-ups replace them
+        return [log, turns, *buttons, *inputs_update(), *[gr.update(visible=False)] * len(CHIPS)]
 
     if audio_path:
         from .asr import transcribe
@@ -142,12 +146,15 @@ def respond(audio_path: str | None, typed: str, file_obj, turns: list[str] | Non
     if doc_path:
         from .documents import DocumentRejected, read_document
 
+        yield out(_log(turns, _user_bubble("📄 …") + _bot(
+            '<div class="visual skeleton"><div class="pulse">📄 Dokument wird gelesen…</div></div>')))
         try:
-            doc = read_document(doc_path)
+            with _ocr_lock:
+                doc = read_document(doc_path)
             note = (note + " · " if note else "") + f"📄 {doc.name}"
-        except DocumentRejected as e:  # image, scan, renamed photo: refused on purpose
+        except DocumentRejected as e:  # unsupported file or too long
             turns.append(_user_bubble("📄 Dokument") + _bot(
-                '<div class="card"><p>🔒 ' + REJECTED.get(str(e), REJECTED["not_pdf"]) + "</p></div>"))
+                '<div class="card"><p>' + REJECTED.get(str(e), REJECTED["not_supported"]) + "</p></div>"))
             yield out(_log(turns))
             return
         except Exception as e:  # broken file
@@ -228,13 +235,18 @@ def build():
                 with gr.Column(elem_id="tools"):
                     with gr.Accordion("🎤 Sprechen", open=False):
                         audio = gr.Audio(sources=["microphone", "upload"], type="filepath", show_label=False)
+                    with gr.Accordion("📷 Foto einer Rechnung", open=False):
+                        gr.Markdown(PHOTO_NOTE)
+                        image = gr.Image(sources=["upload", "webcam"], type="filepath", show_label=False,
+                                         height=260)
+                        photo_send = gr.Button("Foto erklären lassen", size="sm", elem_classes="app-primary")
                     with gr.Accordion("📄 Beispielrechnung erklären lassen", open=False):
                         gr.Markdown("Synthetische Abrechnungen der Challenge, keine echten Daten. "
                                     "Optional zuerst eine Frage eintippen, z. B. *Warum zahle ich beim Labor nur "
                                     "einen Teil?*")
                         samples = [gr.Button(label, size="sm") for label in SAMPLE_BILLS]
-                        file = gr.File(label="…oder eigenes Text-PDF mit erfundenen Daten (keine Fotos, Scans)",
-                                       file_types=[".pdf"], type="filepath")
+                        file = gr.File(label="…oder eigenes PDF oder Bild hochladen",
+                                       file_types=[".pdf", "image"], type="filepath")
                     with gr.Accordion("🧮 Selbst rechnen", open=False):
                         f_dd = gr.Dropdown([0, 100, 200, 300, 400, 500, 600, 1000, 1500, 2000, 2500], value=300,
                                            label="Franchise (CHF)")
@@ -248,14 +260,15 @@ def build():
         open_ai.click(lambda: (gr.update(visible=False), gr.update(visible=True)), None, [home, chat])
         back.click(lambda: (gr.update(visible=True), gr.update(visible=False)), None, [home, chat])
 
-        inputs = [audio, typed, file, turns]
-        outputs = [log, turns, *follow, audio, file, typed]
+        inputs = [audio, typed, file, image, turns]
+        outputs = [log, turns, *follow, audio, file, image, typed, *starters]
         # "always_last": a question sent while the previous answer is still streaming is queued and
         # answered next (Gradio's default would silently drop the click).
         queued = dict(trigger_mode="always_last")
         send.click(respond, inputs, outputs, **queued)
         typed.submit(respond, inputs, outputs, **queued)
         audio.stop_recording(respond, inputs, outputs, **queued)  # answer as soon as the recording stops
+        photo_send.click(respond, inputs, outputs, **queued)
         for b in [*follow, *starters]:  # a suggestion is asked right away
             b.click(lambda q: q, b, typed, **queued).then(respond, inputs, outputs)
         for b, name in zip(samples, SAMPLE_BILLS.values()):
