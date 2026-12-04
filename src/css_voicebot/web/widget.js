@@ -12,6 +12,7 @@
  *   data-mascot="2d"             keep the flat SVG penguin (no WebGL / three.js download)
  *   data-hide-on="/login,/pay*"  the portal decides: no launcher on these paths (* = prefix)
  *   data-start="tab"             start tucked away as a small side tab (e.g. on busy pages)
+ *   data-bottom="90"             lift the launcher (px), e.g. above a portal's own help button
  *
  * Visitors can tuck the launcher away themselves (× on the button); it becomes a small "Franzi" tab at
  * the right edge and stays tucked on the portal's other pages until they bring it back.
@@ -38,7 +39,7 @@
   var T = TEXTS[lang];
 
   var css = [
-    ".vb-launch{position:fixed;right:28px;bottom:24px;z-index:2147483000;display:flex;align-items:center;gap:12px;border:0;cursor:pointer;",
+    ".vb-launch{position:fixed;right:28px;bottom:var(--vb-b,24px);z-index:2147483000;display:flex;align-items:center;gap:12px;border:0;cursor:pointer;",
     "padding:8px 22px 8px 8px;border-radius:40px;color:#fff;font:600 16px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:.01em;",
     "background:linear-gradient(135deg,#00A5DF 0%,#0077b6 100%);box-shadow:0 10px 28px rgba(0,119,182,.35),inset 0 1px 0 rgba(255,255,255,.25);",
     "transition:transform .18s ease,box-shadow .18s ease}",
@@ -53,13 +54,13 @@
     ".vb-face img{width:46px;height:46px;display:block}",
     ".vb-face.has3d{overflow:visible}",
     ".vb-stage{position:absolute;left:-16px;top:-34px;width:84px;height:84px;pointer-events:none}",
-    ".vb-tease{position:fixed;right:34px;bottom:96px;z-index:2147483000;max-width:240px;background:#fff;color:#0b2a5b;border-radius:16px 16px 4px 16px;",
+    ".vb-tease{position:fixed;right:34px;bottom:calc(var(--vb-b,24px) + 72px);z-index:2147483000;max-width:240px;background:#fff;color:#0b2a5b;border-radius:16px 16px 4px 16px;",
     "padding:12px 34px 12px 14px;font:14px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 10px 30px rgba(11,42,91,.18);",
     "opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;pointer-events:none}",
     ".vb-tease.on{opacity:1;transform:none;pointer-events:auto;cursor:pointer}",
     ".vb-tease b{color:#0077b6}",
     ".vb-tease button{position:absolute;right:6px;top:6px;border:0;background:none;color:#5a6880;font-size:16px;cursor:pointer;width:24px;height:24px;border-radius:50%}",
-    ".vb-x{position:fixed;right:18px;bottom:74px;z-index:2147483001;width:26px;height:26px;border-radius:50%;border:0;cursor:pointer;",
+    ".vb-x{position:fixed;right:18px;bottom:calc(var(--vb-b,24px) + 50px);z-index:2147483001;width:26px;height:26px;border-radius:50%;border:0;cursor:pointer;",
     "background:#fff;color:#0b2a5b;font:600 16px/26px system-ui,sans-serif;box-shadow:0 2px 8px rgba(11,42,91,.25);opacity:0;transform:scale(.8);",
     "transition:opacity .15s,transform .15s}",
     ".vb-x.on,.vb-x:focus-visible{opacity:1;transform:none}.vb-x:hover{background:#eef6fc}",
@@ -73,7 +74,7 @@
     ".vb-launch{transition:transform .25s ease,opacity .25s ease,box-shadow .18s ease}",
     "@media (prefers-reduced-motion:reduce){.vb-launch,.vb-tease,.vb-tab,.vb-x{transition:none}.vb-face::before{animation:none;opacity:0}}",
     ".vb-dim{position:fixed;inset:0;background:rgba(15,23,42,.28);z-index:2147482998;display:none}",
-    ".vb-menu{position:fixed;right:28px;bottom:100px;z-index:2147482999;width:300px;background:#fff;border-radius:10px;",
+    ".vb-menu{position:fixed;right:28px;bottom:calc(var(--vb-b,24px) + 76px);z-index:2147482999;width:300px;background:#fff;border-radius:10px;",
     "box-shadow:0 12px 40px rgba(15,23,42,.22);font:15px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;color:#0b2a5b;overflow:hidden;display:none}",
     ".vb-menu h2{font-size:18px;font-weight:500;margin:0;padding:18px 18px 14px;border-bottom:1px solid #e6eaf0}",
     ".vb-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 18px;border:0;border-bottom:1px solid #e6eaf0;",
@@ -91,6 +92,8 @@
     ".vb-panel.vb-full{inset:0;right:0;bottom:0;width:100vw;height:100vh;max-width:none;border-radius:0}",
     "@media (max-width:560px){.vb-panel{inset:0;width:100vw;height:100%;max-width:100vw;border-radius:0}.vb-menu{left:12px;right:12px;width:auto}}"
   ].join("");
+  var lift = parseInt(script.dataset.bottom, 10);
+  if (lift > 0 && lift < 400) css = ":root{--vb-b:" + lift + "px}" + css;
   var style = document.createElement("style");
   style.textContent = css;
   document.head.appendChild(style);
