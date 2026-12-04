@@ -9,10 +9,13 @@ from functools import lru_cache
 
 from bag_scraper.retrieve import SYSTEM_PROMPT, BM25Index, Hit
 
-from . import llm
+from . import guardrails, llm
 from .calculator import ASSUMPTIONS, CostSplit, chf, split_bill
 from .config import settings
+from .documents import Bill, Document
+from .infographic import Visual, parse_visual, static_visual, visual_for_split, visual_prompt
 from .intents import Intent, _fold, classify
+from .suggestions import suggest
 
 # Extra instruction per intent, appended to the shared system prompt.
 INTENT_RULES = {
@@ -29,12 +32,32 @@ INTENT_RULES = {
         "im laufenden Kalenderjahr bereits bezahlte Kosten). Biete alternativ ein allgemeines Beispiel an. "
         "Beende die Antwort mit genau dieser einen Frage an die Person."
     ),
+    "document": (
+        "Die Person hat ein Dokument geöffnet (DOKUMENT, persönliche Daten wurden entfernt). "
+        "Beantworte die FRAGE zum Dokument. Bei einer Leistungsabrechnung: erkläre Zeile für Zeile, warum der "
+        "Betrag auf Franchise, Selbstbehalt und Vergütung verteilt ist. Zahlen NUR aus DOKUMENT und PRÜFUNG, "
+        "nichts erfinden. Wenn etwas nicht lesbar ist, sag das. Keine persönliche Beratung. "
+        "Begriffe nicht verwechseln: Franchise = fester Jahresbetrag, den man zuerst selbst zahlt; "
+        "Selbstbehalt = 10 % der Kosten über der Franchise (max. CHF 700/Jahr für Erwachsene); "
+        "Vergütung = was die Krankenkasse zahlt."
+    ),
     "guardrail_recommendation": (
         "Gib KEINE Empfehlung für eine bestimmte Franchise. Erkläre neutral die Faktoren "
         "(erwartete Gesundheitskosten, Prämienersparnis, finanzielle Reserve, Frist für den Wechsel) "
         "und nenne einen nächsten Schritt: Prämienrechner priminfo.admin.ch oder persönliche Beratung."
     ),
 }
+
+# In every prompt. The guardrails catch medical questions before the model; this covers the rest.
+NO_MEDICAL_ADVICE = (
+    "KEINE medizinische Beratung: keine Diagnose, keine Einschätzung von Beschwerden, keine Medikamente oder "
+    "Dosierungen, keine Empfehlung für oder gegen eine Behandlung. Bei medizinischen Fragen verweise auf "
+    "Hausärztin/Hausarzt, Apotheke oder Telemedizin; im Notfall 144 (Sanität) oder 112."
+)
+HEALTH_MENTIONED = (
+    "Die Frage erwähnt Beschwerden oder Medikamente: beantworte NUR die Versicherungs- und Kostenfrage. "
+    "Ob und welche Behandlung nötig ist, entscheidet eine Ärztin oder ein Arzt; sag das in einem Satz."
+)
 
 # Domain terms added to the search query per intent. Everyday words ("empfehlen", "Rechnung")
 # otherwise pull unrelated pages (e.g. medicine FAQs) above the cost-sharing rules.
@@ -43,6 +66,7 @@ RETRIEVAL_HINTS = {
     "calculate": "Franchise Selbstbehalt Kostenbeteiligung 10 Prozent Höchstbetrag",
     "clarify": "Franchise Selbstbehalt Kostenbeteiligung Kalenderjahr",
     "guardrail_recommendation": "Wahlfranchise Franchise wählen wechseln Prämienrabatt Prämienrechner",
+    "document": "Leistungsabrechnung Franchise Selbstbehalt Kostenbeteiligung Vergütung",
 }
 
 # Placed last in the user message: models follow the most recent instruction most reliably.
@@ -50,6 +74,7 @@ ANSWER_IN = {
     "de": "Antworte auf Hochdeutsch.",
     "fr": "Réponds en français, même si les consignes sont en allemand.",
     "it": "Rispondi in italiano, anche se le istruzioni sono in tedesco.",
+    "en": "Answer in English, even though the instructions are in German. Keep the Swiss terms Franchise and Selbstbehalt in brackets.",
 }
 
 FR_RETRIEVAL_HINT = "franchise quote-part participation aux coûts année civile"
@@ -58,13 +83,15 @@ REFER_PERSONAL_DATA = {
     "de": (
         "Ich habe keinen Zugriff auf Ihre persönlichen Abrechnungen und darf hier keine Versichertennummer "
         "oder Rechnungsdaten entgegennehmen. Bitte nennen Sie mir diese Angaben nicht. Ihre Abrechnungen "
-        "sehen Sie sicher im Kundenportal myCSS, oder Sie wenden sich an das CSS-Kundencenter. "
+        "sehen Sie sicher im Kundenportal myCSS, oder Sie wenden sich an das CSS-Kundencenter "
+        "(0844 277 277, Mo–Fr 8–18 Uhr). "
         "Gerne erkläre ich Ihnen allgemein, wie Franchise und Selbstbehalt auf einer Abrechnung funktionieren."
     ),
     "fr": (
         "Je n'ai pas accès à vos décomptes personnels et je ne peux pas recevoir ici votre numéro d'assuré "
         "ni les données de votre facture. Merci de ne pas me les communiquer. Vous trouvez vos décomptes "
-        "de manière sécurisée dans le portail client myCSS, ou contactez le service clientèle de la CSS. "
+        "de manière sécurisée dans le portail client myCSS, ou contactez le service clientèle de la CSS "
+        "(0844 277 277, lu–ve 8 h–18 h). "
         "Je peux volontiers vous expliquer de manière générale comment fonctionnent franchise et quote-part."
     ),
 }
@@ -80,13 +107,16 @@ LANG_WORDS = {
         deja encore cette ce dois faut annee""".split()),
     "it": set("""io sono che non della il lo gli per con mia mio quanto fattura franchigia grazie buongiorno
         devo pagare assicurazione anche ho questa anno""".split()),
+    "en": set("""the is are my what how much does have has pay paid bill insurance deductible should which you your
+        can please this year already explain between difference""".split()),
 }
-LANG_NAMES = {"de": "Deutsch", "fr": "français", "it": "italiano"}
+LANG_NAMES = {"de": "Deutsch", "fr": "français", "it": "italiano", "en": "English"}
 # Asked in the target language itself: the model follows that more reliably.
 SUMMARY_IN = {
     "de": "Die Frage war teilweise auf Deutsch: Fasse am Schluss das Wichtigste in 1-2 Sätzen auf Deutsch zusammen.",
     "fr": "La question était en partie en français : termine par un résumé de 1 ou 2 phrases en français.",
     "it": "La domanda era in parte in italiano: concludi con un riassunto di 1-2 frasi in italiano.",
+    "en": "The question was partly in English: end with a 1-2 sentence summary in English.",
 }
 
 
@@ -124,6 +154,13 @@ class Answer:
     sources: list[dict] = field(default_factory=list)  # {"n", "title", "url", "citation"}
     calculation: CostSplit | None = None
     used_llm: bool = False
+    suggestions: list[str] = field(default_factory=list)
+    bill: Bill | None = None
+    doc_name: str | None = None
+    doc_method: str | None = None
+    doc_removed: list[str] = field(default_factory=list)
+    visual: Visual | None = None                 # ready picture (deterministic)
+    visual_messages: list[dict] | None = None    # or: ask Apertus to design it
 
 
 @lru_cache(maxsize=1)
@@ -144,10 +181,35 @@ def _sources(hits: list[Hit]) -> list[dict]:
     ]
 
 
+def _sources_text(hits: list[Hit]) -> str:
+    return "\n\n".join(f"[Q{n}] {h.chunk['context']}\nURL: {h.chunk['url']}" for n, h in enumerate(hits, 1))
+
+
+def _bill_check_lines(doc: Document) -> list[str]:
+    """What our calculator says about an uploaded bill, for the prompt."""
+    bill = doc.bill
+    if not bill:
+        return []
+    f, sb, ins = bill.printed()
+    lines = [f"Erkannte Abrechnung: {len(bill.lines)} Leistungen, Total CHF {chf(bill.total)}; "
+             f"gedruckt: Franchise CHF {chf(f)}, Selbstbehalt CHF {chf(sb)}, Vergütung CHF {chf(ins)}."]
+    lines += [f"- {l.label}: CHF {chf(l.amount)} = Franchise {chf(l.franchise)} + Selbstbehalt "
+              f"{chf(l.selbstbehalt)} + Vergütung {chf(l.insurer)}" for l in bill.lines]
+    calc = bill.recompute()
+    if calc:
+        ok = bill.matches()
+        lines.append(f"Jahresfranchise CHF {chf(bill.franchise)}; vor dieser Abrechnung bereits bezahlt: "
+                     f"CHF {chf(calc.franchise_used_before)}.")
+        lines.append("Nachrechnung des Systems: " + ("stimmt mit der Abrechnung überein." if ok else
+                     "weicht von der Abrechnung ab. Nicht spekulieren, an die Krankenkasse verweisen."))
+    return lines
+
+
 def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str,
-                   lang2: str | None = None, history: list[dict] | None = None, ask: str | None = None,
-                   notes: list[str] | None = None) -> list[dict]:
-    system = SYSTEM_PROMPT + "\n\nAUFGABE: " + INTENT_RULES.get(intent.name, INTENT_RULES["explain"])
+                   lang2: str | None = None, doc: Document | None = None, history: list[dict] | None = None,
+                   ask: str | None = None, notes: list[str] | None = None) -> list[dict]:
+    rule = INTENT_RULES.get("document" if doc else intent.name, INTENT_RULES["explain"])
+    system = SYSTEM_PROMPT + "\n\nAUFGABE: " + rule
     if ask:  # multi-turn: the conversation decided which single value is still missing
         known = [f"{label} CHF {chf(v)}" for label, v in (("Rechnung", intent.bill), ("Franchise", intent.franchise))
                  if v is not None]
@@ -157,11 +219,18 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
         system += ("\nDer bisherige Gesprächsverlauf steht vor der aktuellen Frage. Zahlen NUR aus der BERECHNUNG "
                    "unten verwenden, nicht aus früheren Antworten.")
     system += "\nHalte dich kurz (höchstens etwa 120 Wörter): die Antwort wird auf dem Handy gelesen."
+    system += "\n" + NO_MEDICAL_ADVICE
+    if guardrails.mentions_health(question):
+        system += "\n" + HEALTH_MENTIONED
     if lang != "de":  # the rules are German; without this the model may answer French questions in German
         system = f"{ANSWER_IN[lang]} (LANGUE / LINGUA: {lang.upper()})\n\n{system}"
-    sources = "\n\n".join(f"[Q{n}] {h.chunk['context']}\nURL: {h.chunk['url']}" for n, h in enumerate(hits, 1))
-    user = f"QUELLEN:\n\n{sources}\n\n"
-    if calc:
+    user = f"QUELLEN:\n\n{_sources_text(hits)}\n\n"
+    if doc:
+        user += f"DOKUMENT ({doc.name}, persönliche Daten entfernt):\n{doc.text}\n\n"
+        check = _bill_check_lines(doc)
+        if check:
+            user += "PRÜFUNG (vom System gerechnet):\n" + "\n".join(check) + "\n\n"
+    elif calc:
         user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(calc.steps())
         user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS + (notes or [])) + "\n\n"
     user += f"FRAGE: {question}\n\n{ANSWER_IN[lang]}"
@@ -185,51 +254,127 @@ def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict], a
     return "\n".join(parts)
 
 
-def prepare(question: str, k: int | None = None, turn=None, history: list[dict] | None = None,
-            lang: str | None = None) -> tuple[Answer, list[dict] | None]:
+def _fixed(question: str, intent: str, lang: str, lang2: str | None, text: str, **kw) -> Answer:
+    """An answer that needs no retrieval and no LLM (hand-over, guardrail refusals)."""
+    return Answer(question, intent, lang, text, lang2=lang2, visual=static_visual(intent, lang),
+                  suggestions=suggest(intent, lang, question), **kw)
+
+
+DEFAULT_DOC_QUESTION = {"de": "Erklären Sie mir dieses Dokument.", "fr": "Expliquez-moi ce document.",
+                        "it": "Mi spieghi questo documento."}
+DOC_PROBLEM = {
+    "empty": {"de": "Im PDF habe ich keinen lesbaren Text gefunden. Probieren Sie eine der Beispielrechnungen.",
+              "fr": "Je n'ai pas trouvé de texte lisible dans ce PDF. Essayez une des factures d'exemple."},
+    "off_topic": {"de": "Dieses Dokument scheint nichts mit Krankenversicherung zu tun zu haben. Ich erkläre nur "
+                        "Abrechnungen, Policen und Schreiben zur Schweizer Grundversicherung.",
+                  "fr": "Ce document ne semble pas concerner l'assurance-maladie. J'explique uniquement des "
+                        "décomptes, polices et courriers de l'assurance de base suisse."},
+}
+
+
+def prepare(question: str, k: int | None = None, doc: Document | None = None, turn=None,
+            history: list[dict] | None = None, lang: str | None = None) -> tuple[Answer, list[dict] | None]:
     """Everything up to the LLM call. Returns the answer so far and the messages (None = no LLM needed).
 
     Single questions: `turn` is None and the question is classified on its own.
     Chat (conversation.py): `turn` carries the intent, calculation and follow-up question decided with the
     conversation state, `history` the recent messages, `lang` the conversation's language.
     """
-    intent = turn.intent if turn else classify(question)
-    detected, lang2 = detect_langs(question)
+    question = (question or "").strip()
+    detected, lang2 = detect_langs(question or (doc.text if doc else ""))
     lang = lang or detected
     lang2 = None if lang2 == lang else lang2
+    if doc and not question:
+        question = DEFAULT_DOC_QUESTION.get(lang, DEFAULT_DOC_QUESTION["de"])
+    intent = turn.intent if turn else classify(question)
+    doc_kw = dict(doc_name=doc.name, doc_method=doc.method, doc_removed=doc.removed) if doc else {}
 
-    # Hand-over without retrieval or LLM: no personal data may enter the system.
+    # 1. Safety first: emergencies, poisoning, self-harm, medical advice, prompt injection, off-topic.
+    #    Fixed answers, no retrieval, no LLM (emergency numbers must never depend on the model).
+    # A short reply inside a running calculation ("300 Franken", "noch nichts bezahlt") is on topic by context.
+    in_calc = turn is not None and turn.intent.name in ("calculate", "clarify")
+    verdict = guardrails.check(question, has_document=doc is not None or in_calc)
+    if verdict != "ok":
+        reply = guardrails.REPLIES[verdict]
+        return _fixed(question, verdict, lang, lang2, reply.get(lang, reply["de"]), **doc_kw), None
+
+    # 2. Hand-over without retrieval or LLM: no personal data may enter the system.
     if intent.name == "refer_personal_data":
         texts = [REFER_PERSONAL_DATA.get(l, REFER_PERSONAL_DATA["de"]) for l in dict.fromkeys([lang, lang2]) if l]
-        return Answer(question, intent.name, lang, "\n\n".join(texts), lang2=lang2), None
+        return _fixed(question, intent.name, lang, lang2, "\n\n".join(texts), **doc_kw), None
 
-    search = turn.search if turn and turn.search else question
-    hint = RETRIEVAL_HINTS.get(intent.name, "") + (" " + FR_RETRIEVAL_HINT if "fr" in (lang, lang2) else "")
-    hits = index().search(search + " " + hint, k=k or settings.top_k, per_source=1)
+    # 3. Documents: must contain text and be about health insurance.
+    if doc:
+        problem = "empty" if doc.is_empty else None if guardrails.document_in_scope(doc.text) else "off_topic"
+        if problem:
+            text = DOC_PROBLEM[problem].get(lang, DOC_PROBLEM[problem]["de"])
+            return _fixed(question, "off_topic" if problem == "off_topic" else "document", lang, lang2, text,
+                          **doc_kw), None
+
+    # 4. Numbers: exact, from code. In a chat the conversation already decided the calculation.
     if turn:
         calc = turn.calc
+    elif doc and doc.bill:
+        calc = doc.bill.recompute()
+    elif intent.name == "calculate":
+        calc = split_bill(intent.bill, intent.franchise,
+                          franchise_used_before=intent.franchise if intent.franchise_exhausted else 0.0)
     else:
-        calc = split_bill(intent.bill, intent.franchise) if intent.name == "calculate" else None
+        calc = None
     ask, notes = (turn.ask, turn.notes) if turn else (None, None)
+    name = "document" if doc else intent.name
+
+    # 5. Retrieval.
+    search = turn.search if turn and turn.search else question
+    hint = RETRIEVAL_HINTS.get(name, "") + (" " + FR_RETRIEVAL_HINT if "fr" in (lang, lang2) else "")
+    hits = index().search(search + " " + hint, k=k or settings.top_k, per_source=1)
     sources = _sources(hits)
 
+    a = Answer(question, name, lang, "", lang2, sources, calc, suggestions=suggest(
+        name, lang, question, intent.franchise, intent.bill), bill=doc.bill if doc else None, **doc_kw)
+    if calc:
+        a.visual = visual_for_split(calc, lang, title=None)
     if not settings.llm_configured:
-        text = _offline_text(intent, calc, sources, ask, notes)
-        return Answer(question, intent.name, lang, text, lang2, sources, calc), None
-    a = Answer(question, intent.name, lang, "", lang2, sources, calc, used_llm=True)
-    return a, build_messages(question, intent, hits, calc, lang, lang2, history, ask, notes)
+        a.text = _offline_text(intent, calc, sources, ask, notes)
+        a.visual = a.visual or static_visual(name, lang)
+        return a, None
+    if not a.visual:
+        extra = ("\nDOKUMENT:\n" + doc.text[:1500]) if doc else ""
+        a.visual_messages = visual_prompt(question, _sources_text(hits) + extra, lang,
+                                          calc.steps() if calc else None)
+    a.used_llm = True
+    return a, build_messages(question, intent, hits, calc, lang, lang2, doc, history, ask, notes)
 
 
-def answer(question: str, k: int | None = None, **chat) -> Answer:
-    a, messages = prepare(question, k, **chat)
+def make_visual(a: Answer) -> Visual:
+    """The infographic for an answer: deterministic, or designed by Apertus (with a safe fallback)."""
+    if a.visual:
+        return a.visual
+    if a.visual_messages:
+        try:
+            v = parse_visual(llm.chat(a.visual_messages, temperature=0.2, max_tokens=450,
+                                       model=settings.visual_model))
+            if v:
+                a.visual = v
+                return v
+        except Exception:
+            pass
+    a.visual = static_visual(a.intent, a.lang)
+    return a.visual
+
+
+def answer(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Answer:
+    a, messages = prepare(question, k, doc, **chat)
     if messages:
         a.text = llm.chat(messages)
+    make_visual(a)
     return a
 
 
-def answer_stream(question: str, k: int | None = None, **chat) -> Iterator[Answer]:
-    """Yield the same Answer object with growing text, for the live demo. `chat`: see prepare()."""
-    a, messages = prepare(question, k, **chat)
+def answer_stream(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Iterator[Answer]:
+    """Yield the same Answer object with growing text, for the live demo (picture: see make_visual).
+    `chat`: turn, history, lang from conversation.py (see prepare())."""
+    a, messages = prepare(question, k, doc, **chat)
     if not messages:
         yield a
         return

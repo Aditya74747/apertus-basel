@@ -60,6 +60,7 @@ class ChatIn(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_TEXT)
     # Optional, from the first-run card: whose insurance the question is about.
     person: str | None = Field(default=None, pattern="^(adult|child)$")
+    lang: str | None = Field(default=None, pattern="^(de|fr|it|en)$")  # language picked in the chat window
 
 
 class ResetIn(BaseModel):
@@ -105,11 +106,17 @@ def _slots_json(conv) -> dict:
 # Buttons under an answer: the "redirect" part of the bot.
 OFFLINE = {
     "calculate": {"de": "Demo-Modus ohne Sprachmodell. So teilt sich die Rechnung auf:",
-                  "fr": "Mode démo sans modèle de langue. Voici la répartition de la facture :"},
+                  "fr": "Mode démo sans modèle de langue. Voici la répartition de la facture :",
+                  "it": "Modalità demo senza modello linguistico. Ecco come si divide la fattura:",
+                  "en": "Demo mode without a language model. This is how the bill splits:"},
     "explain": {"de": "Demo-Modus ohne Sprachmodell. Diese offiziellen Quellen beantworten Ihre Frage:",
-                "fr": "Mode démo sans modèle de langue. Ces sources officielles répondent à votre question :"},
+                "fr": "Mode démo sans modèle de langue. Ces sources officielles répondent à votre question :",
+                "it": "Modalità demo senza modello linguistico. Queste fonti ufficiali rispondono alla sua domanda:",
+                "en": "Demo mode without a language model. These official sources answer your question:"},
     "clarify": {"de": "Damit ich rechnen kann, brauche ich noch eine Angabe.",
-                "fr": "Pour calculer, il me manque encore une information."},
+                "fr": "Pour calculer, il me manque encore une information.",
+                "it": "Per poter calcolare mi manca ancora un dato.",
+                "en": "To calculate this, I need one more detail."},
 }
 
 
@@ -122,18 +129,25 @@ def _display_text(a, turn_ask: str | None) -> str:
     return f"{lead}\n\n**{turn_ask}**" if a.intent == "clarify" and turn_ask else lead
 
 
+ACTION_LABELS = {
+    "portal": {"de": "In myCSS ansehen", "fr": "Ouvrir myCSS", "it": "Apri myCSS", "en": "Open myCSS"},
+    "contact": {"de": "Kundencenter kontaktieren", "fr": "Contacter le service clientèle",
+                "it": "Contattare il servizio clienti", "en": "Contact customer service"},
+    "priminfo": {"de": "Prämienrechner des BAG", "fr": "Calculateur de primes (OFSP)",
+                 "it": "Calcolatore dei premi (UFSP)", "en": "Premium calculator (FOPH)"},
+    "advice": {"de": "Persönliche Beratung", "fr": "Conseil personnel", "it": "Consulenza personale",
+               "en": "Personal advice"},
+}
+
+
 def _actions(intent: str, lang: str) -> list[dict]:
-    fr = lang == "fr"
+    def btn(key: str, link: str) -> dict:
+        return {"label": ACTION_LABELS[key].get(lang, ACTION_LABELS[key]["de"]), "url": LINKS[link]}
+
     if intent == "refer_personal_data":
-        return [
-            {"label": "Ouvrir myCSS" if fr else "In myCSS ansehen", "url": LINKS["portal"]},
-            {"label": "Contacter le service clientèle" if fr else "Kundencenter kontaktieren", "url": LINKS["contact"]},
-        ]
+        return [btn("portal", "portal"), btn("contact", "contact")]
     if intent == "guardrail_recommendation":
-        return [
-            {"label": "Calculateur de primes (OFSP)" if fr else "Prämienrechner des BAG", "url": LINKS["priminfo"]},
-            {"label": "Conseil personnel" if fr else "Persönliche Beratung", "url": LINKS["contact"]},
-        ]
+        return [btn("priminfo", "priminfo"), btn("advice", "contact")]
     return []
 
 
@@ -194,7 +208,7 @@ def create_app():
             sent_meta = False
             last = a = None
             try:
-                for a in respond_stream(conv, body.text):
+                for a in respond_stream(conv, body.text, ui_lang=body.lang):
                     if not sent_meta:
                         sent_meta = True
                         yield json.dumps({

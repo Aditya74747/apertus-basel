@@ -158,3 +158,15 @@ def test_amount_without_keyword_fills_the_slot_we_asked_for():
     conv, ts = turns("Ich habe eine Rechnung bekommen. Was muss ich zahlen?", "1000 Franken und Franchise 300")
     assert (conv.slots.bill, conv.slots.franchise) == (1000, 300)
     assert ts[1].intent.name == "clarify" and conv.pending == "used"
+
+
+def test_ui_language_is_used_unless_the_question_is_clearly_another(monkeypatch):
+    from css_voicebot.config import settings
+
+    monkeypatch.setattr(type(settings), "llm_configured", property(lambda self: False), raising=False)
+    conv = Conversation()
+    respond(conv, "Franchise 300, Rechnung 1000", ui_lang="it")  # no function words: the window's language
+    assert conv.lang == "it"
+    conv = Conversation()
+    respond(conv, "What is the difference between the deductible and the Selbstbehalt?", ui_lang="de")
+    assert conv.lang == "en"

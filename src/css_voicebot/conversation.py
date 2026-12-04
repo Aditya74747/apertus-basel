@@ -57,22 +57,25 @@ FOLLOW_UP = re.compile(r"^(und|aber|et|e|and)\b|wenn |et si |e se |what if")
 # One targeted question per missing slot, in the order we ask.
 ASK = {
     "bill": {"de": "Wie hoch ist der Rechnungsbetrag?", "fr": "Quel est le montant de la facture ?",
-             "it": "Qual è l'importo della fattura?"},
+             "it": "Qual è l'importo della fattura?", "en": "How much is the bill?"},
     "franchise": {"de": "Wie hoch ist Ihre Franchise?", "fr": "Quel est le montant de votre franchise ?",
-                  "it": "A quanto ammonta la sua franchigia?"},
+                  "it": "A quanto ammonta la sua franchigia?", "en": "How high is your deductible (Franchise)?"},
     "used": {"de": "Wie viel haben Sie in diesem Kalenderjahr schon an die Franchise bezahlt?",
              "fr": "Combien avez-vous déjà payé de votre franchise cette année civile ?",
-             "it": "Quanto ha già pagato della franchigia in quest'anno civile?"},
+             "it": "Quanto ha già pagato della franchigia in quest'anno civile?",
+             "en": "How much of your deductible have you already paid this calendar year?"},
 }
 ASK_BOTH = {
     "de": "Wie hoch sind der Rechnungsbetrag und Ihre Franchise?",
     "fr": "Quel est le montant de la facture et celui de votre franchise ?",
     "it": "Qual è l'importo della fattura e quello della sua franchigia?",
+    "en": "How much is the bill, and how high is your deductible (Franchise)?",
 }
 USED_ASSUMED = {
     "de": "Annahme: In diesem Kalenderjahr wurde noch nichts an die Franchise bezahlt (nicht angegeben).",
     "fr": "Hypothèse : rien n'a encore été payé sur la franchise cette année civile (non indiqué).",
     "it": "Ipotesi: quest'anno civile non è ancora stato pagato nulla della franchigia (non indicato).",
+    "en": "Assumption: nothing has been paid towards the deductible this calendar year yet (not stated).",
 }
 
 
@@ -223,13 +226,21 @@ class Conversation:
         return list(self.history[-MAX_HISTORY_TURNS:])
 
 
-def respond_stream(conv: Conversation, question: str, k: int | None = None) -> Iterator:
-    """One chat turn: decide with the conversation state, then stream the pipeline's answer."""
-    from .pipeline import answer_stream, detect_langs
+def respond_stream(conv: Conversation, question: str, k: int | None = None, ui_lang: str | None = None) -> Iterator:
+    """One chat turn: decide with the conversation state, then stream the pipeline's answer.
+
+    `ui_lang`: the language picked in the chat window. It is the answer language unless the question is
+    clearly written in another one (at least two function words of that language).
+    """
+    from .intents import _fold
+    from .pipeline import LANG_WORDS, answer_stream, detect_langs
 
     question = (question or "").strip()
     lang, _ = detect_langs(question)
-    if len(question.split()) >= 4 or not conv.history:
+    clear = sum(w in LANG_WORDS[lang] for w in re.findall(r"[a-z]+", _fold(question))) >= 2
+    if not clear and ui_lang in LANG_WORDS:
+        lang = ui_lang
+    if not conv.history or (clear and len(question.split()) >= 4):
         conv.lang = lang  # short replies ("300 Franken") keep the conversation's language
     turn = conv.decide(question)
     conv.last_ask = turn.ask
@@ -241,8 +252,8 @@ def respond_stream(conv: Conversation, question: str, k: int | None = None) -> I
         conv.remember(question, last.text, last.intent)
 
 
-def respond(conv: Conversation, question: str, k: int | None = None):
+def respond(conv: Conversation, question: str, k: int | None = None, ui_lang: str | None = None):
     last = None
-    for last in respond_stream(conv, question, k):
+    for last in respond_stream(conv, question, k, ui_lang):
         pass
     return last
