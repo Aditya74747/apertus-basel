@@ -283,8 +283,12 @@ def create_app():
                 f.write(data)
             from .asr import transcribe as run_asr
 
+            from starlette.concurrency import run_in_threadpool
+
             try:
-                t = run_asr(tmp)
+                # In a worker thread: Whisper can take seconds (or minutes on first use, when the model is
+                # downloaded). Called directly it blocked the whole server, so every page stayed blank.
+                t = await run_in_threadpool(run_asr, tmp)
             except Exception as e:
                 return JSONResponse({"error": f"Spracherkennung nicht verfügbar: {e}"[:300]}, status_code=503)
             return {"text": t.text, "language": t.language}

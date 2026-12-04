@@ -102,3 +102,4 @@ def test_backdrop_is_local_only(client):
     # TestClient's client host is "testclient", i.e. not this computer: the screenshot page must not be served.
     assert client.get("/backdrop").status_code == 404
     assert client.get("/local/backdrop.png").status_code == 404
+
