@@ -265,3 +265,13 @@ when CUDA DLLs are missing.
   ElevenLabs voice. It plays when the panel opens from the widget, when a penguin is picked for a call
   and when the header switch changes penguin (browsers only allow sound after a click). A play button
   under the greeting repeats it; audio is cached per voice so ElevenLabs is asked once per page.
+
+### 2026-12-04 · Jiaqi + Claude · New sketchnote look with illustration patches
+- Jiaqi found the old mind-map pictures ugly. Apertus still designs the content (JSON); the code now
+  draws a board of numbered white panels, each with an illustration patch from `patches.py`
+  (33 own SVG drawings in one sticker style, so no licence or attribution to track; Vecteezy's free
+  licence needs attribution and a sign-in to download, so its files were not used).
+- Diffusion models / regional prompting were not used: Apertus is a text model, and generated images
+  misspell text and invent numbers. Calculation boards still take every CHF amount from `calculator.py`.
+- The picture prompt now keeps to the question (no medicine-list side topics) and English boards use
+  "deductible"/"co-payment". Footer line follows the answer language.
