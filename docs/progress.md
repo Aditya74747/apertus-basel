@@ -97,3 +97,13 @@ duplicate sources; a wrong franchise rule in a clarify answer; PyAV 19 incompati
 when CUDA DLLs are missing.
 
 **Still open from this work:** tasks 1–5 above.
+
+## 2026-12-04: Sooraj + Codex — CSS-only guardrail review branch
+
+- User explicitly authorized architecture, code, tests and branch publication; no merge/deployment authorized.
+- Branch `codex/sooraj-css-guardrails` from main `52f6c0b`. Architecture and limitations: `docs/GUARDRAIL_ARCHITECTURE.md`; coordination: `SOORAJ_CODEX.md` CODEX-004.
+- Added normalized jailbreak/unrelated-task screening, fail-closed full-request Apertus scope classification, document/retrieval injection checks, trusted-policy separation and buffered output validation for answers and infographics. Existing calculator and safety routes retained. No application dependency changes.
+- Verification: **154 tests passed**, including **39 new guardrail regressions**, full suite with localhost access (11.77 s). Initial sandbox run could not reach scraper localhost fixtures; rerun passed. One optional PySocks dependency warning. New-module/test Ruff checks and git diff whitespace checks passed.
+- `css-voicebot eval`: **10/10 intent labels**. `eval --answers` inspected in **offline** mode: Q2/Q9 retain 370/630 and account requests use fixed handover. Existing offline clarify text is German even for French and asks multiple slots; this is not a live V1–V6 pass.
+- Live Apertus/ASR and extra guard latency **not verified**: no configured key in this worktree. Pattern/classifier false positives and novel bypasses remain possible. Generated citation IDs/URLs checked, not full entailment or numeric correctness.
+- Before merge: Aditya/Jiaqi reconcile pipeline changes with `yu`, run approved live adversarial/official cases, inspect all generated answers and benchmark latency. Token streaming now waits for output validation. Main unchanged.
