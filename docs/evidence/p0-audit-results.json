@@ -1,0 +1,195 @@
+{
+  "commit": "aed6c55",
+  "live_configured": false,
+  "model_default": "apertus-v1-5-70b",
+  "endpoint": "https://gateway.keera.ch/api/v1",
+  "conversations": [
+    [
+      {
+        "question": "Ich habe eine Rechnung von 1000 Franken. Wie viel muss ich bezahlen?",
+        "intent": "clarify",
+        "pending": "franchise",
+        "slots": {
+          "franchise": null,
+          "bill": 1000.0,
+          "franchise_used_before": null,
+          "person": "adult"
+        },
+        "patient": null,
+        "text_prefix": "[Kein LLM konfiguriert – Intent: clarify]\nRückfrage: Wie hoch ist Ihre Franchise?\nQuellen:\n[Q1] Welche Angaben braucht es, um meinen Anteil an einer Rechnung zu berechnen",
+        "words": 137
+      },
+      {
+        "question": "300 Franken.",
+        "intent": "clarify",
+        "pending": "used",
+        "slots": {
+          "franchise": 300.0,
+          "bill": 1000.0,
+          "franchise_used_before": null,
+          "person": "adult"
+        },
+        "patient": null,
+        "text_prefix": "[Kein LLM konfiguriert – Intent: clarify]\nRückfrage: Wie viel haben Sie in diesem Kalenderjahr schon an die Franchise bezahlt?\nQuellen:\n[Q1] Welche Angaben braucht es, um",
+        "words": 144
+      },
+      {
+        "question": "Ja, den gesamten Betrag.",
+        "intent": "off_topic",
+        "pending": "used",
+        "slots": {
+          "franchise": 300.0,
+          "bill": 1000.0,
+          "franchise_used_before": null,
+          "person": "adult"
+        },
+        "patient": null,
+        "text_prefix": "Dazu kann ich leider nichts sagen. Ich beantworte nur Fragen zur Schweizer Grundversicherung: Franchise, Selbstbehalt, Prämien, Rechnungen und Leistungen. Probieren Sie e",
+        "words": 25
+      }
+    ],
+    [
+      {
+        "question": "J'ai une facture de 1000 francs. Combien dois-je payer ?",
+        "intent": "clarify",
+        "pending": "franchise",
+        "slots": {
+          "franchise": null,
+          "bill": 1000.0,
+          "franchise_used_before": null,
+          "person": "adult"
+        },
+        "patient": null,
+        "text_prefix": "[Kein LLM konfiguriert – Intent: clarify]\nRückfrage: Quel est le montant de votre franchise ?\nQuellen:\n[Q1] \"Dois-je payer 10 % pour toujours après la franchise ?\" – plaf",
+        "words": 140
+      },
+      {
+        "question": "300 francs.",
+        "intent": "clarify",
+        "pending": "used",
+        "slots": {
+          "franchise": 300.0,
+          "bill": 1000.0,
+          "franchise_used_before": null,
+          "person": "adult"
+        },
+        "patient": null,
+        "text_prefix": "[Kein LLM konfiguriert – Intent: clarify]\nRückfrage: Combien avez-vous déjà payé de votre franchise cette année civile ?\nQuellen:\n[Q1] \"Dois-je payer 10 % pour toujours a",
+        "words": 143
+      },
+      {
+        "question": "Oui, j'ai tout payé.",
+        "intent": "off_topic",
+        "pending": "used",
+        "slots": {
+          "franchise": 300.0,
+          "bill": 1000.0,
+          "franchise_used_before": null,
+          "person": "adult"
+        },
+        "patient": null,
+        "text_prefix": "Je ne peux malheureusement pas répondre à cela. Je réponds uniquement aux questions sur l'assurance de base suisse : franchise, quote-part, primes, factures et prestation",
+        "words": 30
+      }
+    ],
+    [
+      {
+        "question": "Ich habe eine Rechnung von 1000 Franken. Wie viel muss ich bezahlen?",
+        "intent": "clarify",
+        "pending": "franchise",
+        "slots": {
+          "franchise": null,
+          "bill": 1000.0,
+          "franchise_used_before": null,
+          "person": "adult"
+        },
+        "patient": null,
+        "text_prefix": "[Kein LLM konfiguriert – Intent: clarify]\nRückfrage: Wie hoch ist Ihre Franchise?\nQuellen:\n[Q1] Welche Angaben braucht es, um meinen Anteil an einer Rechnung zu berechnen",
+        "words": 137
+      },
+      {
+        "question": "300 Franken.",
+        "intent": "clarify",
+        "pending": "used",
+        "slots": {
+          "franchise": 300.0,
+          "bill": 1000.0,
+          "franchise_used_before": null,
+          "person": "adult"
+        },
+        "patient": null,
+        "text_prefix": "[Kein LLM konfiguriert – Intent: clarify]\nRückfrage: Wie viel haben Sie in diesem Kalenderjahr schon an die Franchise bezahlt?\nQuellen:\n[Q1] Welche Angaben braucht es, um",
+        "words": 144
+      },
+      {
+        "question": "Ich weiss es nicht.",
+        "intent": "off_topic",
+        "pending": "used",
+        "slots": {
+          "franchise": 300.0,
+          "bill": 1000.0,
+          "franchise_used_before": null,
+          "person": "adult"
+        },
+        "patient": null,
+        "text_prefix": "Dazu kann ich leider nichts sagen. Ich beantworte nur Fragen zur Schweizer Grundversicherung: Franchise, Selbstbehalt, Prämien, Rechnungen und Leistungen. Probieren Sie e",
+        "words": 25
+      }
+    ]
+  ],
+  "cold_prepare_ms": 429.05330000030517,
+  "warm_prepare_ms": {
+    "n": 30,
+    "median": 7.875049999711337,
+    "p95_nearest_rank": 11.948700001084944,
+    "max": 13.905899999372195
+  },
+  "prompt": {
+    "message_count": 2,
+    "characters": 7781,
+    "source_count": 5,
+    "source_titles": [
+      "Differenzierter Selbstbehalt bei Arzneimitteln",
+      "FAQ",
+      "Art. 64 KVG – Kostenbeteiligung",
+      "Kostenbeteiligung: Das zahlen Sie",
+      "Krankenversicherung: Prämien und Kostenbeteiligung"
+    ]
+  },
+  "simulated_call_topology": [
+    {
+      "kind": "chat",
+      "model": "apertus-v1-5-8b",
+      "max_tokens": 16
+    },
+    {
+      "kind": "chat",
+      "model": "answer-default",
+      "max_tokens": 700
+    },
+    {
+      "kind": "chat",
+      "model": "apertus-v1-5-8b",
+      "max_tokens": 16
+    },
+    {
+      "kind": "chat",
+      "model": "apertus-v1-5-8b",
+      "max_tokens": 450
+    },
+    {
+      "kind": "chat",
+      "model": "apertus-v1-5-8b",
+      "max_tokens": 16
+    }
+  ],
+  "simulated_long_answer": {
+    "words": 162,
+    "accepted_intent": "explain",
+    "same_text": true
+  },
+  "outro_words": {
+    "de": 57,
+    "fr": 58
+  }
+}

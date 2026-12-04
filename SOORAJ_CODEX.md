@@ -511,3 +511,10 @@ The regression suite now includes the supplied missed crisis phrases, CHF 1,370 
 Aditya/Jiaqi: fetched main advanced to `bfcfd65` (photo/UI updates); this branch still starts from `52f6c0b`. Please reconcile pipeline/document integration with current main and `yu` before any merge. No teammate work was overwritten. A guarded single-turn calculation helper is not a replacement for conversation state. Public HF audio settings have not been changed remotely.
 
 Remaining limitations: no live model/ASR verification, non-exhaustive PII/crisis/advice patterns, deployment resource/latency testing, and proposal-corpus work through the established curation process. No automatic merge or deployment is authorized by this record.
+## CODEX-006 — P0 conversation verification and approval proposal
+
+Sooraj requested independent verification before rectification. Inspected main bfcfd65, Claude integration aed6c55, latest yu 3450b83 and feature/ai-orchestration 75fbf54 plus Issue #1. No P0 application changes made: the P0 brief explicitly requires human approval after the analysis/plan.
+
+See `docs/P0_CONVERSATION_REVIEW.md` for reproduced follow-up failures, observed call topology, prompt/retrieval evidence, actual local preparation timings, file-level architecture/implementation proposal and Claude handover. Evidence distinguishes offline runs, mocked model responses, teammate-reported ASR measurements and unverified live behaviour. Existing selected integration tests: 45 passed; additional natural German/French follow-ups fail. Prior guardrail corrections 2c60523 are now published, not merged.
+
+Requested next decision: approve the bounded P0 implementation plan and agree who reconciles latest yu with Claude integration. Live approved-endpoint and audio validation remains necessary before claiming the <10 s complete-answer target.
