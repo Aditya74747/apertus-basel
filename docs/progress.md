@@ -235,3 +235,8 @@ when CUDA DLLs are missing.
 ### 2026-12-04 · Jiaqi + Claude · pick Claris or Claus from the card and the chat header
 
 - Asked by Jiaqi: on the "Ask CSTwin" card each penguin is its own choice (tap Claris or Claus; the text part opens the last one). The widget passes `&pal=` to `/assistant` or sends `vb-pal` to an open panel. The chat header has a small Claris/Claus switch, and the first-run card's 3D penguin follows the chosen pal.
+
+### 2026-12-04 · Jiaqi + Claude · smoother dialogue: pause ends the recording, answer comes automatically
+
+- Asked by Jiaqi: no need to press the mic again. Once the user has spoken, a pause (default 5 s as Jiaqi asked; `?pause=2` for 2 s) stops the recording; the transcript is sent right away and the answer streams in. If nobody speaks for ~8 s it stops without sending. Pressing the mic manually still works (then the transcript goes into the box to check first). Level detection is local (Web Audio), it learns the room noise first.
+- Full-screen voice mode is hands-free: after the answer (and after it has been read aloud) the mic listens again by itself; pressing the mic or leaving voice mode ends that. Tested with a simulated mic: 2 s of sound + pause → transcribe + chat; silence → nothing sent.
