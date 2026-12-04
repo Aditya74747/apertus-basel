@@ -59,7 +59,10 @@ def build():
 
     with gr.Blocks(title="Krankenversicherung einfach erklärt", delete_cache=(300, 600)) as demo:
         gr.Markdown("## 🩺 Krankenversicherung einfach erklärt")
-        gr.Markdown(DISCLAIMER)
+        gr.Markdown(DISCLAIMER + (
+            " Die Spracherkennung läuft über ElevenLabs (externer Dienst)."
+            if settings.asr_backend == "elevenlabs" else " Die Spracherkennung läuft lokal (Whisper)."
+        ))
         audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="🎤 Frage sprechen")
         typed = gr.Textbox(label="…oder eintippen", lines=2, placeholder="z. B. Was ist der Selbstbehalt?")
         btn = gr.Button("Fragen", variant="primary", size="lg")

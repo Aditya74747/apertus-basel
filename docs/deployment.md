@@ -60,6 +60,21 @@ keep the process running, or put a stable short link (one you can re-point) in t
 
 ### Option: stable URL on a Hugging Face Space (no laptop needed)
 
+**One command** (needs a Hugging Face write token, see below):
+
+```bash
+uv sync --extra ui                                         # gradio + huggingface_hub
+uv run python deploy/hf_space.py --space <hf-user>/css-voicebot
+uv run css-voicebot qr https://<hf-user>-css-voicebot.hf.space   # QR for the printed URL
+```
+
+1. Create a token at https://huggingface.co/settings/tokens (type **Write**) and put `HF_TOKEN=hf_...` in `.env`.
+2. The script builds `build/hf-space/` (voicebot, retriever, `knowledge/chunks.core.jsonl`), creates a
+   public Gradio Space, stores `LLM_API_KEY` and `ELEVENLABS_API_KEY` as encrypted Space secrets, and uploads.
+3. The first build takes 2-4 minutes (watch the "Logs" tab on the Space page). Re-run the script to update.
+4. Anyone with the link can use the Space, which uses our Keera and ElevenLabs quota. Pause it in the Space
+   settings when you're not demoing. `--dry-run` only builds the folder.
+
 Each participant can claim $10 of Hugging Face credit (see the perks page). A Space gives a **permanent
 HTTPS URL**, so a printed QR code keeps working.
 
