@@ -175,7 +175,7 @@
 
   var panel = document.createElement("iframe");
   panel.className = "vb-panel";
-  panel.title = T.bot;
+  panel.setAttribute("aria-label", T.bot);
   panel.allow = "microphone";
 
   function setMenu(open) {
@@ -184,9 +184,15 @@
     dim.style.display = open ? "block" : "none";
     launch.setAttribute("aria-expanded", String(open));
   }
+  var VER = "5";
+  function assistantUrl(voice) {
+    return base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "");
+  }
   function openBot(voice) {
     setMenu(false);
-    if (!panel.src) panel.src = base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1" + (voice === true ? "&voice=1" : "");
+    var url = assistantUrl(voice === true);
+    // An already-open panel keeps its old page until the address changes, so a new version reloads once.
+    if (!panel.src || panel.src.indexOf("v=" + VER) === -1) panel.src = url;
     else if (voice === true && panel.contentWindow) panel.contentWindow.postMessage({ type: "vb-voice" }, base);
     panel.style.display = "block";
     launch.style.display = "none";
