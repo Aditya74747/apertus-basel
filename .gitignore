@@ -37,3 +37,6 @@ build/
 
 # Demo artefacts
 /demo_qr.png
+
+# downloaded speech models
+models/
