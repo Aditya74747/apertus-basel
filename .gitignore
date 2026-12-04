@@ -1,0 +1,36 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Model weights and checkpoints — do not commit these
+*.bin
+*.safetensors
+*.gguf
+*.ckpt
+*.pt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Scraper output (5+ GB with HTTP cache). Rebuild with the commands in README.
+scraper/data/
+
+# Original download from the organisers (same content as the template files at the root)
+data from the providers/
+
+# Node
+node_modules/
+dist/
+build/
+
+# OS and editor
+.DS_Store
+.idea/
+.vscode/

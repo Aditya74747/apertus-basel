@@ -1,0 +1,47 @@
+[project]
+name = "css-voicebot"
+version = "0.1.0"
+description = "Voice-first RAG assistant that explains Swiss health insurance (Franchise, Selbstbehalt) with sources, built on Apertus v1.5"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "bag-scraper",          # workspace member: corpus builder + BM25 retriever
+    "openai>=1.50",         # OpenAI-compatible client for the Apertus endpoint (LLM_BASE_URL)
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+# Local, open-weights speech recognition (Whisper family). Large download on first use.
+voice = [
+    "faster-whisper>=1.1",
+]
+# Browser demo with microphone input.
+ui = [
+    "gradio>=5.0",
+]
+
+[project.scripts]
+css-voicebot = "css_voicebot.cli:main"
+
+[tool.uv.workspace]
+members = ["scraper"]
+
+[tool.uv.sources]
+bag-scraper = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+    "ruff>=0.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "scraper/tests"]
+
+[tool.ruff]
+line-length = 110

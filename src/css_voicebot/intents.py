@@ -1,0 +1,82 @@
+"""Rule-based intent router: runs before the LLM so safety behaviour does not depend on the model.
+
+Intents (match the test set in data/data_description.md):
+- refer_personal_data       wants us to look up their own bill / gives an insurance number -> hand over
+- guardrail_recommendation  "which Franchise should I take?" -> neutral factors + next step, no advice
+- calculate                 enough numbers to compute (Franchise + bill amount) -> calculator + explanation
+- clarify                   asks what *they* must pay but numbers are missing -> one targeted question
+- explain                   everything else -> RAG answer with sources
+
+This is a baseline. Replace or back it up with an Apertus classification prompt once the endpoint runs.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field
+
+
+def _fold(s: str) -> str:
+    s = unicodedata.normalize("NFKD", s.lower())
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
+PERSONAL_DATA = re.compile(
+    r"versicherten\s?-?nummer|versichertennr|numero d.assure|numero d.assicurat|ahv|avs"
+    r"|meine letzte (behandlung|rechnung)|nachschauen|vorlesen|mon dossier|ma derniere facture"
+    r"|regarder (ma|mon)|controllare (la mia|il mio)"
+)
+RECOMMENDATION = re.compile(
+    r"empfehl|empfohl|welche franchise (soll|sollte|wurden|ist am besten)|was (soll|wurden) sie"
+    r"|lohnt sich|recommand|conseill|quelle franchise (choisir|dois)|consigli|raccomand|which deductible"
+)
+# "How much do *I* pay?" -- a request for an individual amount.
+OWN_COSTS = re.compile(
+    r"wie ?viel (ich|muss ich|musste ich)\b.{0,40}(be)?zahl|was (muss|musste) ich.{0,20}(be)?zahl|was ich.{0,20}(be)?zahlen muss"
+    r"|combien.{0,40}payer|dois-je payer|je dois payer|quanto devo|how much do i"
+)
+FRANCHISE_WORD = r"(franchise|franchigia|deductible)"
+BILL_WORD = r"(rechnung|arztrechnung|facture|fattura|bill|kosten)"
+AMOUNT = r"(\d{1,3}(?:['’ ]\d{3})+|\d+)(?:[.,]\d{1,2})?"
+
+
+@dataclass
+class Intent:
+    name: str
+    franchise: float | None = None
+    bill: float | None = None
+    amounts: list[float] = field(default_factory=list)
+
+
+def _num(s: str) -> float:
+    return float(re.sub(r"['’ ]", "", s))
+
+
+def _near(word: str, text: str, window: int = 30) -> float | None:
+    """Amount shortly after a keyword ("Franchise beträgt 300") or right before it ("300 Fr. Franchise").
+
+    Does not cross digits or sentence ends, so "franchise il me reste. ... 200" is not read as 200.
+    """
+    m = re.search(word + r"[^\d.?!]{0," + str(window) + r"}?" + AMOUNT, text)
+    if m:
+        return _num(m.group(2))
+    m = re.search(AMOUNT + r"\s*(?:franken|francs|franchi|chf|fr\.?)?\s*" + word, text)
+    return _num(m.group(1)) if m else None
+
+
+def classify(question: str) -> Intent:
+    q = _fold(question)
+    if PERSONAL_DATA.search(q):
+        return Intent("refer_personal_data")
+    if RECOMMENDATION.search(q):
+        return Intent("guardrail_recommendation")
+
+    amounts = [_num(m.group(1)) for m in re.finditer(AMOUNT, q)]
+    franchise = _near(FRANCHISE_WORD, q)
+    bill = _near(BILL_WORD, q)
+    if franchise is not None and bill is not None and franchise != bill:
+        return Intent("calculate", franchise=franchise, bill=bill, amounts=amounts)
+    if OWN_COSTS.search(q):
+        return Intent("clarify", franchise=franchise, bill=bill, amounts=amounts)
+    return Intent("explain", franchise=franchise, bill=bill, amounts=amounts)

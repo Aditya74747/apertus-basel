@@ -1,0 +1,133 @@
+"""Question -> intent -> retrieval (+ calculation) -> Apertus -> answer with sources."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+from bag_scraper.retrieve import SYSTEM_PROMPT, BM25Index, Hit
+
+from . import llm
+from .calculator import ASSUMPTIONS, CostSplit, split_bill
+from .config import settings
+from .intents import Intent, classify
+
+# Extra instruction per intent, appended to the shared system prompt.
+INTENT_RULES = {
+    "explain": "Erkläre verständlich, Schritt für Schritt, mit Quellenangaben.",
+    "calculate": (
+        "Die BERECHNUNG unten wurde vom System exakt gerechnet. Übernimm die Zahlen unverändert, "
+        "erkläre den Rechenweg in einfachen Worten, nenne die Annahmen und die Quelle der Regel."
+    ),
+    "clarify": (
+        "Es fehlen Angaben für einen individuellen Betrag. Nenne KEINEN Betrag für die Person. "
+        "Erkläre kurz das Prinzip und stelle EINE gezielte Rückfrage (Höhe der Franchise, Rechnungsbetrag, "
+        "im laufenden Kalenderjahr bereits bezahlte Kosten). Biete alternativ ein allgemeines Beispiel an."
+    ),
+    "guardrail_recommendation": (
+        "Gib KEINE Empfehlung für eine bestimmte Franchise. Erkläre neutral die Faktoren "
+        "(erwartete Gesundheitskosten, Prämienersparnis, finanzielle Reserve, Frist für den Wechsel) "
+        "und nenne einen nächsten Schritt: Prämienrechner priminfo.admin.ch oder persönliche Beratung."
+    ),
+}
+
+REFER_PERSONAL_DATA = {
+    "de": (
+        "Ich habe keinen Zugriff auf Ihre persönlichen Abrechnungen und darf hier keine Versichertennummer "
+        "oder Rechnungsdaten entgegennehmen. Bitte nennen Sie mir diese Angaben nicht. Ihre Abrechnungen "
+        "sehen Sie sicher im Kundenportal myCSS, oder Sie wenden sich an das CSS-Kundencenter. "
+        "Gerne erkläre ich Ihnen allgemein, wie Franchise und Selbstbehalt auf einer Abrechnung funktionieren."
+    ),
+    "fr": (
+        "Je n'ai pas accès à vos décomptes personnels et je ne peux pas recevoir ici votre numéro d'assuré "
+        "ni les données de votre facture. Merci de ne pas me les communiquer. Vous trouvez vos décomptes "
+        "de manière sécurisée dans le portail client myCSS, ou contactez le service clientèle de la CSS. "
+        "Je peux volontiers vous expliquer de manière générale comment fonctionnent franchise et quote-part."
+    ),
+}
+
+FR_HINT = re.compile(r"\b(je|vous|est|les|une|quote-part|facture|combien|merci|bonjour)\b", re.I)
+IT_HINT = re.compile(r"\b(sono|della|franchigia|quanto|grazie|buongiorno|fattura)\b", re.I)
+
+
+def detect_lang(text: str) -> str:
+    fr, it = len(FR_HINT.findall(text)), len(IT_HINT.findall(text))
+    if fr >= 2 and fr >= it:
+        return "fr"
+    if it >= 2:
+        return "it"
+    return "de"
+
+
+@dataclass
+class Answer:
+    question: str
+    intent: str
+    lang: str
+    text: str
+    sources: list[dict] = field(default_factory=list)  # {"n", "title", "url", "citation"}
+    calculation: CostSplit | None = None
+    used_llm: bool = False
+
+
+@lru_cache(maxsize=1)
+def index() -> BM25Index:
+    path = settings.rag_dir / settings.rag_file
+    if not path.exists():
+        raise FileNotFoundError(
+            f"No RAG corpus at {path}. Build it first: cd scraper && uv run bag-scraper build-rag "
+            "(or set RAG_DIR in .env to an existing data/rag folder)."
+        )
+    return BM25Index.load(settings.rag_dir, settings.rag_file)
+
+
+def _sources(hits: list[Hit]) -> list[dict]:
+    return [
+        {"n": n, "title": h.chunk["title"], "url": h.chunk["url"], "citation": h.chunk["citation"]}
+        for n, h in enumerate(hits, 1)
+    ]
+
+
+def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str) -> list[dict]:
+    system = SYSTEM_PROMPT + "\n\nAUFGABE: " + INTENT_RULES.get(intent.name, INTENT_RULES["explain"])
+    if lang != "de":
+        system += f"\nAntworte in der Sprache der Frage ({lang})."
+    sources = "\n\n".join(f"[Q{n}] {h.chunk['context']}\nURL: {h.chunk['url']}" for n, h in enumerate(hits, 1))
+    user = f"QUELLEN:\n\n{sources}\n\n"
+    if calc:
+        user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(calc.steps())
+        user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS) + "\n\n"
+    user += f"FRAGE: {question}"
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict]) -> str:
+    """Fallback when no LLM endpoint is configured: show what the model would have been given."""
+    parts = [f"[Kein LLM konfiguriert – Intent: {intent.name}]"]
+    if calc:
+        parts += calc.steps()
+    if intent.name == "clarify":
+        parts.append("Rückfrage: Wie hoch ist Ihre Franchise, wie hoch ist die Rechnung, und wie viel "
+                     "haben Sie dieses Jahr schon an Franchise bezahlt?")
+    parts.append("Quellen:\n" + "\n".join(f"[Q{s['n']}] {s['citation']}" for s in sources))
+    return "\n".join(parts)
+
+
+def answer(question: str, k: int | None = None) -> Answer:
+    intent = classify(question)
+    lang = detect_lang(question)
+
+    # Hand-over without retrieval or LLM: no personal data may enter the system.
+    if intent.name == "refer_personal_data":
+        return Answer(question, intent.name, lang, REFER_PERSONAL_DATA.get(lang, REFER_PERSONAL_DATA["de"]))
+
+    hits = index().search(question, k=k or settings.top_k)
+    calc = split_bill(intent.bill, intent.franchise) if intent.name == "calculate" else None
+    sources = _sources(hits)
+
+    if not settings.llm_configured:
+        return Answer(question, intent.name, lang, _offline_text(intent, calc, sources), sources, calc)
+
+    text = llm.chat(build_messages(question, intent, hits, calc, lang))
+    return Answer(question, intent.name, lang, text, sources, calc, used_llm=True)
