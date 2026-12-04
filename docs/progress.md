@@ -165,3 +165,9 @@ when CUDA DLLs are missing.
 
 - Visitors can tuck Franzi away with a small × on the launcher; it becomes a "Franzi" tab at the right edge and stays tucked on the portal's other pages (localStorage) until clicked.
 - The portal decides per page: `data-hide-on="/login,/zahlung*"` (no launcher), `data-start="tab"` (start as tab), or `window.Franzi.hide() / tuck() / show() / open()`. The demo portal has a card to try the three modes (also `?franzi=tab|off`).
+
+### 2026-12-04 · Jiaqi + Claude · entry page + full screen
+
+- `/` is now a calm portal start page with the same layout as a customer-portal start page (title, language switch, footer, help button bottom right), but neutral: no insurer logo and no login fields. "Weiter zum Beispielkonto" leads to the sample account at `/portal`. Franzi comes in from the right on both pages.
+- The assistant panel has a full-screen button (header, next to "…"); in full screen the chat is a centred column. Hidden on phones, where the panel already fills the screen.
+- The per-page demo card on the portal was removed again; the modes stay available as `?franzi=tab|off`.

@@ -88,6 +88,7 @@
     ".vb-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#dbe8fb;color:#1d4f9a;font-size:11px;font-weight:600;vertical-align:1px}",
     ".vb-panel{position:fixed;right:24px;bottom:24px;z-index:2147483001;width:420px;height:min(720px,calc(100vh - 48px));",
     "border:0;border-radius:14px;box-shadow:0 18px 60px rgba(15,23,42,.30);background:#fff;display:none}",
+    ".vb-panel.vb-full{inset:0;right:0;bottom:0;width:100vw;height:100vh;max-width:none;border-radius:0}",
     "@media (max-width:560px){.vb-panel{inset:0;width:100vw;height:100%;max-width:100vw;border-radius:0}.vb-menu{left:12px;right:12px;width:auto}}"
   ].join("");
   var style = document.createElement("style");
@@ -202,7 +203,9 @@
   menu.querySelector("[data-open-bot]").addEventListener("click", openBot);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
   window.addEventListener("message", function (e) {
-    if (e.origin === base && e.data && e.data.type === "vb-close") closeBot();
+    if (e.origin !== base || !e.data) return;
+    if (e.data.type === "vb-close") closeBot();
+    if (e.data.type === "vb-full") panel.classList.toggle("vb-full", !!e.data.on);
   });
 
   // 3D penguin on the launcher (loaded after the page; the SVG stays if WebGL is missing).
