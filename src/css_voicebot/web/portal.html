@@ -12,7 +12,7 @@
   .demo { background:#fff4d6; color:#5c4300; font-size:14px; padding:8px 24px; text-align:center; border-bottom:1px solid #f0dfa8; }
   header { display:flex; align-items:center; justify-content:space-between; padding:22px 30px; }
   .brand { display:flex; align-items:center; gap:10px; font-weight:600; font-size:19px; }
-  .brand i { width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg,#5b6fb3,#3f8fd0); display:inline-block; }
+  .brand img { width:40px; height:40px; border-radius:50%; background:#e8f6fd; border:2px solid #00A5DF; display:block; }
   .langs { display:flex; gap:6px; }
   .langs a { color:var(--ink); text-decoration:none; font-size:14px; padding:8px 10px; border-radius:50%; }
   .langs a[aria-current] { background:#e7ecf3; }
@@ -40,7 +40,7 @@
   <div class="demo" role="note"><b>Prototyp, Hack Apertus Basel:</b> nachgebaute Demo-Seite zur Integration des Voicebots.
     Nicht das echte myCSS, kein Login, alle Daten sind synthetisch.</div>
   <header>
-    <div class="brand"><i aria-hidden="true"></i> Kundenportal <small style="font-weight:400;color:var(--muted)">(Demo)</small></div>
+    <div class="brand"><img src="/static/penguin-head.svg" alt=""> Kundenportal <small style="font-weight:400;color:var(--muted)">(Demo)</small></div>
     <nav class="langs" aria-label="Sprache"><a href="?lang=de" data-l="de">De</a><a href="?lang=fr" data-l="fr">Fr</a><a href="?lang=it" data-l="it">It</a><a href="?lang=en" data-l="en">En</a></nav>
   </header>
   <main>
