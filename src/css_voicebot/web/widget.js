@@ -182,7 +182,7 @@
   var panel = document.createElement("iframe");
   panel.className = "vb-panel";
   panel.setAttribute("aria-label", T.bot);
-  panel.allow = "microphone";
+  panel.allow = "microphone; autoplay";
 
   function setMenu(open) {
     if (open) tease.classList.remove("on");
@@ -190,7 +190,7 @@
     dim.style.display = open ? "block" : "none";
     launch.setAttribute("aria-expanded", String(open));
   }
-  var VER = "6";
+  var VER = "7";
   function assistantUrl(voice, pal) {
     return base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "") + (pal ? "&pal=" + pal : "");
   }
