@@ -234,7 +234,7 @@ when CUDA DLLs are missing.
 
 ### 2026-12-04 · Jiaqi + Claude · pick Claris or Claus from the card and the chat header
 
-- Asked by Jiaqi: on the "Ask CSTwin" card each penguin is its own choice (tap Claris or Claus; the text part opens the last one). The widget passes `&pal=` to `/assistant` or sends `vb-pal` to an open panel. The chat header has a small Claris/Claus switch, and the first-run card's 3D penguin follows the chosen pal.
+- Asked by Jiaqi: on the "Ask CSTwin" card each penguin is its own choice (tap Claris or Claus; the text part opens the last one). The card keeps its earlier look (overlapping tilted faces, "Hi!/Hello!" on hover; Jiaqi preferred it to name labels); the hovered face comes to the front with a yellow ring. The widget passes `&pal=` to `/assistant` or sends `vb-pal` to an open panel. The chat header has a small Claris/Claus switch, and the first-run card's 3D penguin follows the chosen pal.
 
 ### 2026-12-04 · Jiaqi + Claude · smoother dialogue: pause ends the recording, answer comes automatically
 
