@@ -83,3 +83,15 @@ def test_person_from_first_run_card(client):
     assert ev[0]["calc"]["patient_total"] == 350  # child cap
     bad = {"session": "session-kid-456", "text": "hi", "person": "someone"}
     assert client.post("/api/chat", json=bad).status_code == 422
+
+
+def test_transcribe_accepts_an_upload(client, monkeypatch):
+    # Regression: UploadFile was only imported inside create_app, so every upload failed with HTTP 500.
+    import css_voicebot.asr as asr
+
+    class T:
+        text, language = "Was ist der Selbstbehalt?", "de"
+
+    monkeypatch.setattr(asr, "transcribe", lambda path: T())
+    r = client.post("/api/transcribe", files={"audio": ("q.webm", b"\x1a\x45\xdf\xa3 fake", "audio/webm")})
+    assert r.status_code == 200 and r.json()["text"] == "Was ist der Selbstbehalt?"

@@ -171,3 +171,9 @@ when CUDA DLLs are missing.
 - `/` is now a calm portal start page with the same layout as a customer-portal start page (title, language switch, footer, help button bottom right), but neutral: no insurer logo and no login fields. "Weiter zum Beispielkonto" leads to the sample account at `/portal`. Franzi comes in from the right on both pages.
 - The assistant panel has a full-screen button (header, next to "…"); in full screen the chat is a centred column. Hidden on phones, where the panel already fills the screen.
 - The per-page demo card on the portal was removed again; the modes stay available as `?franzi=tab|off`.
+
+### 2026-12-04 · Jiaqi + Claude · voice mode with two penguins (Franzi / Luca)
+
+- Full screen opens a voice-first mode (inspired by voice companions such as Sesame, own design): pick a penguin, one big mic button, the mic level makes the glow behind the penguin pulse, the heard question and the answer appear as captions and are read aloud with a device voice (female for Franzi, male for Luca). "Als Chat" switches to the full-screen text chat; answers, calculation and sources are always in the chat too.
+- Two 3D characters in CSS blue/white: `mountPenguin(..., { variant: "franzi" | "luca" })` (Franzi: bow + lashes; Luca: bow tie + hair tuft). The choice is also on the first-run card and in the "…" menu (Sprechmodus); the name follows everywhere in the panel.
+- Bug fix: `POST /api/transcribe` returned 500 for every upload (UploadFile was imported inside `create_app()` while the module uses postponed annotations). Regression test added. Tests 145 passed.

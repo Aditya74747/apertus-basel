@@ -36,6 +36,11 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field  # installed with openai
 
+try:  # module level: with postponed annotations FastAPI resolves `UploadFile` by name in this module
+    from fastapi import UploadFile
+except ImportError:  # the web extra is optional; create_app() raises a clear error then
+    UploadFile = None
+
 from .config import settings
 
 STATIC = Path(__file__).parent / "web"
