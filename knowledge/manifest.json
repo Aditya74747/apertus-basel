@@ -1,0 +1,161 @@
+{
+  "built_at": "2026-12-04T14:31:44.210220+00:00",
+  "sites": [
+    "curated",
+    "ahviv",
+    "bag",
+    "chch",
+    "css",
+    "fedlex",
+    "kvg",
+    "ombudsman",
+    "priminfo",
+    "provider"
+  ],
+  "sources": 2477,
+  "chunks": 11404,
+  "chunk_max_chars": 1200,
+  "chunk_overlap_chars": 150,
+  "chunks_per_site": {
+    "curated": 27,
+    "ahviv": 30,
+    "bag": 2106,
+    "chch": 151,
+    "css": 5188,
+    "fedlex": 2131,
+    "kvg": 773,
+    "ombudsman": 397,
+    "priminfo": 594,
+    "provider": 7
+  },
+  "chunks_per_lang": {
+    "de": 3781,
+    "fr": 3856,
+    "it": 3767
+  },
+  "chunks_per_topic": {
+    "benefits": 3758,
+    "basic_insurance": 3587,
+    "premiums": 2646,
+    "other": 1894,
+    "abroad_eu_efta": 1357,
+    "hospital": 1202,
+    "cost_sharing": 1139,
+    "insurance_models": 1135,
+    "bills_reimbursement": 1114,
+    "medicines": 1060,
+    "accident": 959,
+    "deductible": 918,
+    "supplementary_insurance": 776,
+    "maternity": 654,
+    "switching_cancellation": 608,
+    "tariffs": 531,
+    "disputes_ombudsman": 452,
+    "obligation_to_insure": 425,
+    "premium_reduction": 341
+  },
+  "chunks_per_tier": {
+    "core": 1196,
+    "extended": 8027,
+    "background": 2181
+  },
+  "curation": {
+    "curated/page": {
+      "kept": 27,
+      "dropped": 0,
+      "kept_chars": 20885,
+      "dropped_chars": 0
+    },
+    "ahviv/page": {
+      "kept": 2,
+      "dropped": 0,
+      "kept_chars": 8127,
+      "dropped_chars": 0
+    },
+    "bag/page": {
+      "kept": 192,
+      "dropped": 364,
+      "kept_chars": 977629,
+      "dropped_chars": 2332679
+    },
+    "bag/document": {
+      "kept": 41,
+      "dropped": 3582,
+      "kept_chars": 568514,
+      "dropped_chars": 221132600
+    },
+    "chch/page": {
+      "kept": 54,
+      "dropped": 0,
+      "kept_chars": 180131,
+      "dropped_chars": 0
+    },
+    "css/page": {
+      "kept": 494,
+      "dropped": 69,
+      "kept_chars": 1995485,
+      "dropped_chars": 261278
+    },
+    "css/document": {
+      "kept": 56,
+      "dropped": 663,
+      "kept_chars": 516022,
+      "dropped_chars": 8089374
+    },
+    "fedlex/page": {
+      "kept": 1381,
+      "dropped": 0,
+      "kept_chars": 1517662,
+      "dropped_chars": 0
+    },
+    "kvg/page": {
+      "kept": 103,
+      "dropped": 46,
+      "kept_chars": 247079,
+      "dropped_chars": 126883
+    },
+    "kvg/document": {
+      "kept": 85,
+      "dropped": 220,
+      "kept_chars": 286429,
+      "dropped_chars": 3226995
+    },
+    "ombudsman/page": {
+      "kept": 12,
+      "dropped": 6,
+      "kept_chars": 45768,
+      "dropped_chars": 11776
+    },
+    "ombudsman/document": {
+      "kept": 3,
+      "dropped": 18,
+      "kept_chars": 254314,
+      "dropped_chars": 1271137
+    },
+    "priminfo/page": {
+      "kept": 63,
+      "dropped": 0,
+      "kept_chars": 324016,
+      "dropped_chars": 0
+    },
+    "priminfo/document": {
+      "kept": 6,
+      "dropped": 53,
+      "kept_chars": 25211,
+      "dropped_chars": 6957474
+    },
+    "provider/page": {
+      "kept": 2,
+      "dropped": 0,
+      "kept_chars": 2901,
+      "dropped_chars": 0
+    }
+  },
+  "fields": {
+    "text_for_embedding": "embed this (title > section + text)",
+    "context": "paste this into the prompt (source, date, title + text)",
+    "citation": "show this to the user as the reference",
+    "authority": "authority (federal/public) | ombudsman | insurer (CSS)",
+    "topics": "keyword tags for filtering/boosting"
+  }
+}

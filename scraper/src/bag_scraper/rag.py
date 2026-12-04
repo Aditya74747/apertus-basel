@@ -30,9 +30,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .chunking import chunk_markdown
+from .curation import review
 
 # Lower number = more authoritative. Used for ranking ties and for the prompt.
-AUTHORITY = {"authority": 1, "ombudsman": 2, "insurer": 3, "synthetic": 4}
+# "curated": short plain-language answers written from the law/BAG/ch.ch texts they cite.
+AUTHORITY = {"authority": 1, "curated": 1, "ombudsman": 2, "insurer": 3, "synthetic": 4}
 
 # Keyword topic tags (DE/FR/IT/EN stems), matched on title + section + text.
 TOPICS: dict[str, list[str]] = {
@@ -103,7 +105,7 @@ def is_legislative(title: str, url: str) -> bool:
 
 
 def _tier(site: str, url: str, topics: list[str], text: str, *, kind: str = "page", title: str = "") -> str:
-    if site == "provider" or CORE_LAW_RX.search(url):
+    if site in ("provider", "curated") or CORE_LAW_RX.search(url):
         return "core"
     if site != "fedlex" and is_legislative(title, url):
         return "background"
@@ -153,7 +155,13 @@ def _read_jsonl(path: Path) -> list[dict]:
 
 
 def _slug(url: str) -> str:
-    path = urlsplit(url).path.strip("/") or "index"
+    """File name for a source. Keeps the #fragment (law articles: .../de#art_103) and the
+    curated://file/n key, so sources that share a path do not overwrite each other."""
+    parts = urlsplit(url)
+    path = (parts.netloc if parts.scheme == "curated" else "") + parts.path
+    path = path.strip("/") or "index"
+    if parts.fragment:
+        path += "__" + parts.fragment
     slug = re.sub(r"[^\w.\-]+", "-", path.replace("/", "__"))
     if len(slug) > 120:
         slug = slug[:100] + "-" + hashlib.sha1(url.encode()).hexdigest()[:10]
@@ -168,6 +176,10 @@ def _doc_title(d: dict) -> str:
     if label and len(label) > 8 and label.lower() not in ("pdf", "download", "herunterladen"):
         return label
     return meta if not bad_meta else (label or d["url"].rsplit("/", 1)[-1])
+
+
+# Lines with e-mail addresses hidden by Cloudflare ("[email protected]") carry no information.
+OBFUSCATED_EMAIL_RX = re.compile(r"^.*\[email(?:\s|&#160;|\xa0)protected\].*(?:\n|$)", re.M)
 
 
 def _sources(site_dir: Path) -> tuple[dict, list[dict]]:
@@ -185,7 +197,7 @@ def _sources(site_dir: Path) -> tuple[dict, list[dict]]:
             "url": p["url"], "type": "page", "lang": p.get("lang") or meta.get("default_lang") or "",
             "title": p.get("title") or p["url"], "description": p.get("description") or "",
             "breadcrumbs": p.get("breadcrumbs") or [], "last_modified": _iso_date(p.get("last_modified")),
-            "fetched_at": p.get("fetched_at"), "text": p["text"],
+            "fetched_at": p.get("fetched_at"), "text": OBFUSCATED_EMAIL_RX.sub("", p["text"]),
         })
     for d in _read_jsonl(site_dir / "documents.jsonl"):
         if len(d.get("text") or "") < 80:
@@ -204,7 +216,39 @@ def _sources(site_dir: Path) -> tuple[dict, list[dict]]:
     return meta, sources
 
 
-def build_rag(data_dir: Path, out_dir: Path, *, max_chars: int = 1200, overlap_chars: int = 150) -> dict:
+CURATED_RX = re.compile(r"^---\n(.*?)\n---\n(.*?)(?=^---\n|\Z)", re.S | re.M)
+
+
+def curated_sources(curated_dir: Path) -> tuple[dict, list[dict]]:
+    """Hand-written answers (curated/*.md): front matter (title, lang, source: label | url) + text."""
+    meta = {"site": "curated", "source_name": "Kuratierte Erklärung (aus den zitierten Quellen)",
+            "source_kind": "curated", "default_lang": "de"}
+    sources = []
+    for f in sorted(curated_dir.glob("*.md")):
+        if f.name.lower() == "readme.md":
+            continue
+        for n, m in enumerate(CURATED_RX.finditer(f.read_text(encoding="utf-8"))):
+            head, body = m.group(1), m.group(2).strip()
+            fields: dict[str, list[str]] = {}
+            for line in head.splitlines():
+                k, _, v = line.partition(":")
+                fields.setdefault(k.strip(), []).append(v.strip())
+            title = fields.get("title", [f.stem])[0]
+            cites = [tuple(x.strip() for x in c.split("|", 1)) for c in fields.get("source", []) if "|" in c]
+            sources.append({
+                "url": cites[0][1] if cites else f"curated://{f.stem}/{n}",
+                "source_key": f"curated://{f.stem}/{n}", "cites": cites,
+                "type": "page", "lang": fields.get("lang", ["de"])[0], "title": title, "description": "",
+                "breadcrumbs": [], "last_modified": None, "fetched_at": None,
+                "text": f"# {title}\n\n{body}",
+            })
+    return meta, sources
+
+
+def build_rag(
+    data_dir: Path, out_dir: Path, *, max_chars: int = 1200, overlap_chars: int = 150, curate: bool = True,
+    curated_dir: Path | None = None,
+) -> dict:
     data_dir, out_dir = Path(data_dir), Path(out_dir)
     site_dirs = sorted(
         d for d in data_dir.iterdir()
@@ -219,22 +263,33 @@ def build_rag(data_dir: Path, out_dir: Path, *, max_chars: int = 1200, overlap_c
     chunks: list[dict] = []
     source_rows: list[dict] = []
     per_site, per_lang, per_topic, per_tier = Counter(), Counter(), Counter(), Counter()
+    decisions: list[dict] = []  # curation log: every source, kept or dropped, with the reason
 
-    for site_dir in site_dirs:
-        meta, sources = _sources(site_dir)
+    inputs = [_sources(d) for d in site_dirs]
+    if curated_dir and Path(curated_dir).is_dir():
+        inputs.insert(0, curated_sources(Path(curated_dir)))
+    for meta, sources in inputs:
         site, publisher, kind = meta["site"], meta["source_name"], meta["source_kind"]
         corpus_dir = out_dir / "corpus" / site
         corpus_dir.mkdir(parents=True, exist_ok=True)
 
         for src in sources:
+            keep, reason = review(site, src) if curate else (True, "curation off")
+            decisions.append({"site": site, "type": src["type"], "lang": src["lang"], "keep": keep,
+                              "reason": reason, "title": src["title"][:160], "url": src["url"],
+                              "chars": len(src["text"])})
+            if not keep:
+                continue
             page_hash = hashlib.sha1(_norm(src["text"]).encode()).hexdigest()
             if page_hash in seen_source_text:
                 # Identical page under another URL (ch.ch publishes some pages twice).
                 continue
             seen_source_text[page_hash] = src["url"]
-            source_id = hashlib.sha1(src["url"].encode()).hexdigest()[:12]
+            source_id = hashlib.sha1(src.get("source_key", src["url"]).encode()).hexdigest()[:12]
             date = src["last_modified"]
             citation = f"{publisher}: {src['title']}" + (f" (Stand {date})" if date else "") + f" – {src['url']}"
+            if src.get("cites"):  # curated answers: point to the official sources they summarise
+                citation = f"{src['title']} – Quellen: " + "; ".join(f"{lab} ({u})" for lab, u in src["cites"])
             source_rows.append({
                 "source_id": source_id, "site": site, "publisher": publisher, "authority": kind,
                 "type": src["type"], "lang": src["lang"], "title": src["title"], "url": src["url"],
@@ -247,7 +302,7 @@ def build_rag(data_dir: Path, out_dir: Path, *, max_chars: int = 1200, overlap_c
                 "authority": kind, "lang": src["lang"], "last_modified": date, "fetched_at": src["fetched_at"],
             }
             body = src["text"] if src["text"].lstrip().startswith("# ") else f"# {src['title']}\n\n{src['text']}"
-            (corpus_dir / f"{_slug(src['url'])}.md").write_text(
+            (corpus_dir / f"{_slug(src.get('source_key', src['url']))}.md").write_text(
                 "---\n" + "".join(f"{k}: {json.dumps(v, ensure_ascii=False)}\n" for k, v in front.items())
                 + "---\n\n" + body + "\n",
                 encoding="utf-8",
@@ -319,10 +374,13 @@ def build_rag(data_dir: Path, out_dir: Path, *, max_chars: int = 1200, overlap_c
     for lang in sorted(per_lang):
         dump(out_dir / f"chunks.{lang}.jsonl", [c for c in chunks if (c["lang"] or "unknown") == lang])
     dump(out_dir / "sources.jsonl", source_rows)
+    dump(out_dir / "curation.jsonl", decisions)
+    curation = _curation_summary(decisions)
+    (out_dir / "curation.md").write_text(curation["markdown"], encoding="utf-8")
 
     manifest = {
         "built_at": datetime.now(timezone.utc).isoformat(),
-        "sites": [d.name for d in site_dirs],
+        "sites": [m["site"] for m, _ in inputs],
         "sources": len(source_rows),
         "chunks": len(chunks),
         "chunk_max_chars": max_chars,
@@ -331,6 +389,7 @@ def build_rag(data_dir: Path, out_dir: Path, *, max_chars: int = 1200, overlap_c
         "chunks_per_lang": dict(per_lang),
         "chunks_per_topic": dict(per_topic.most_common()),
         "chunks_per_tier": dict(per_tier),
+        "curation": curation["counts"],
         "fields": {
             "text_for_embedding": "embed this (title > section + text)",
             "context": "paste this into the prompt (source, date, title + text)",
@@ -348,9 +407,40 @@ def build_rag(data_dir: Path, out_dir: Path, *, max_chars: int = 1200, overlap_c
     return manifest
 
 
+def _curation_summary(decisions: list[dict]) -> dict:
+    """Counts and a Markdown report of what curation kept and dropped (for the technical report)."""
+    counts: dict[str, dict] = {}
+    reasons: Counter = Counter()
+    for d in decisions:
+        c = counts.setdefault(f"{d['site']}/{d['type']}", {"kept": 0, "dropped": 0, "kept_chars": 0, "dropped_chars": 0})
+        c["kept" if d["keep"] else "dropped"] += 1
+        c["kept_chars" if d["keep"] else "dropped_chars"] += d["chars"]
+        if not d["keep"]:
+            reasons[re.sub(r" \(.*", "", d["reason"])] += 1
+    lines = ["# Curation report", "", "Which crawled sources went into the RAG corpus (rules: `bag_scraper/curation.py`).",
+             "", "| Site / type | Kept | Dropped | Kept text (MB) | Dropped text (MB) |", "| --- | ---: | ---: | ---: | ---: |"]
+    for k, c in sorted(counts.items()):
+        lines.append(f"| {k} | {c['kept']} | {c['dropped']} | {c['kept_chars'] / 1e6:.1f} | {c['dropped_chars'] / 1e6:.1f} |")
+    lines += ["", "## Why sources were dropped", "", "| Reason | Sources |", "| --- | ---: |"]
+    lines += [f"| {r} | {n} |" for r, n in reasons.most_common()]
+    lines += ["", "## Kept documents (PDFs)", ""]
+    lines += [f"- [{d['site']}] {d['title']} ({d['lang']}) – {d['url']}"
+              for d in sorted(decisions, key=lambda d: (d["site"], d["lang"], d["title"]))
+              if d["keep"] and d["type"] == "document"]
+    return {"counts": counts, "markdown": "\n".join(lines) + "\n"}
+
+
 RAG_README = """# Knowledge base for the CSS voicebot (Apertus 8B RAG)
 
 Built by `bag-scraper build-rag` on {built_at}. {chunks} chunks from {sources} sources.
+
+Public information on Swiss basic health insurance (KVG/LAMal): federal law, BAG, ch.ch,
+priminfo, kvg.org, AHV/IV, the ombudsman and CSS, plus hand-written answers for the
+challenge's test cases. The crawl was curated: drug lists, tariffs, reports, letters to
+insurers, supplementary-insurance terms and forms were removed (see `curation.md`).
+
+Rebuild (about 1 hour of crawling, then seconds): see `scraper/README.md`, then
+`cd scraper && uv run bag-scraper build-rag && uv run bag-scraper publish`.
 
 ## Files
 
@@ -358,12 +448,13 @@ Built by `bag-scraper build-rag` on {built_at}. {chunks} chunks from {sources} s
 | --- | --- |
 | `chunks.jsonl` | All chunks, ordered core -> extended -> background, then by authority |
 | `chunks.core.jsonl` | Minimum scope only (franchise, Selbstbehalt, cap, calendar year, children, sample bills, ombudsman) |
-| `chunks.<lang>.jsonl` | Per language (de, fr, it) |
+| `chunks.<lang>.jsonl` | Per language (de, fr, it); only in the build folder, not in the published copy |
 | `sources.jsonl` | One row per source page/article/PDF with a ready `citation` |
 | `corpus/<site>/*.md` | Every source as Markdown with front matter (url, publisher, date) |
 | `eval/test_questions.jsonl` | The 10 challenge test cases: question, intent, expected behaviour, expected sources |
 | `system_prompt.md` | Answer rules for Apertus |
-| `manifest.json` | Counts per site / language / topic / tier |
+| `manifest.json` | Counts per site / language / topic / tier, and the curation counts |
+| `curation.md` | What was kept and dropped, and why (the full log `curation.jsonl` stays in the build folder) |
 
 ## Chunk fields
 
@@ -371,7 +462,7 @@ Built by `bag-scraper build-rag` on {built_at}. {chunks} chunks from {sources} s
 - `context`: paste this into the prompt (publisher, date, title, text)
 - `citation`: show this to the user
 - `url`, `title`, `section`, `page` (PDF page), `last_modified` (YYYY-MM-DD, source date)
-- `site`, `publisher`, `authority` (`authority` | `ombudsman` | `insurer` | `synthetic`), `authority_rank` (1 = most authoritative)
+- `site`, `publisher`, `authority` (`authority` | `curated` | `ombudsman` | `insurer` | `synthetic`), `authority_rank` (1 = most authoritative)
 - `tier` (`core` | `extended` | `background`), `topics` (keyword tags), `lang`, `also_at` (duplicate URLs)
 
 ## Recommended pipeline
@@ -408,3 +499,34 @@ def write_rag_docs(out_dir: Path, manifest: dict) -> None:
         RAG_README.format(source_table=table, **{k: manifest[k] for k in ("built_at", "chunks", "sources")}),
         encoding="utf-8",
     )
+
+
+# What goes into the committed knowledge base (repo root: knowledge/). The per-language files are
+# filtered copies of chunks.jsonl and curation.jsonl is a 2 MB log; both stay in the build folder.
+PUBLISH_FILES = (
+    "README.md", "system_prompt.md", "manifest.json", "curation.md",
+    "chunks.jsonl", "chunks.core.jsonl", "sources.jsonl",
+)
+PUBLISH_DIRS = ("corpus", "eval")
+
+
+def publish(rag_dir: Path, out_dir: Path) -> list[str]:
+    """Copy the built RAG corpus (data/rag) into the committed knowledge folder, replacing it."""
+    rag_dir, out_dir = Path(rag_dir), Path(out_dir)
+    if not (rag_dir / "chunks.jsonl").exists():
+        raise FileNotFoundError(f"No built corpus in {rag_dir}; run `bag-scraper build-rag` first.")
+    if out_dir.exists():
+        if any(out_dir.iterdir()) and not (out_dir / "manifest.json").exists():
+            raise FileExistsError(f"{out_dir} exists and is not a knowledge folder; refusing to replace it.")
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+    copied = []
+    for name in PUBLISH_FILES:
+        if (rag_dir / name).exists():
+            shutil.copy2(rag_dir / name, out_dir / name)
+            copied.append(name)
+    for name in PUBLISH_DIRS:
+        if (rag_dir / name).is_dir():
+            shutil.copytree(rag_dir / name, out_dir / name)
+            copied.append(name + "/")
+    return copied

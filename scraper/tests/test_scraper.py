@@ -159,3 +159,81 @@ def test_fedlex_article_parsing():
     assert p.url.endswith("/de#art_64")
     assert "- a. einem festen Jahresbetrag (Franchise);" in p.text
     assert "246" not in p.text and "Fassung gemäss" not in p.text
+
+
+def test_curation_keeps_consumer_material_and_drops_specialist_pdfs():
+    from bag_scraper.curation import review
+
+    text = "Die Franchise ist der Betrag, den Sie selbst bezahlen. " * 20
+
+    def doc(url, title, t=text):
+        return {"url": url, "type": "document", "title": title, "description": "", "text": t, "lang": "de"}
+
+    def page(url, t=text):
+        return {"url": url, "type": "page", "title": "x", "description": "", "text": t, "lang": "de"}
+
+    # Consumer guides and fact sheets stay; drug lists, letters to insurers and reports go.
+    assert review("bag", doc("https://www.bag.admin.ch/dam/de/x/ratgeber.pdf",
+                             "Die obligatorische Krankenversicherung (Ratgeber)"))[0]
+    assert not review("bag", doc("https://www.bag.admin.ch/dam/de/x/sl.pdf", "Spezialitätenliste Nachtrag"))[0]
+    assert not review("bag", doc("https://www.bag.admin.ch/dam/de/x/l.pdf",
+                                 "Lettre d'information sur la quote-part différenciée"))[0]
+    assert not review("bag", doc("https://www.bag.admin.ch/dam/de/x/r.pdf", "Faktenblatt: Franchisen",
+                                 "x" * 200_000))[0]  # too long
+    # CSS: basic-insurance sheets by document number; supplementary-insurance terms go.
+    assert review("css", doc("https://www.css.ch/content/dam/css/fr/documents/96_f_calcul.pdf", "Calcul"))[0]
+    assert not review("css", doc("https://www.css.ch/content/dam/css/de/documents/avb/519_d_avb_hausrat.pdf",
+                                 "AVB Hausratversicherung"))[0]
+    # BAG pages: specialist topics go, consumer pages (incl. the drug cost-share page) stay.
+    assert not review("bag", page("https://www.bag.admin.ch/de/tardoc-und-ambulante-pauschalen"))[0]
+    assert review("bag", page("https://www.bag.admin.ch/de/differenzierter-selbstbehalt-bei-arzneimitteln"))[0]
+    assert review("bag", page("https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung"))[0]
+    # Table dumps fail the quality check; law is always kept.
+    assert not review("bag", page("https://www.bag.admin.ch/de/x", "1 2 3 4 5 6 7 8 9 0\n" * 100))[0]
+    assert review("fedlex", page("https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103"))[0]
+
+
+def test_curated_answers_become_core_chunks_citing_official_sources(site, tmp_path):
+    from bag_scraper.rag import build_rag
+
+    data, curated = tmp_path / "data", tmp_path / "curated"
+    main(["crawl", "--base-url", site, "--out", str(data / "bag"), "--follow", "1", "--delay", "0"])
+    curated.mkdir()
+    (curated / "answers_de.md").write_text(
+        "---\ntitle: Behandlung im Dezember, Rechnung im Januar\nlang: de\n"
+        "source: Art. 103 KVV | https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103\n---\n"
+        "Massgebend für Franchise und Selbstbehalt ist das Behandlungsdatum, nicht das Rechnungsdatum.\n\n"
+        "---\ntitle: Zweite Antwort\nlang: fr\nsource: CSS | https://www.css.ch/fr/x.html\n---\n"
+        "La date du traitement est déterminante pour la franchise et la quote-part.\n",
+        encoding="utf-8")
+    (curated / "README.md").write_text("# not an answer\n", encoding="utf-8")
+    build_rag(data, data / "rag", curated_dir=curated)
+    rows = [c for c in read_jsonl(data / "rag" / "chunks.jsonl") if c["site"] == "curated"]
+    assert len(rows) == 2 and all(c["tier"] == "core" for c in rows)
+    dec = next(c for c in rows if "Dezember" in c["title"])
+    assert dec["url"].endswith("#art_103") and "Quellen: Art. 103 KVV" in dec["citation"]
+    assert (data / "rag" / "curation.md").exists() and (data / "rag" / "curation.jsonl").exists()
+
+
+def test_publish_copies_the_bot_files_and_law_articles_get_their_own_markdown(site, tmp_path):
+    import pytest
+
+    from bag_scraper.rag import _slug, build_rag, publish
+
+    law = "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_"
+    assert _slug(law + "103") != _slug(law + "104")
+    assert _slug("curated://answers_de/3") != _slug("curated://answers_fr/3")
+
+    data = tmp_path / "data"
+    main(["crawl", "--base-url", site, "--out", str(data / "bag"), "--follow", "1", "--delay", "0"])
+    build_rag(data, data / "rag")
+    out = tmp_path / "knowledge"
+    copied = publish(data / "rag", out)
+    assert "chunks.jsonl" in copied and (out / "corpus").is_dir() and (out / "README.md").exists()
+    assert not list(out.glob("chunks.de.jsonl")) and not (out / "curation.jsonl").exists()
+    publish(data / "rag", out)  # replacing an existing knowledge folder is fine
+    other = tmp_path / "src"
+    (other / "x.py").parent.mkdir()
+    (other / "x.py").write_text("code", encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        publish(data / "rag", other)  # never wipe a folder that is not a knowledge base

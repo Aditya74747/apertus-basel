@@ -11,6 +11,7 @@ A polite scraper for Swiss health-insurance information. It turns public pages f
 | `priminfo` | www.priminfo.admin.ch | authority | Official premium site: models, franchises, premium reductions, FAQ |
 | `kvg` | www.kvg.org | authority | Gemeinsame Einrichtung KVG: EU/EFTA, treatment abroad, insurance obligation |
 | `ombudsman` | om-kv.ch | ombudsman | Where to send people with disputes (the "refer" step) |
+| `ahviv` | www.ahv-iv.ch | authority | Cantonal offices for premium reduction; EL reimburses Franchise/Selbstbehalt (up to CHF 1,000/year) |
 | `css` | www.css.ch | insurer | CSS insurance models, bills, changing your franchise, contact channels |
 | `fedlex` | fedlex.admin.ch | authority | KVG, KVV, KLV law texts, one source per article (e.g. Art. 103 KVV) |
 | `provider` | challenge data | synthetic | The two synthetic sample bills (Anna, Lea) as tables |
@@ -37,10 +38,13 @@ uv run bag-scraper law
 # 3. The challenge's synthetic bills + the 10 test questions
 uv run bag-scraper provider --dir "path/to/basel-css-main/data"
 
-# 4. Merge into one RAG corpus: data/rag/
+# 4. Merge into one curated RAG corpus: data/rag/  (+ the hand-written answers in curated/)
 uv run bag-scraper build-rag
 
-# 5. Check retrieval against the 10 test questions, and try a question
+# 5. Copy what the bot needs into the committed knowledge base: ../knowledge/ (repo root)
+uv run bag-scraper publish
+
+# 6. Check retrieval against the 10 test questions, and try a question
 uv run bag-scraper eval
 uv run bag-scraper ask "Was ist der Unterschied zwischen Franchise und Selbstbehalt?"
 uv run bag-scraper ask "Franchise 300, Rechnung 1000 Franken" --prompt   # full prompt for Apertus
@@ -55,6 +59,23 @@ uv run bag-scraper crawl --site css --lang de fr          # uses the CSS profile
 uv run bag-scraper crawl --site bag --all-pages           # whole site, no topic filter
 uv run bag-scraper crawl --site chch --max-pages 20       # small trial run
 ```
+
+## Curation: what goes into the RAG corpus
+
+The crawl is broad on purpose: every health-insurance page and every linked PDF, about 6,000 PDFs. Most of that is wrong for a customer bot on an 8B model. Examples: BAG drug lists, tariff annexes, consultation responses, research and HTA reports, supervision data, letters to insurers, CSS supplementary-insurance terms and kvg.org forms. Before curation they made up 95% of the chunks and pushed the useful passages out of the top 5.
+
+`build-rag` therefore keeps only:
+
+| Kept | Rule ([src/bag_scraper/curation.py](src/bag_scraper/curation.py)) |
+| --- | --- |
+| Law (KVG, KVV, KLV) and the challenge bills | always |
+| Web pages | all, except BAG pages on specialist topics (drug lists, tariffs, legislative projects and votes, statistics, supervision, research, commissions) and CSS non-health products |
+| BAG PDFs | consumer allow-list only: the guide "Die obligatorische Krankenversicherung", Prämienberatung, fact sheets (switching insurer, franchises, premium regions, premium reduction, differentiated cost share), insurance-card FAQ, cross-border workers |
+| CSS PDFs | basic insurance only: cost-sharing calculation sheets, the bill reading guide, product sheets and rules of the models (Hausarzt, Callmed, Multimed, Gesundheitspraxis) |
+| kvg.org / others | information sheets and FAQs; no forms, certificates or checklists |
+| Hand-written answers (`curated/`) | always, tier `core` (see [curated/README.md](curated/README.md)) |
+
+Every source must also pass a text-quality check: enough letters, not a table dump, at most 150,000 characters. Each decision is logged in `data/rag/curation.jsonl` (keep/drop + reason), and `data/rag/curation.md` summarises it for the technical report. `--no-curation` keeps everything.
 
 ## Output
 
@@ -74,7 +95,10 @@ data/
     corpus/<site>/*.md    one Markdown file per source (the challenge asks for Markdown)
     eval/test_questions.jsonl   the 10 test cases with intent + expected sources
     system_prompt.md      prompt rules: cite, clarify, no recommendation, no personal data
-    manifest.json         counts per site, language, topic, tier
+    manifest.json         counts per site, language, topic, tier, curation
+    curation.jsonl / .md  every crawled source with keep/drop and the reason
+curated/                  hand-written answers (Markdown + sources), merged as tier core
+../knowledge/             `publish` copy of data/rag for the voicebot (committed; no per-language files, no curation.jsonl)
 ```
 
 ### A chunk in `data/rag/chunks.jsonl`

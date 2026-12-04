@@ -77,6 +77,15 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--max-chars", type=int, default=1200,
                    help="chunk size; ~300 tokens suits an 8B model with 4-6 retrieved chunks")
     r.add_argument("--overlap", type=int, default=150)
+    r.add_argument("--curated", type=Path, default=Path("curated"),
+                   help="folder with hand-written answers to add as tier core (default: curated)")
+    r.add_argument("--no-curation", action="store_true",
+                   help="keep every crawled source (skip the rules in curation.py)")
+
+    u = sub.add_parser("publish", help="copy the built corpus into the committed knowledge/ folder")
+    u.add_argument("--rag", type=Path, default=Path("data/rag"), help="built corpus (default: data/rag)")
+    u.add_argument("--out", type=Path, default=Path("../knowledge"),
+                   help="target folder, replaced (default: ../knowledge, the repo root)")
 
     sub.add_parser("sites", help="list the available site profiles")
 
@@ -167,8 +176,17 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "build-rag":
         out = args.out or args.data / "rag"
-        m = build_rag(args.data, out, max_chars=args.max_chars, overlap_chars=args.overlap)
+        m = build_rag(args.data, out, max_chars=args.max_chars, overlap_chars=args.overlap,
+                      curate=not args.no_curation, curated_dir=args.curated)
         print(f"Wrote {m['chunks']} chunks from {m['sources']} sources -> {out.resolve()}")
+        print(f"Curation report: {(out / 'curation.md').resolve()}")
+        return 0
+
+    if args.command == "publish":
+        from .rag import publish
+
+        copied = publish(args.rag, args.out)
+        print(f"Published {', '.join(copied)} -> {args.out.resolve()}")
         return 0
 
     if args.command == "crawl-all":

@@ -17,13 +17,14 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
 uv sync                                   # core: retrieval + calculator + Apertus client
 cp .env.example .env                      # fill in LLM_NAME, LLM_BASE_URL, LLM_API_KEY
 
-# 1. Build the knowledge base (once; ~1 h crawl, cached afterwards) -> scraper/data/rag/
-cd scraper
-uv run bag-scraper crawl-all --lang de fr it --documents
-uv run bag-scraper law
-uv run bag-scraper provider --dir ../data
-uv run bag-scraper build-rag
-cd ..
+# 1. The knowledge base ships with the repo in knowledge/ (11k curated chunks, de/fr/it).
+#    Only to rebuild it from the web (~1 h crawl, cached afterwards):
+#      cd scraper
+#      uv run bag-scraper crawl-all --lang de fr it --documents && uv run bag-scraper law
+#      uv run bag-scraper crawl --site ahviv --lang de fr it
+#      uv run bag-scraper provider --dir ../data
+#      uv run bag-scraper build-rag && uv run bag-scraper publish   # -> ../knowledge
+#      cd ..
 
 # 2. Use it
 uv run css-voicebot ask "Was ist der Unterschied zwischen Franchise und Selbstbehalt?"
@@ -38,7 +39,8 @@ uv run pytest
 ```
 
 Without `LLM_BASE_URL` the bot runs offline and shows intent, calculation and retrieved sources,
-so you can work on retrieval without an endpoint. Layout and data: [docs/architecture.md](docs/architecture.md).
+so you can work on retrieval without an endpoint. Layout and data: [docs/architecture.md](docs/architecture.md);
+what is in the knowledge base and why: [knowledge/README.md](knowledge/README.md), [knowledge/curation.md](knowledge/curation.md).
 
 **Live demo for phones (public HTTPS link + QR code):** `uv run css-voicebot check`, then
 `uv run css-voicebot ui --share`. Details and demo-day checklist: [docs/deployment.md](docs/deployment.md).

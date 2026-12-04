@@ -98,8 +98,8 @@ def index() -> BM25Index:
     path = settings.rag_dir / settings.rag_file
     if not path.exists():
         raise FileNotFoundError(
-            f"No RAG corpus at {path}. Build it first: cd scraper && uv run bag-scraper build-rag "
-            "(or set RAG_DIR in .env to an existing data/rag folder)."
+            f"No RAG corpus at {path}. The repo ships it in knowledge/ (check RAG_DIR in .env), or rebuild: "
+            "cd scraper && uv run bag-scraper build-rag && uv run bag-scraper publish"
         )
     return BM25Index.load(settings.rag_dir, settings.rag_file)
 

@@ -19,7 +19,8 @@ class Settings:
     llm_base_url: str = os.getenv("LLM_BASE_URL", "https://gateway.keera.ch/api/v1")
     llm_api_key: str = os.getenv("LLM_API_KEY", "")
 
-    rag_dir: Path = ROOT / os.getenv("RAG_DIR", "scraper/data/rag")  # absolute paths stay absolute
+    # Committed knowledge base (knowledge/, built by the scraper); absolute paths stay absolute.
+    rag_dir: Path = ROOT / os.getenv("RAG_DIR", "knowledge")
     rag_file: str = os.getenv("RAG_FILE", "chunks.core.jsonl")
     top_k: int = int(os.getenv("RAG_TOP_K", "5"))
 

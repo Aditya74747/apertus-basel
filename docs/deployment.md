@@ -66,7 +66,7 @@ HTTPS URL**, so a printed QR code keeps working.
 - With `ASR_BACKEND=elevenlabs`, the Space only does retrieval and API calls: the free CPU tier is enough.
 - With Whisper, use a small GPU (e.g. T4); $10 covers roughly a day of uptime. Pause it when not demoing.
 - Secrets (`LLM_API_KEY`, `ELEVENLABS_API_KEY`) go in the Space settings, never in the repo.
-- The Space needs `chunks.core.jsonl` (about 2 MB), so commit a copy of it to the Space.
+- The Space needs the knowledge base: `knowledge/` is in the repo; `chunks.core.jsonl` alone is 3.5 MB if you want to keep the Space small.
 - Hugging Face is not Swiss hosting: say so in the report. The sovereign target remains vLLM on Swiss/on-prem infrastructure.
 
 ## 3. Demo-day checklist

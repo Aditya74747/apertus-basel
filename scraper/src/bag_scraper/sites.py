@@ -132,5 +132,19 @@ SITES: dict[str, SiteProfile] = {
             follow_depth=2,
             exclude=(r"/wp-admin", r"/wp-json", r"/feed"),
         ),
+        SiteProfile(
+            key="ahviv",
+            name="Informationsstelle AHV/IV",
+            base_url="https://www.ahv-iv.ch",
+            kind="authority",
+            description="Supplementary benefits (EL) reimburse Franchise/Selbstbehalt; cantonal premium-reduction offices.",
+            languages=("de", "fr", "it"),
+            use_sitemap=False,  # robots.txt: "do not use sitemap"
+            seeds=(
+                "/de/Sozialversicherungen/Ergänzungsleistungen-EL/Krankheits-und-Behinderungskosten",
+                "/de/Kontakte/Kantonale-Stellen-zur-Prämienverbilligung",
+            ),
+            notes="Two pages only: EL illness costs and the cantonal premium-reduction offices.",
+        ),
     ]
 }
