@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="17 10 86 86" role="img" aria-label="Pinguin-Maskottchen des digitalen Assistenten">
+  <title>Digitaler Assistent</title>
+  <defs>
+    <linearGradient id="pgh-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22B6EA"/>
+      <stop offset="1" stop-color="#0090C8"/>
+    </linearGradient>
+    <linearGradient id="pgh-belly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E3F5FC"/>
+    </linearGradient>
+  </defs>
+  <!-- feet -->
+  <ellipse cx="46" cy="110" rx="11" ry="5.5" fill="#7FD3F2"/>
+  <ellipse cx="74" cy="110" rx="11" ry="5.5" fill="#7FD3F2"/>
+  <!-- flippers: left waving, right resting -->
+  <path d="M24 62 C10 52 8 38 14 34 C20 32 28 46 32 56 Z" fill="#0090C8"/>
+  <path d="M95 66 C108 72 110 86 104 90 C98 92 92 80 89 72 Z" fill="#0090C8"/>
+  <!-- body -->
+  <path d="M60 8 C86 8 98 32 98 62 C98 92 84 108 60 108 C36 108 22 92 22 62 C22 32 34 8 60 8 Z" fill="url(#pgh-body)"/>
+  <!-- white face + belly -->
+  <path d="M60 30 C66 24 80 24 82 38 C84 48 80 52 82 60 C86 74 82 100 60 102 C38 100 34 74 38 60 C40 52 36 48 38 38 C40 24 54 24 60 30 Z" fill="url(#pgh-belly)"/>
+  <!-- eyes -->
+  <ellipse cx="50" cy="44" rx="5.2" ry="6.4" fill="#0B2A5B"/>
+  <ellipse cx="70" cy="44" rx="5.2" ry="6.4" fill="#0B2A5B"/>
+  <circle cx="52" cy="41.5" r="1.9" fill="#FFFFFF"/>
+  <circle cx="72" cy="41.5" r="1.9" fill="#FFFFFF"/>
+  <!-- cheeks -->
+  <ellipse cx="43" cy="54" rx="4.5" ry="2.6" fill="#BFEAF9"/>
+  <ellipse cx="77" cy="54" rx="4.5" ry="2.6" fill="#BFEAF9"/>
+  <!-- beak -->
+  <path d="M54 52 Q60 49 66 52 Q63 59 60 60 Q57 59 54 52 Z" fill="#00A5DF" stroke="#0090C8" stroke-width="1" stroke-linejoin="round"/>
+  <!-- headset: band, ear cups, mic -->
+  <path d="M30 40 C30 14 90 14 90 40" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <rect x="24" y="36" width="10" height="16" rx="5" fill="#FFFFFF" stroke="#0090C8" stroke-width="1.5"/>
+  <rect x="86" y="36" width="10" height="16" rx="5" fill="#FFFFFF" stroke="#0090C8" stroke-width="1.5"/>
+  <path d="M30 51 C32 62 40 66 48 64" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="49.5" cy="63.5" r="3" fill="#FFFFFF" stroke="#0090C8" stroke-width="1.2"/>
+</svg>

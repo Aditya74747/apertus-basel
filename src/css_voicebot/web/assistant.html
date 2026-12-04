@@ -12,8 +12,10 @@
   html,body { height:100%; margin:0; }
   body { font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#fff; display:flex; flex-direction:column; }
   header { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); }
-  .avatar { width:36px; height:36px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; flex:none; }
-  .avatar svg { width:18px; height:18px; }
+  .avatar { width:42px; height:42px; border-radius:50%; background:#fff; border:2px solid #00A5DF; display:grid; place-items:center; flex:none; overflow:hidden; }
+  .avatar img { width:38px; height:38px; display:block; }
+  .hero { display:flex; gap:12px; align-items:flex-end; }
+  .hero img { width:76px; height:76px; flex:none; margin-bottom:-4px; }
   header h1 { font-size:16px; margin:0; font-weight:600; line-height:1.2; }
   header p { margin:0; font-size:12px; color:var(--muted); }
   .hbtn { margin-left:auto; display:flex; gap:4px; }
@@ -68,7 +70,7 @@
 </head>
 <body>
 <header>
-  <div class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+  <div class="avatar" aria-hidden="true"><img src="/static/penguin-head.svg" alt="" width="40" height="40"></div>
   <div><h1 data-t="title"></h1><p data-t="subtitle"></p></div>
   <div class="hbtn">
     <button class="icon" id="new" type="button" data-title="newChat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
@@ -142,7 +144,11 @@ function setStatus(t) { statusEl.textContent = t || ""; }
 
 function greet() {
   log.innerHTML = "";
+  const hero = document.createElement("div"); hero.className = "hero";
+  hero.innerHTML = '<img src="/static/penguin.svg" alt="">';
+  log.appendChild(hero);
   const b = bubble("bot", md(T.hello));
+  hero.appendChild(b);
   const chips = document.createElement("div"); chips.className = "chips"; chips.style.marginTop = "10px";
   T.chips.forEach(c => { const x = document.createElement("button"); x.type = "button"; x.className = "chip"; x.textContent = c; x.onclick = () => ask(c); chips.appendChild(x); });
   b.appendChild(chips);
