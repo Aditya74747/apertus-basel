@@ -31,11 +31,6 @@
   th { color:var(--muted); font-weight:500; }
   .hint { margin-top:14px; font-size:14px; color:var(--muted); }
   .hint b { color:var(--ink); }
-  .ctl { margin-top:16px; }
-  .ctl .seg { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-  .ctl button { font:inherit; font-size:14px; padding:8px 14px; border-radius:20px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
-  .ctl button[aria-pressed=true] { background:#e8f6fd; border-color:#00A5DF; color:#005f92; font-weight:600; }
-  .ctl code { font-size:12px; background:#f1f4f8; padding:2px 6px; border-radius:6px; }
   footer { display:flex; gap:24px; align-items:center; padding:16px 30px; font-size:14px; color:var(--muted); }
   footer a { color:var(--ink); text-decoration:none; }
   footer span { margin:0 auto; font-size:12px; }
@@ -45,7 +40,7 @@
   <div class="demo" role="note"><b>Prototyp, Hack Apertus Basel:</b> nachgebaute Demo-Seite zur Integration des Voicebots.
     Nicht das echte myCSS, kein Login, alle Daten sind synthetisch.</div>
   <header>
-    <div class="brand"><img src="/static/penguin-head.svg" alt=""> Kundenportal <small style="font-weight:400;color:var(--muted)">(Demo)</small></div>
+    <div class="brand"><a href="/" style="color:inherit;text-decoration:none;display:flex;align-items:center;gap:10px"><img src="/static/penguin-head.svg" alt=""> Kundenportal</a> <small style="font-weight:400;color:var(--muted)">(Demo)</small></div>
     <nav class="langs" aria-label="Sprache"><a href="?lang=de" data-l="de">De</a><a href="?lang=fr" data-l="fr">Fr</a><a href="?lang=it" data-l="it">It</a><a href="?lang=en" data-l="en">En</a></nav>
   </header>
   <main>
@@ -67,17 +62,6 @@
       <p class="hint">Fragen zu Franchise und Selbstbehalt? Unten rechts <b>«Brauchen Sie Hilfe?»</b> → <b>Franzi fragen</b>.
         Der Assistent sieht diese Seite nicht: er kennt nur, was Sie ihm sagen oder schreiben.</p>
     </section>
-    <section class="card ctl" aria-labelledby="ctlT">
-      <h2 id="ctlT">Assistent auf dieser Seite (Demo-Einstellung des Portals)</h2>
-      <p>Das Portal entscheidet pro Seite, ob Franzi erscheint. Besucher können Franzi zudem selbst mit <b>×</b> an den Rand schieben.</p>
-      <div class="seg" id="seg">
-        <button type="button" data-m="show">Anzeigen</button>
-        <button type="button" data-m="tab">Nur als Seitenlasche</button>
-        <button type="button" data-m="off">Auf dieser Seite aus</button>
-      </div>
-      <p class="hint">Im echten Portal ein Attribut im Script-Tag, z.&nbsp;B. <code>data-hide-on="/login,/zahlung*"</code> oder <code>data-start="tab"</code>,
-        oder per JavaScript <code>Franzi.hide()</code>, <code>Franzi.tuck()</code>, <code>Franzi.show()</code>.</p>
-    </section>
   </main>
   <footer><a href="#">Datenschutz</a><a href="#">Cookie-Richtlinie</a><span>Demo v0.1</span></footer>
   <script>
@@ -94,14 +78,6 @@
     if (mode === "tab") s.dataset.start = "tab";
     if (mode === "off") s.dataset.hideOn = location.pathname;
     document.body.appendChild(s);
-    function press(m) { document.querySelectorAll("#seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.m === m)); }); }
-    press(mode);
-    document.getElementById("seg").addEventListener("click", function (e) {
-      var m = e.target.dataset && e.target.dataset.m;
-      if (!m || !window.Franzi) return;
-      if (m === "show") Franzi.show(); else if (m === "tab") Franzi.tuck(); else Franzi.hide();
-      press(m);
-    });
   </script>
 </body>
 </html>

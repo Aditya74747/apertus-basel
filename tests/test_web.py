@@ -27,7 +27,8 @@ def chat(client, session, text):
 
 
 def test_pages_and_widget(client):
-    assert "Prototyp" in client.get("/").text            # demo page is labelled as a mockup
+    assert "Prototyp" in client.get("/").text and "Prototyp" in client.get("/portal").text  # labelled mockups
+    assert "<input" not in client.get("/").text   # entry page: no login fields (no lookalike login)
     assert "/api/chat" in client.get("/assistant").text
     w = client.get("/widget.js")
     assert w.headers["content-type"].startswith("text/javascript") and "vb-launch" in w.text

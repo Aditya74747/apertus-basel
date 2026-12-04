@@ -161,6 +161,10 @@ def create_app():
     app.add_middleware(GZipMiddleware, minimum_size=1000)  # penguin3d.js: 535 kB -> ~140 kB
 
     @app.get("/")
+    def entry():
+        return FileResponse(STATIC / "entry.html")
+
+    @app.get("/portal")
     def portal():
         return FileResponse(STATIC / "portal.html")
 
