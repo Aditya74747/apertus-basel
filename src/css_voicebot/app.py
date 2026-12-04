@@ -1,98 +1,87 @@
-"""Browser demo (phone-first): speak, type, photograph or upload a document; get an infographic + answer.
+"""Phone-app style demo: the help sheet of an insurance app ("Wir sind für Sie da") gets a third entry,
+the AI assistant, which opens a chat. Looks like a phone screen on phones and on desktop (phone frame).
 
 Run locally:              uv run css-voicebot ui
 Public link + QR code:    uv run css-voicebot ui --share
-Behind your own tunnel:   uv run css-voicebot ui --public-url https://xyz.trycloudflare.com
+
+Mock-up of the myCSS integration (an optional deliverable of the challenge). Deliberately **no CSS logo
+and no login screen**: a public page imitating an insurer's login would look like phishing. A visible
+"Prototyp" label says this is not the official app. No photos/images (data protection), text PDFs only.
 """
 
 from __future__ import annotations
 
+import html
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from .config import ROOT, settings
+from .style import CSS, HEAD_STYLE
 
-_asr_lock = threading.Lock()  # one transcription at a time on the (small) GPU
-_ocr_lock = threading.Lock()  # one OCR at a time (CPU-heavy)
+_asr_lock = threading.Lock()  # one transcription at a time
 _pool = ThreadPoolExecutor(max_workers=8)  # infographic design runs next to the streamed text
+MAX_TURNS = 8  # turns kept on screen (in the browser session only; never stored, never sent to the model)
 
-EXAMPLES = [
-    "Was ist der Unterschied zwischen Franchise und Selbstbehalt?",
-    "Meine Franchise ist 300 Franken und ich habe eine Rechnung über 1000 Franken. Wie viel zahle ich?",
-    "Welche Franchise würden Sie mir empfehlen?",
-    "Gibt es eine Obergrenze für den Selbstbehalt pro Jahr?",
-    "La quote-part s'applique-t-elle à toute la facture ou seulement après la franchise ?",
+# Contact rows as shown in the app's help sheet (screenshot provided by the team). Verify before the demo.
+CONTACTS = [
+    ("Kundencenter", "Mo–Fr, 8–18 Uhr", "0844 277 277", "tel:+41844277277"),
+    ("Medizinische Beratung 24/7", "", "+41 58 277 77 77", "tel:+41582777777"),
 ]
+CHIPS = [
+    "Was ist der Unterschied zwischen Franchise und Selbstbehalt?",
+    "Franchise 300 Franken, Rechnung 1000 Franken: was zahle ich?",
+    "Welche Franchise passt zu mir?",
+]
+SAMPLE_BILLS = {
+    "📄 Beispielrechnung Anna": "synthetic_leistungsabrechnung.pdf",
+    "📄 Beispielrechnung Lea": "synthetic_leistungsabrechnung_v2.pdf",
+}
+REJECTED = {
+    "not_pdf": "Aus Datenschutzgründen verarbeite ich keine Fotos oder Bilder, nur Text-PDFs. "
+               "Probieren Sie eine der Beispielrechnungen.",
+    "scan": "Dieses PDF enthält keinen Text (ein Scan oder Foto). Aus Datenschutzgründen werden Scans und "
+            "Bilder nicht verarbeitet. Probieren Sie eine der Beispielrechnungen.",
+    "too_long": "Das PDF ist zu lang (max. 5 Seiten).",
+}
+PROTO = '<div class="proto">Prototyp · Hack Apertus Basel · keine offizielle CSS-App · keine echten Daten eingeben</div>'
 
-DISCLAIMER = (
-    "Allgemeine Informationen zur Schweizer Grundversicherung, mit Quellen. **Keine persönliche Beratung, "
-    "keine medizinische Beratung.** Bitte keine Versichertennummer, Gesundheits- oder Personendaten nennen. "
-    "**Fotos und PDFs: bitte nur die synthetischen Beispielrechnungen** (oder selbst erfundene Beispiele). "
-    "Dokumente werden lokal gelesen; Namen, Nummern und Adressen werden entfernt, bevor Apertus den Text sieht. "
-    "Nichts wird gespeichert; Dateien werden nach wenigen Minuten gelöscht. Apertus v1.5 kann Fehler machen."
+WELCOME = (
+    '<div class="msg bot"><div class="welcome">👋 <b>Grüezi!</b> Ich erkläre Ihnen die Schweizer Grundversicherung: '
+    "Franchise, Selbstbehalt, Prämien und Rechnungen, mit Quellen. Sprechen oder schreiben Sie Ihre Frage, "
+    "auf Deutsch, Schweizerdeutsch oder Französisch.<br><br>🔒 Bitte keine Versichertennummer oder "
+    "Gesundheitsdaten nennen. Keine medizinische Beratung. <b>Im Notfall: 144.</b></div></div>"
 )
 
-CSS = """
-.gradio-container {max-width: 860px !important; margin: auto;}
-.visual svg {width: 100%; height: auto; display: block; border-radius: 22px; box-shadow: 0 4px 18px #0001;}
-.visual .dl {display: inline-block; margin: 6px 4px 0; font-size: 13px; color: #2563eb; text-decoration: none;}
-.skeleton {height: 220px; border-radius: 22px; background: linear-gradient(90deg,#f3f4f6,#e5e7eb,#f3f4f6);
-  background-size: 200% 100%; animation: shimmer 1.4s infinite; display: flex; align-items: center;
-  justify-content: center; color: #6b7280; font-size: 17px;}
-@keyframes shimmer {0% {background-position: 200% 0} 100% {background-position: -200% 0}}
-.pulse {animation: pulse 1.2s infinite;} @keyframes pulse {50% {opacity: .45}}
-.card {border: 1px solid #e5e7eb; border-radius: 22px; padding: 18px 20px; background: #fff;
-  box-shadow: 0 2px 12px #0000000d; font-size: 16px; line-height: 1.55; color: #1f2937;}
-.badges {display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;}
-.badge {padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;}
-.badge.blue {background: #dbeafe; color: #1e40af;} .badge.green {background: #dcfce7; color: #166534;}
-.badge.amber {background: #fef3c7; color: #92400e;} .badge.violet {background: #ede9fe; color: #5b21b6;}
-.badge.slate {background: #e2e8f0; color: #334155;} .badge.red {background: #fee2e2; color: #991b1b;}
-.badge.lang {background: #f3f4f6; color: #4b5563;}
-.answer p {margin: 0 0 10px;} .answer ul {margin: 0 0 10px 18px;}
-.cite {display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 9px;
-  background: #2563eb; color: #fff !important; font-size: 11px; text-align: center; text-decoration: none;
-  vertical-align: super;}
-.split {margin: 16px 0 6px;} .split-head {display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;}
-.split-head .big {font-size: 26px; font-weight: 800;}
-.muted {color: #6b7280; font-size: 14px;}
-.bar {display: flex; height: 34px; border-radius: 12px; overflow: hidden; margin: 8px 0; background: #f3f4f6;}
-.bar.thin {height: 10px; margin: 0; border-radius: 6px; min-width: 70px;}
-.seg {display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700;
-  font-size: 13px; white-space: nowrap; transition: width .5s ease;}
-.seg.franchise, .dot.franchise {background: #f59e0b;} .seg.sb, .dot.sb {background: #ef4444;}
-.seg.insurer, .dot.insurer {background: #10b981;}
-.legend {display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px;}
-.dot {display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px;}
-.steps {margin: 14px 0;} .steps-title {font-weight: 800; margin: 14px 0 8px;}
-.step {display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; margin: 6px 0;
-  background: #f8fafc; border-radius: 12px;}
-.step .num {flex: none; width: 26px; height: 26px; border-radius: 50%; background: #2563eb; color: #fff;
-  display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;}
-.meter {margin: 10px 0;} .track {height: 12px; background: #f3f4f6; border-radius: 8px; overflow: hidden;}
-.fill {height: 100%; background: linear-gradient(90deg,#fca5a5,#ef4444); transition: width .5s ease;}
-.billview table {width: 100%; border-collapse: collapse; font-size: 14px;}
-.billview th, .billview td {padding: 6px 6px; border-bottom: 1px solid #f1f5f9; text-align: left;}
-.billview .r {text-align: right; white-space: nowrap;} .billview .tot td {font-weight: 800;}
-.tablewrap {overflow-x: auto;}
-.check {margin-top: 8px; padding: 8px 12px; border-radius: 12px; font-weight: 700; font-size: 14px;}
-.check.ok {background: #dcfce7; color: #166534;} .check.bad {background: #fee2e2; color: #991b1b;}
-.check.none {background: #f3f4f6; color: #374151;}
-.docnote {font-size: 13px; color: #4b5563; background: #f8fafc; border-radius: 10px; padding: 6px 10px;
-  margin-bottom: 8px;}
-.sources {margin-top: 6px;}
-.src {display: flex; gap: 8px; align-items: center; padding: 8px 10px; margin: 6px 0; border-radius: 12px;
-  border: 1px solid #e5e7eb; text-decoration: none; color: #1f2937; font-size: 14px;}
-.src:hover {background: #f8fafc;}
-.srcn {flex: none; width: 22px; height: 22px; border-radius: 50%; background: #2563eb; color: #fff;
-  display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800;}
-.srct {flex: 1;} .card .src, .card .src span {text-align: left !important; justify-content: flex-start;} .kind {flex: none; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;}
-.kind.law {background: #ede9fe; color: #5b21b6;} .kind.federal {background: #fee2e2; color: #991b1b;}
-.kind.insurer {background: #dbeafe; color: #1e40af;} .kind.curated {background: #dcfce7; color: #166534;}
-.kind.example {background: #fef3c7; color: #92400e;} .kind.ombud {background: #e2e8f0; color: #334155;}
-.foot {margin-top: 12px; font-size: 12px; color: #9ca3af;}
-.followups button {border-radius: 999px !important; text-align: left !important;}
-"""
+
+def home_html() -> str:
+    rows = "".join(
+        f'<a class="row" href="{href}"><div><div class="t">{t} '
+        f'{f"<small>({sub})</small>" if sub else ""}</div><div class="s">{num}</div></div>'
+        f'<span class="chev">›</span></a>' for t, sub, num, href in CONTACTS)
+    return (PROTO + '<div class="home-top"><span class="qmark">?</span></div>'
+            '<div class="home-hero"><div class="mark">🩺</div><h1>Willkommen</h1>'
+            '<p>Fragen zur Krankenversicherung? Wir helfen.</p></div>'
+            f'<div class="sheet"><h2>Wir sind für Sie da</h2>{rows}</div>')
+
+
+HOME_NOTE = ('<div class="home-note">Der KI-Assistent gibt allgemeine Informationen mit Quellen (Apertus v1.5, '
+             "Schweizer Open-Source-Sprachmodell). Keine persönliche oder medizinische Beratung.</div>")
+
+
+def chat_head_html() -> str:
+    asr = "Spracherkennung: ElevenLabs" if settings.asr_backend == "elevenlabs" else "Spracherkennung: lokal"
+    return (f'<div style="display:flex;align-items:center"><span class="avatar">AI</span><div>'
+            f'<div class="head-title">KI-Assistent</div><div class="head-sub">Apertus v1.5 · {asr} · Prototyp</div>'
+            "</div></div>")
+
+
+def _user_bubble(text: str, note: str = "") -> str:
+    small = f"<small>{html.escape(note)}</small>" if note else ""
+    return f'<div class="msg user"><div class="bubble">{html.escape(text)}{small}</div></div>'
+
+
+def _bot(inner: str) -> str:
+    return f'<div class="msg bot">{inner}</div>'
 
 
 def _visual_html(a, future=None) -> str:
@@ -105,6 +94,10 @@ def _visual_html(a, future=None) -> str:
     return placeholder()
 
 
+def _log(turns: list[str], current: str = "") -> str:
+    return WELCOME + "".join(turns) + current
+
+
 def _buttons(suggestions: list[str]):
     import gradio as gr
 
@@ -112,55 +105,67 @@ def _buttons(suggestions: list[str]):
     return [gr.update(value=s[i], visible=True) if i < len(s) else gr.update(visible=False) for i in range(3)]
 
 
-def _message(text: str) -> str:
-    return f'<div class="card"><p>{text}</p></div>'
-
-
-def respond(audio_path: str | None, typed: str, image_path: str | None, file_obj):
-    """Generator for the UI: transcript, infographic, answer card, 3 follow-up buttons, cleared inputs."""
+def respond(audio_path: str | None, typed: str, file_obj, turns: list[str] | None):
+    """Generator: chat log, turns state, 3 follow-ups, then cleared audio, file and text box."""
     import gradio as gr
 
     from .pipeline import answer_stream, make_visual
     from .render import answer_card
 
-    clear = [gr.update(value=None)] * 3  # audio, image, file: never kept after a turn
+    turns = list(turns or [])
+    # Inputs are cleared once, when the question is taken. Later updates leave them alone, so text the
+    # user starts typing while an answer is still streaming is not wiped.
+    cleared = [False]
     hidden = [gr.update(visible=False)] * 3
+
+    def inputs_update():
+        if cleared[0]:
+            return [gr.update(), gr.update(), gr.update()]
+        cleared[0] = True
+        return [gr.update(value=None), gr.update(value=None), gr.update(value="")]  # audio, file, text box
     question, note = (typed or "").strip(), ""
-    doc_path = (getattr(file_obj, "name", None) or file_obj) if file_obj else image_path
+    doc_path = (getattr(file_obj, "name", None) or file_obj) if file_obj else None
+
+    def out(log, buttons=hidden):
+        return [log, turns, *buttons, *inputs_update()]
 
     if audio_path:
         from .asr import transcribe
 
-        yield ["…", '<div class="visual skeleton"><div class="pulse">🎤 Ich höre zu…</div></div>', "", *hidden,
-               *clear]
+        yield out(_log(turns, _user_bubble("🎤 …") + _bot(
+            '<div class="visual skeleton"><div class="pulse">🎤 Ich höre zu…</div></div>')))
         with _asr_lock:
             t = transcribe(audio_path)
-        question, note = t.text, f"{t.language}"
+        question, note = t.text, f"🎤 gesprochen · {t.language}"
 
     doc = None
     if doc_path:
-        from .documents import read_document
+        from .documents import DocumentRejected, read_document
 
-        yield [question or "📄", '<div class="visual skeleton"><div class="pulse">📄 Dokument wird gelesen…</div></div>',
-               "", *hidden, *clear]
         try:
-            with _ocr_lock:
-                doc = read_document(doc_path)
-        except Exception as e:  # unreadable file: tell the user, keep going without it
-            yield [question, "", _message(f"Das Dokument konnte nicht gelesen werden ({type(e).__name__}). "
-                                          "Bitte ein PDF oder ein Foto (JPG/PNG) verwenden."), *hidden, *clear]
+            doc = read_document(doc_path)
+            note = (note + " · " if note else "") + f"📄 {doc.name}"
+        except DocumentRejected as e:  # image, scan, renamed photo: refused on purpose
+            turns.append(_user_bubble("📄 Dokument") + _bot(
+                '<div class="card"><p>🔒 ' + REJECTED.get(str(e), REJECTED["not_pdf"]) + "</p></div>"))
+            yield out(_log(turns))
+            return
+        except Exception as e:  # broken file
+            turns.append(_user_bubble("📄 Dokument") + _bot(
+                f'<div class="card"><p>Das PDF konnte nicht gelesen werden ({type(e).__name__}).</p></div>'))
+            yield out(_log(turns))
             return
 
     if not question and not doc:
-        yield ["", "", _message("Bitte eine Frage sprechen, eintippen oder ein Dokument hochladen."), *hidden, *clear]
+        yield out(_log(turns))
         return
 
     future, a = None, None
     for a in answer_stream(question, doc=doc):
         if future is None and not a.visual:
             future = _pool.submit(make_visual, a)  # Apertus designs the picture while the text streams
-        yield [a.question, _visual_html(a, future) if (a.visual or future) else "", answer_card(a, streaming=True),
-               *hidden, *clear]
+        vis = _visual_html(a, future) if (a.visual or future) else ""
+        yield out(_log(turns, _user_bubble(a.question, note) + _bot(vis + answer_card(a, streaming=True))))
     if future is not None:
         try:
             future.result(timeout=30)
@@ -168,8 +173,9 @@ def respond(audio_path: str | None, typed: str, image_path: str | None, file_obj
             pass
     if a is not None and not a.visual:
         make_visual(a)  # fallback picture if the design call failed or timed out
-    yield [a.question + (f"  ·  🎤 {note}" if note else ""), _visual_html(a), answer_card(a), *_buttons(a.suggestions),
-           *clear]
+    turns.append(_user_bubble(a.question, note) + _bot(_visual_html(a) + answer_card(a)))
+    turns = turns[-MAX_TURNS:]
+    yield out(_log(turns), _buttons(a.suggestions))
 
 
 def calculator_view(franchise, bill, used, child):
@@ -184,52 +190,76 @@ def calculator_view(franchise, bill, used, child):
     return svg_block(to_svg(visual_for_split(s, "de")), "rechnung.svg"), card
 
 
+# Scroll the newest question into view whenever the chat log changes (plain DOM, no framework).
+HEAD = """<script>
+new MutationObserver(() => {
+  const log = document.querySelector('#chatlog'); if (!log) return;
+  const users = log.querySelectorAll('.msg.user'); const last = users[users.length - 1];
+  if (last && last.dataset.seen !== '1') { last.dataset.seen = '1'; last.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+}).observe(document.documentElement, {childList: true, subtree: true});
+</script>"""
+
+
 def build():
     import gradio as gr
 
-    asr_note = (" Die Spracherkennung läuft über ElevenLabs (externer Dienst)."
-                if settings.asr_backend == "elevenlabs" else " Die Spracherkennung läuft lokal (Whisper).")
-    with gr.Blocks(title="Krankenversicherung einfach erklärt", delete_cache=(300, 600)) as demo:
-        gr.Markdown("## 🩺 Krankenversicherung einfach erklärt\nFragen Sie per Stimme, Text, Foto oder PDF.")
-        with gr.Accordion("ℹ️ Hinweise & Datenschutz", open=False):
-            gr.Markdown(DISCLAIMER + asr_note)
+    with gr.Blocks(title="KI-Assistent Krankenversicherung (Prototyp)", delete_cache=(300, 600)) as demo:
+        turns = gr.State([])
+        with gr.Column(elem_id="phone"):
+            # ---------------- screen 1: app start with the help sheet ----------------
+            with gr.Column(visible=True, elem_id="home") as home:
+                gr.HTML(home_html())
+                open_ai = gr.Button("🤖  KI-Assistent: Fragen zu Franchise & Co.   ›", elem_id="ai-row")
+                gr.HTML(HOME_NOTE)
+            # ---------------- screen 2: the chat ----------------
+            with gr.Column(visible=False, elem_id="chat") as chat:
+                with gr.Row(elem_id="chat-head"):
+                    back = gr.Button("‹", elem_id="back")
+                    gr.HTML(chat_head_html())
+                gr.HTML(PROTO)
+                log = gr.HTML(_log([]), elem_id="chatlog")
+                with gr.Column(elem_classes="followups", elem_id="chips"):
+                    follow = [gr.Button(visible=False, size="sm") for _ in range(3)]
+                    starters = [gr.Button(c, size="sm") for c in CHIPS]
+                with gr.Row(elem_id="composer"):
+                    typed = gr.Textbox(show_label=False, placeholder="Frage schreiben …", lines=1, max_lines=4,
+                                       container=False, scale=8)
+                    send = gr.Button("➤", elem_id="send", scale=1)
+                with gr.Column(elem_id="tools"):
+                    with gr.Accordion("🎤 Sprechen", open=False):
+                        audio = gr.Audio(sources=["microphone", "upload"], type="filepath", show_label=False)
+                    with gr.Accordion("📄 Beispielrechnung erklären lassen", open=False):
+                        gr.Markdown("Synthetische Abrechnungen der Challenge, keine echten Daten. "
+                                    "Optional zuerst eine Frage eintippen, z. B. *Warum zahle ich beim Labor nur "
+                                    "einen Teil?*")
+                        samples = [gr.Button(label, size="sm") for label in SAMPLE_BILLS]
+                        file = gr.File(label="…oder eigenes Text-PDF mit erfundenen Daten (keine Fotos, Scans)",
+                                       file_types=[".pdf"], type="filepath")
+                    with gr.Accordion("🧮 Selbst rechnen", open=False):
+                        f_dd = gr.Dropdown([0, 100, 200, 300, 400, 500, 600, 1000, 1500, 2000, 2500], value=300,
+                                           label="Franchise (CHF)")
+                        child = gr.Checkbox(label="Kind (Selbstbehalt max. CHF 350)")
+                        bill_s = gr.Slider(0, 10000, value=1000, step=50, label="Rechnungsbetrag (CHF)")
+                        used_s = gr.Slider(0, 2500, value=0, step=50, label="Franchise dieses Jahr schon bezahlt")
+                        calc_visual = gr.HTML()
+                        calc_card = gr.HTML()
 
-        typed = gr.Textbox(label="Ihre Frage", lines=2,
-                           placeholder="z. B. Was ist der Selbstbehalt?  ·  Frage zum hochgeladenen Dokument")
-        with gr.Tabs():
-            with gr.Tab("🎤 Sprechen"):
-                audio = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Frage sprechen")
-            with gr.Tab("📷 Foto"):
-                image = gr.Image(sources=["webcam", "upload"], type="filepath",
-                                 label="Beispielrechnung fotografieren oder Bild wählen")
-            with gr.Tab("📄 PDF / Bild"):
-                file = gr.File(label="PDF oder Bild hochladen", file_types=[".pdf", "image"], type="filepath")
-        btn = gr.Button("Fragen", variant="primary", size="lg")
+        # navigation between the two screens
+        open_ai.click(lambda: (gr.update(visible=False), gr.update(visible=True)), None, [home, chat])
+        back.click(lambda: (gr.update(visible=True), gr.update(visible=False)), None, [home, chat])
 
-        transcript = gr.Textbox(label="Beantwortete Frage (erkannt / gestellt)", interactive=False)
-        visual = gr.HTML()
-        card = gr.HTML()
-        gr.Markdown("**💬 Das könnte Sie auch interessieren**")
-        with gr.Column(elem_classes="followups"):
-            follow = [gr.Button(visible=False, size="sm", variant="secondary") for _ in range(3)]
-
-        with gr.Accordion("🧮 Selbst rechnen: Was zahle ich bei …?", open=False):
-            with gr.Row():
-                f_dd = gr.Dropdown([0, 100, 200, 300, 400, 500, 600, 1000, 1500, 2000, 2500], value=300,
-                                   label="Franchise (CHF)")
-                child = gr.Checkbox(label="Kind (Selbstbehalt max. CHF 350)")
-            bill_s = gr.Slider(0, 10000, value=1000, step=50, label="Rechnungsbetrag (CHF)")
-            used_s = gr.Slider(0, 2500, value=0, step=50, label="Franchise dieses Jahr schon bezahlt (CHF)")
-            calc_visual = gr.HTML()
-            calc_card = gr.HTML()
-        gr.Examples(EXAMPLES, inputs=typed, label="Beispiele")
-
-        outputs = [transcript, visual, card, *follow, audio, image, file]
-        inputs = [audio, typed, image, file]
-        btn.click(respond, inputs, outputs)
-        typed.submit(respond, inputs, outputs)
-        for b in follow:  # a follow-up question is asked right away
-            b.click(lambda q: q, b, typed).then(respond, inputs, outputs)
+        inputs = [audio, typed, file, turns]
+        outputs = [log, turns, *follow, audio, file, typed]
+        # "always_last": a question sent while the previous answer is still streaming is queued and
+        # answered next (Gradio's default would silently drop the click).
+        queued = dict(trigger_mode="always_last")
+        send.click(respond, inputs, outputs, **queued)
+        typed.submit(respond, inputs, outputs, **queued)
+        audio.stop_recording(respond, inputs, outputs, **queued)  # answer as soon as the recording stops
+        for b in [*follow, *starters]:  # a suggestion is asked right away
+            b.click(lambda q: q, b, typed, **queued).then(respond, inputs, outputs)
+        for b, name in zip(samples, SAMPLE_BILLS.values()):
+            b.click(lambda n=name: str(ROOT / "data" / n), None, file).then(respond, inputs, outputs)
         for c in (f_dd, bill_s, used_s, child):
             c.change(calculator_view, [f_dd, bill_s, used_s, child], [calc_visual, calc_card])
         demo.load(calculator_view, [f_dd, bill_s, used_s, child], [calc_visual, calc_card])
@@ -248,7 +278,8 @@ def launch(share: bool = False, public_url: str | None = None) -> None:
     demo = build()
     demo.queue(default_concurrency_limit=settings.concurrency, max_size=64)
     _, local_url, share_url = demo.launch(
-        server_name=settings.host, server_port=settings.port, share=share, prevent_thread_lock=True, css=CSS
+        server_name=settings.host, server_port=settings.port, share=share, prevent_thread_lock=True,
+        css=CSS, head=HEAD_STYLE + HEAD,
     )
     url = public_url or share_url or local_url
     print(f"\nDemo URL: {url}")

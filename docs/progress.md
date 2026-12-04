@@ -39,6 +39,14 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 ---
 
+## 2026-12-04 (late night): Aditya, with Claude Code: no images, medical safety, app-style UI (branch `aditya/privacy-medical-safety`)
+
+- **Decision (Aditya):** no camera, no image upload, no OCR (data protection). Removed from UI, code and dependencies; text PDFs only, checked by content; scans and renamed photos refused. Sample bills Anna/Lea load with one tap.
+- **Medical safety:** emergencies (chest pain, breathing, unconscious, bleeding, stroke) → 144 / 112; poisoning → 145; self-harm → 143 / 147 / 144; all fixed text, checked before anything else, no follow-ups. Medical advice (symptoms, medicines, dosage, de/fr/it/dialect) refused with doctor/pharmacy/CSS 24/7 line. Insurance questions mentioning an illness still answered (insurance part only, verified live: physiotherapy question).
+- **App-style UI:** start screen = help sheet "Wir sind für Sie da" (Kundencenter 0844 277 277, medizinische Beratung 24/7 +41 58 277 77 77, tap-to-call) + new row "KI-Assistent" → chat with bubbles, infographic + card, follow-up chips, composer at the bottom; phone frame on desktop, full screen on phones. No CSS logo, no login (impersonation/phishing risk); "Prototyp" label.
+- **Fixed:** dark mode made answer text white on white; inputs were wiped by every streamed update; clicks during an answer were silently dropped (now queued).
+- **Measured (Edge):** desktop/phone/dark calc 1.4–2.1 s; emergency answers instant on the server (4–8 s in the browser test incl. queueing). Tests 116 passed, intents 10/10.
+
 ## 2026-12-04 (night): Aditya, with Claude Code: photos/PDFs, guardrails, infographic answers (branch `aditya/multimodal-ui`)
 
 - **Documents:** camera photo, image or PDF upload. Text via pypdf; scanned PDFs rendered (pypdfium2) and OCR'd; photos OCR'd locally with RapidOCR (pip-only, CPU, open weights; installing Tesseract system-wide was not allowed). Tilt correction rebuilds table rows. Bills are parsed and **re-calculated**: both sample bills and a tilted, blurred photo match to the centime.

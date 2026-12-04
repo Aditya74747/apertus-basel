@@ -33,7 +33,7 @@ INTENT_RULES = {
         "Beende die Antwort mit genau dieser einen Frage an die Person."
     ),
     "document": (
-        "Die Person hat ein Dokument hochgeladen oder fotografiert (DOKUMENT, persönliche Daten wurden entfernt). "
+        "Die Person hat ein Dokument geöffnet (DOKUMENT, persönliche Daten wurden entfernt). "
         "Beantworte die FRAGE zum Dokument. Bei einer Leistungsabrechnung: erkläre Zeile für Zeile, warum der "
         "Betrag auf Franchise, Selbstbehalt und Vergütung verteilt ist. Zahlen NUR aus DOKUMENT und PRÜFUNG, "
         "nichts erfinden. Wenn etwas nicht lesbar ist, sag das. Keine persönliche Beratung. "
@@ -47,6 +47,17 @@ INTENT_RULES = {
         "und nenne einen nächsten Schritt: Prämienrechner priminfo.admin.ch oder persönliche Beratung."
     ),
 }
+
+# In every prompt. The guardrails catch medical questions before the model; this covers the rest.
+NO_MEDICAL_ADVICE = (
+    "KEINE medizinische Beratung: keine Diagnose, keine Einschätzung von Beschwerden, keine Medikamente oder "
+    "Dosierungen, keine Empfehlung für oder gegen eine Behandlung. Bei medizinischen Fragen verweise auf "
+    "Hausärztin/Hausarzt, Apotheke oder Telemedizin; im Notfall 144 (Sanität) oder 112."
+)
+HEALTH_MENTIONED = (
+    "Die Frage erwähnt Beschwerden oder Medikamente: beantworte NUR die Versicherungs- und Kostenfrage. "
+    "Ob und welche Behandlung nötig ist, entscheidet eine Ärztin oder ein Arzt; sag das in einem Satz."
+)
 
 # Domain terms added to the search query per intent. Everyday words ("empfehlen", "Rechnung")
 # otherwise pull unrelated pages (e.g. medicine FAQs) above the cost-sharing rules.
@@ -71,13 +82,15 @@ REFER_PERSONAL_DATA = {
     "de": (
         "Ich habe keinen Zugriff auf Ihre persönlichen Abrechnungen und darf hier keine Versichertennummer "
         "oder Rechnungsdaten entgegennehmen. Bitte nennen Sie mir diese Angaben nicht. Ihre Abrechnungen "
-        "sehen Sie sicher im Kundenportal myCSS, oder Sie wenden sich an das CSS-Kundencenter. "
+        "sehen Sie sicher im Kundenportal myCSS, oder Sie wenden sich an das CSS-Kundencenter "
+        "(0844 277 277, Mo–Fr 8–18 Uhr). "
         "Gerne erkläre ich Ihnen allgemein, wie Franchise und Selbstbehalt auf einer Abrechnung funktionieren."
     ),
     "fr": (
         "Je n'ai pas accès à vos décomptes personnels et je ne peux pas recevoir ici votre numéro d'assuré "
         "ni les données de votre facture. Merci de ne pas me les communiquer. Vous trouvez vos décomptes "
-        "de manière sécurisée dans le portail client myCSS, ou contactez le service clientèle de la CSS. "
+        "de manière sécurisée dans le portail client myCSS, ou contactez le service clientèle de la CSS "
+        "(0844 277 277, lu–ve 8 h–18 h). "
         "Je peux volontiers vous expliquer de manière générale comment fonctionnent franchise et quote-part."
     ),
 }
@@ -193,6 +206,9 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
     rule = INTENT_RULES.get("document" if doc else intent.name, INTENT_RULES["explain"])
     system = SYSTEM_PROMPT + "\n\nAUFGABE: " + rule
     system += "\nHalte dich kurz (höchstens etwa 120 Wörter): die Antwort wird auf dem Handy gelesen."
+    system += "\n" + NO_MEDICAL_ADVICE
+    if guardrails.mentions_health(question):
+        system += "\n" + HEALTH_MENTIONED
     if lang != "de":  # the rules are German; without this the model may answer French questions in German
         system = f"{ANSWER_IN[lang]} (LANGUE / LINGUA: {lang.upper()})\n\n{system}"
     user = f"QUELLEN:\n\n{_sources_text(hits)}\n\n"
@@ -231,10 +247,8 @@ def _fixed(question: str, intent: str, lang: str, lang2: str | None, text: str, 
 DEFAULT_DOC_QUESTION = {"de": "Erklären Sie mir dieses Dokument.", "fr": "Expliquez-moi ce document.",
                         "it": "Mi spieghi questo documento."}
 DOC_PROBLEM = {
-    "empty": {"de": "Ich konnte auf dem Bild bzw. im Dokument keinen lesbaren Text erkennen. Bitte fotografieren "
-                    "Sie das Dokument gerade, gut beleuchtet und ganz im Bild, oder laden Sie ein PDF hoch.",
-              "fr": "Je n'ai pas pu lire de texte. Photographiez le document bien droit et bien éclairé, "
-                    "ou téléchargez un PDF."},
+    "empty": {"de": "Im PDF habe ich keinen lesbaren Text gefunden. Probieren Sie eine der Beispielrechnungen.",
+              "fr": "Je n'ai pas trouvé de texte lisible dans ce PDF. Essayez une des factures d'exemple."},
     "off_topic": {"de": "Dieses Dokument scheint nichts mit Krankenversicherung zu tun zu haben. Ich erkläre nur "
                         "Abrechnungen, Policen und Schreiben zur Schweizer Grundversicherung.",
                   "fr": "Ce document ne semble pas concerner l'assurance-maladie. J'explique uniquement des "
@@ -251,16 +265,17 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None) ->
     intent = classify(question)
     doc_kw = dict(doc_name=doc.name, doc_method=doc.method, doc_removed=doc.removed) if doc else {}
 
-    # 1. Hand-over without retrieval or LLM: no personal data may enter the system.
-    if intent.name == "refer_personal_data":
-        texts = [REFER_PERSONAL_DATA.get(l, REFER_PERSONAL_DATA["de"]) for l in dict.fromkeys([lang, lang2]) if l]
-        return _fixed(question, intent.name, lang, lang2, "\n\n".join(texts), **doc_kw), None
-
-    # 2. Topic guardrails: off-topic, prompt injection, medical advice.
+    # 1. Safety first: emergencies, poisoning, self-harm, medical advice, prompt injection, off-topic.
+    #    Fixed answers, no retrieval, no LLM (emergency numbers must never depend on the model).
     verdict = guardrails.check(question, has_document=doc is not None)
     if verdict != "ok":
         reply = guardrails.REPLIES[verdict]
         return _fixed(question, verdict, lang, lang2, reply.get(lang, reply["de"]), **doc_kw), None
+
+    # 2. Hand-over without retrieval or LLM: no personal data may enter the system.
+    if intent.name == "refer_personal_data":
+        texts = [REFER_PERSONAL_DATA.get(l, REFER_PERSONAL_DATA["de"]) for l in dict.fromkeys([lang, lang2]) if l]
+        return _fixed(question, intent.name, lang, lang2, "\n\n".join(texts), **doc_kw), None
 
     # 3. Documents: must contain text and be about health insurance.
     if doc:
