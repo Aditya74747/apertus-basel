@@ -67,6 +67,10 @@ def visual_prompt(question: str, sources_text: str, lang: str, calc_lines: list[
         "Keine Empfehlung für eine bestimmte Franchise oder Versicherung, keine medizinische Beratung.\n"
         "Jeder Teil muss direkt zur FRAGE gehören: keine Nebenthemen aus den Quellen (z. B. Medikamentenlisten, "
         "Generika), wenn die FRAGE nicht danach fragt.\n"
+        "FAKTEN (nie widersprechen): Franchise = fester Betrag pro Kalenderjahr, den man zuerst selbst zahlt "
+        "(Erwachsene CHF 300–2500, Kinder CHF 0–600). Selbstbehalt = 10 % der Kosten über der Franchise, "
+        "max. CHF 700 pro Jahr (Kinder CHF 350); 40 % nur bei bestimmten Medikamenten statt Generika. "
+        "Es gibt keinen festen Betrag pro Arztbesuch.\n"
         f"Sprache der Texte: {lang_name}. Sehr kurze Stichworte, keine ganzen Sätze.\n"
         + TERMS.get(lang, "") +
         "Gib NUR JSON zurück, genau in diesem Format:\n"
@@ -407,8 +411,55 @@ def _panel(i: int, b: Branch, x: float, y: float, w: float, h: float, rnd: rando
     return "".join(out)
 
 
-def to_svg(v: Visual, seed: int = 7, lang: str = "de") -> str:
-    """A board of numbered panels: title, the key idea, 2-4 illustrated panels, an optional total."""
+SIGN = {  # the penguin's line at the bottom of the board, and the label that keeps it an explainer
+    "de": ("{name} erklärt's", "Prototyp · keine offizielle CSS-Information"),
+    "fr": ("{name} vous explique", "Prototype · pas une information officielle de la CSS"),
+    "it": ("{name} le spiega", "Prototipo · non è un'informazione ufficiale CSS"),
+    "en": ("{name} explains", "Prototype · not an official CSS document"),
+}
+
+
+def _data_uri(path, mime: str) -> str:
+    return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+def _signature(W: int, y: int, lang: str, pal: str | None, logo: str | None) -> tuple[str, int]:
+    """Bottom band: the active penguin with a speech bubble, and (local demo only) the partner logo."""
+    from pathlib import Path
+
+    if not pal and not logo:
+        return "", y
+    said, label = SIGN.get(lang, SIGN["de"])
+    out, h = [], 128
+    if pal in ("claris", "claus"):
+        svg = Path(__file__).parent / "web" / f"penguin-{pal}.svg"
+        out.append(f'<image href="{_data_uri(svg, "image/svg+xml")}" x="{PAD}" y="{y}" width="118" height="118"/>')
+        text = said.format(name=pal.capitalize())
+        bw = len(text) * 15 + 44
+        out.append(f'<path d="M{PAD + 140} {y + 62}l-16 10 20 2z" fill="#fff" stroke="#DCEFF7" stroke-width="2"/>'
+                   f'<rect x="{PAD + 136}" y="{y + 30}" width="{bw}" height="54" rx="27" fill="#fff" stroke="#DCEFF7" '
+                   f'stroke-width="2"/><path d="M{PAD + 138} {y + 63}l1 8" stroke="#fff" stroke-width="4"/>')
+        out.append(f'<text x="{PAD + 150}" y="{y + 66}" font-family="{SANS}" font-size="26" font-weight="700" '
+                   f'fill="{NAVY}">{escape(text)}</text>')
+    if logo:
+        out.append(f'<image href="{logo}" x="{W - PAD - 170}" y="{y + 28}" width="170" height="60" '
+                   'preserveAspectRatio="xMaxYMid meet"/>')
+    out.append(f'<text x="{W - PAD}" y="{y + 112}" text-anchor="end" font-family="{SANS}" font-size="16" '
+               f'font-style="italic" fill="#6b7280">{escape(label)}</text>')
+    return "".join(out), y + h
+
+
+def logo_uri(folder) -> str | None:
+    """The partner logo for the local demo: local/css-logo.svg or .png (git-ignored, never committed)."""
+    for name, mime in (("css-logo.svg", "image/svg+xml"), ("css-logo.png", "image/png")):
+        if (folder / name).is_file():
+            return _data_uri(folder / name, mime)
+    return None
+
+
+def to_svg(v: Visual, seed: int = 7, lang: str = "de", pal: str | None = None, logo: str | None = None) -> str:
+    """A board of numbered panels: title, the key idea, 2-4 illustrated panels, an optional total,
+    and the active penguin (plus the partner logo in the local demo)."""
     from .patches import patch
 
     rnd = random.Random(seed)
@@ -453,6 +504,8 @@ def to_svg(v: Visual, seed: int = 7, lang: str = "de") -> str:
         out.append(f'<text x="{W / 2}" y="{y + 38}" text-anchor="middle" font-family="{SANS}" font-size="28" '
                    f'font-weight="800" fill="#fff">{escape(v.footer)}</text>')
         y += 58 + 20
+    sig, y = _signature(W, y, lang, pal, logo)
+    out.append(sig)
     H = y + 34
     out.append(f'<text x="{PAD + 4}" y="{H - 16}" font-family="{SANS}" font-size="16" fill="#6b7280">'
                f'Apertus v1.5 · Hack Apertus Basel · {CREDIT.get(lang, CREDIT["de"])}</text>')
