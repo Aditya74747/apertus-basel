@@ -49,7 +49,7 @@ def _respond(audio_path: str | None, typed: str):
     for a in answer_stream(question):
         if not meta:
             src = "\n".join(f"**[Q{s['n']}]** [{s['title']}]({s['url']})" for s in a.sources)
-            meta = f"Typ: `{a.intent}` · Sprache: `{a.lang}`" + (f" · {note}" if note else "")
+            meta = f"Typ: `{a.intent}` · Sprache: `{a.lang + ('+' + a.lang2 if a.lang2 else '')}`" + (f" · {note}" if note else "")
             meta += ("\n\n**Quellen**\n\n" + src) if src else ""
         yield question, a.text, meta
 

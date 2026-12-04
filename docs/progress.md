@@ -8,11 +8,12 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 | Area | State |
 | --- | --- |
 | Knowledge base | ✅ `knowledge/` committed: 11,404 curated chunks, 2,477 sources, de/fr/it; retrieval hit@5 12/12 on the test cases |
-| Apertus 8B backend | ✅ Keera gateway connected (`apertus-v1-5-8b`), answers in 1–4 s, streamed in the UI |
+| Apertus backend | ✅ `apertus-v1-5-70b` on the Keera gateway (since 2026-12-04 evening; 8B before), answers in 2–5 s, streamed |
+| Languages | ✅ de / Swiss German / fr, mixed de+fr questions (answer + summary in the second language), spoken number words |
 | Calculator | ✅ exact; sample bills Anna (570/630), Lea (1,200/0) and test Q2/Q9 (370/630) covered by tests |
 | Intent routing | ⚠️ 10/10 on the known test questions, but rule-based: misses paraphrases |
 | Speech-to-text | ✅ ElevenLabs Scribe 1.3–2.4 s; Whisper local works but CPU-only on the dev laptop (~19 s) |
-| Voice → answer | ✅ 4–5 s end to end (Scribe + Apertus 8B) |
+| Voice → answer | ✅ 4–5 s end to end with 8B (Scribe + Apertus); live Space at https://aditya747-css-voicebot.hf.space |
 | Live demo (QR) | 🟡 ready (`ui --share`), not yet run publicly; stable hosting (HF Space) not set up |
 | Technical report, video, pitch deck | ❌ not started |
 
@@ -29,7 +30,7 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 ## Decisions (and why)
 
-- **Apertus 8B, not the `-thinking` or 70B variants:** lowest latency for a voice demo; arithmetic is in code, so no reasoning mode needed. Switching is one line in `.env`.
+- **Apertus 70B (decided by Aditya, 2026-12-04):** better language following and answers; with streaming the first text still appears after 0.1–0.6 s. Answers are capped at ~120 words. Not the `-thinking` variants: arithmetic is in code. The 8B is one line in `.env` away (`LLM_NAME`).
 - **Calculator in code:** the sample-bill numbers are judged and an 8B model makes arithmetic and rule errors.
 - **Safety intents before the LLM:** refusal and hand-over behaviour must not depend on the model.
 - **BM25, not embeddings (for now):** works offline/air-gapped, exact legal terms matter; dense retrieval is a possible upgrade.
@@ -37,6 +38,14 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 - **ElevenLabs as default STT on the dev machine, Whisper kept:** Scribe is ~10× faster here; Whisper is the sovereign, open-weights option for the report and a fallback if the API or Wi-Fi fails.
 
 ---
+
+## 2026-12-04 (evening): Aditya, with Claude Code: Apertus 70B, mixed languages, spoken numbers
+
+- **Model:** switched to `apertus-v1-5-70b` (config, `.env.example`, Space deploy). Measured on the same prompt: 8B first token 0.1–0.3 s / total 0.8–1.0 s; 70B first token 0.1–0.2 s / total 7.5 s for ~5× longer answers. Added a ~120-word limit: 70B now 1.7–5 s total.
+- **Mixed languages** (reported by a teammate: a German+French question was answered only in French): new `detect_langs()` (function-word counts incl. Swiss German); answer in the main language + short summary in the second; personal-data hand-over in both languages.
+- **Spoken numbers:** `numbers.py` converts German, Swiss German and French number words ("dreihundert", "drüühundert Franke", "tuusig Stutz", "deux mille cinq cents") to digits; Swiss German "Rächnig" and "Stutz" recognised.
+- **Measured live (70B):** mixed de/fr question → French answer + German summary (4.9 s); "dreihundert … eintausend Franken" → 370/630 (3.0 s); French question → French (1.7 s). Tests 60 passed, intents 10/10.
+- **Open:** no mixed-language *recording* to test speech recognition on; Italian number words not covered.
 
 ## 2026-12-04: Aditya, with Claude Code: project setup, voicebot, live-demo path
 

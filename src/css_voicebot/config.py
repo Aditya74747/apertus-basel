@@ -15,7 +15,7 @@ load_dotenv(ROOT / ".env")
 @dataclass(frozen=True)
 class Settings:
     # Names required by the Hack Apertus rules.
-    llm_name: str = os.getenv("LLM_NAME", "apertus-v1-5-8b")
+    llm_name: str = os.getenv("LLM_NAME", "apertus-v1-5-70b")
     llm_base_url: str = os.getenv("LLM_BASE_URL", "https://gateway.keera.ch/api/v1")
     llm_api_key: str = os.getenv("LLM_API_KEY", "")
 
