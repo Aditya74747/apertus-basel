@@ -58,6 +58,9 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
   person and bill), not a copy of myCSS. Run: `uv sync --extra ui --extra voice && uv run css-voicebot web`.
 - **Measured:** tests 86 passed (6 new in `tests/test_web.py`), intents 10/10; clicked through desktop and
   phone in headless Chrome (screenshots in `docs/img/widget_*.png`), offline mode only (no key here).
+- **Mascot (Jiaqi's idea):** an original penguin in CSS-style blue (#00A5DF) and white with a headset,
+  drawn as SVG (`web/penguin.svg`, head crop `penguin-head.svg`); loosely inspired by two Sketchfab
+  penguins Jiaqi picked, not copied. Used on the launcher, the menu entry, the panel header and greeting.
 - **Open:** live run with the Apertus key and Whisper; it/en UI strings; myCSS integration on paper
   for the report (auth hand-off would stay on CSS's side).
 

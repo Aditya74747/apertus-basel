@@ -34,9 +34,12 @@
     ".vb-launch{position:fixed;right:28px;bottom:22px;z-index:2147483000;display:flex;align-items:center;gap:10px;",
     "background:none;border:0;font:500 16px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;color:#0b2a5b;cursor:pointer;padding:10px 12px;border-radius:10px}",
     ".vb-launch:hover,.vb-launch[aria-expanded=true]{background:#eef2f8}",
-    ".vb-launch svg{width:24px;height:24px}",
+    ".vb-face{width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,120,170,.28);display:grid;place-items:center;overflow:hidden;transition:transform .15s}",
+    ".vb-face img{width:42px;height:42px;display:block}",
+    ".vb-launch:hover .vb-face{transform:translateY(-2px) rotate(-4deg)}",
+    "@media (prefers-reduced-motion:reduce){.vb-face{transition:none}.vb-launch:hover .vb-face{transform:none}}",
     ".vb-dim{position:fixed;inset:0;background:rgba(15,23,42,.28);z-index:2147482998;display:none}",
-    ".vb-menu{position:fixed;right:28px;bottom:76px;z-index:2147482999;width:300px;background:#fff;border-radius:10px;",
+    ".vb-menu{position:fixed;right:28px;bottom:86px;z-index:2147482999;width:300px;background:#fff;border-radius:10px;",
     "box-shadow:0 12px 40px rgba(15,23,42,.22);font:15px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;color:#0b2a5b;overflow:hidden;display:none}",
     ".vb-menu h2{font-size:18px;font-weight:500;margin:0;padding:18px 18px 14px;border-bottom:1px solid #e6eaf0}",
     ".vb-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 18px;border:0;border-bottom:1px solid #e6eaf0;",
@@ -47,6 +50,7 @@
     ".vb-item.vb-bot{background:#f0f6ff}.vb-item.vb-bot:hover{background:#e4effe}",
     ".vb-ico{flex:none;width:34px;height:34px;border-radius:50%;background:#1d5fbf;color:#fff;display:grid;place-items:center}",
     ".vb-ico svg{width:18px;height:18px}",
+    ".vb-ico-p{background:#fff;border:2px solid #00A5DF;overflow:hidden}.vb-ico-p img{width:32px;height:32px}",
     ".vb-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#dbe8fb;color:#1d4f9a;font-size:11px;font-weight:600;vertical-align:1px}",
     ".vb-panel{position:fixed;right:24px;bottom:24px;z-index:2147483001;width:420px;height:min(720px,calc(100vh - 48px));",
     "border:0;border-radius:14px;box-shadow:0 18px 60px rgba(15,23,42,.30);background:#fff;display:none}",
@@ -56,6 +60,7 @@
   style.textContent = css;
   document.head.appendChild(style);
 
+  var mascot = '<img src="' + base + '/static/penguin-head.svg" alt="" width="40" height="40">';
   var phone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
   var mic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
@@ -66,14 +71,14 @@
   launch.type = "button";
   launch.setAttribute("aria-expanded", "false");
   launch.setAttribute("aria-haspopup", "menu");
-  launch.innerHTML = phone + "<span>" + T.assist + "</span>";
+  launch.innerHTML = '<span class="vb-face">' + mascot + "</span><span>" + T.assist + "</span>";
 
   var menu = document.createElement("div");
   menu.className = "vb-menu";
   menu.setAttribute("role", "menu");
   menu.innerHTML =
     "<h2>" + T.help + "</h2>" +
-    '<button class="vb-item vb-bot" role="menuitem" data-open-bot><span class="vb-ico">' + mic + "</span><span><b>" + T.bot +
+    '<button class="vb-item vb-bot" role="menuitem" data-open-bot><span class="vb-ico vb-ico-p">' + mascot + "</span><span><b>" + T.bot +
     '<span class="vb-tag">' + T.beta + "</span></b><small>" + T.botSub + '</small></span><span class="vb-chev">›</span></button>' +
     '<a class="vb-item" role="menuitem" target="_blank" rel="noopener" href="' + contactUrl + '"><span><b>' + T.contact + "</b><small>" + T.contactSub +
     '</small></span><span class="vb-chev">›</span></a>' +
