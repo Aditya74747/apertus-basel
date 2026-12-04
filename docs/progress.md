@@ -160,3 +160,8 @@ when CUDA DLLs are missing.
 - Merged team `main` (guardrails, documents, infographics, suggestions, app-style Gradio UI) into `yu`. `pipeline.prepare()` now takes both `doc` (team) and `turn`/`history`/`lang` (chat memory); guardrails run first in the chat too. Short replies inside a running calculation ("300 Franken") count as on topic. `app.py` is the team version (the Gradio chat memory from `yu` is dropped there; memory lives in `css-voicebot web`).
 - Web assistant: full Italian and English UI texts (before: German fallback). The chat sends the window's language; it is the answer language unless the question is clearly in another one. English added to `ANSWER_IN`, `SUMMARY_IN` and language detection.
 - Tests: 144 passed; eval intents 10/10.
+
+### 2026-12-04 · Jiaqi + Claude · hide or tuck the launcher
+
+- Visitors can tuck Franzi away with a small × on the launcher; it becomes a "Franzi" tab at the right edge and stays tucked on the portal's other pages (localStorage) until clicked.
+- The portal decides per page: `data-hide-on="/login,/zahlung*"` (no launcher), `data-start="tab"` (start as tab), or `window.Franzi.hide() / tuck() / show() / open()`. The demo portal has a card to try the three modes (also `?franzi=tab|off`).
