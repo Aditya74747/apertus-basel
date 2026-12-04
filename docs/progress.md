@@ -200,3 +200,8 @@ when CUDA DLLs are missing.
 - Blank panel on Jiaqi's Mac: the first voice question started the first-time Whisper model download (~1.6 GB) inside `async def /api/transcribe`, which blocked the event loop, so every page and asset hung. ASR now runs in a worker thread. Tip: pre-download the model or use `ASR_BACKEND=elevenlabs` for demos.
 - Merged team `main` (photos back with local OCR + redaction, "not from CSS" outro) into `yu`, no conflicts.
 - The web assistant drives the same team pipeline and now also shows its follow-up questions (`suggestions.py`), the outro, and the sketchnote infographic (`infographic.py`, sent as a `visual` event after the answer). Tests 148 passed, eval intents 10/10.
+
+### 2026-12-04 · Jiaqi + Claude · mascots renamed Claris & Claus; "Ask CSTwin" entry
+
+- Jiaqi decided the names: **Claris** (female, bow + lashes) and **Claus** (male, bow tie + tuft), replacing Franzi / Luca. Both start with C-S like CSS. JS API is `window.Claris` (`window.Franzi` stays as an alias); storage keys renamed (`claris-*`).
+- The pair is called **CSTwin**. The help-menu entry is now "CSTwin fragen / Ask CSTwin" as a gradient card with both penguin faces (new `penguin-claris.svg`, `penguin-claus.svg`) that say "Hoi! / Grüezi!" on hover; the launcher and greeting bubble mention CSTwin. de/fr/it/en. Tests 148 passed.

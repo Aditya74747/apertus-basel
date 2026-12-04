@@ -59,7 +59,7 @@
           <tr><td>Hausarztpraxis, Konsultation</td><td>1'000.00</td><td>300.00</td><td>70.00</td><td>630.00</td></tr>
         </tbody>
       </table>
-      <p class="hint">Fragen zu Franchise und Selbstbehalt? Unten rechts <b>«Brauchen Sie Hilfe?»</b> → <b>Franzi fragen</b>.
+      <p class="hint">Fragen zu Franchise und Selbstbehalt? Unten rechts <b>«Brauchen Sie Hilfe?»</b> → <b>CSTwin fragen</b>.
         Der Assistent sieht diese Seite nicht: er kennt nur, was Sie ihm sagen oder schreiben.</p>
     </section>
   </main>
@@ -74,7 +74,7 @@
     s.dataset.contactUrl = "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html";
     var q = new URLSearchParams(location.search);
     if (q.get("open") === "1") s.dataset.open = "true";
-    var mode = q.get("franzi") || "show";             // demo: ?franzi=tab | off
+    var mode = q.get("claris") || "show";             // demo: ?claris=tab | off
     if (mode === "tab") s.dataset.start = "tab";
     if (mode === "off") s.dataset.hideOn = location.pathname;
     document.body.appendChild(s);

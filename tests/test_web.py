@@ -37,7 +37,7 @@ def test_pages_and_widget(client):
     assert "/api/chat" in client.get("/assistant").text
     w = client.get("/widget.js")
     assert w.headers["content-type"].startswith("text/javascript") and "vb-launch" in w.text
-    assert "data-hide-on" in w.text and "window.Franzi" in w.text   # portal can hide / tuck the launcher
+    assert "data-hide-on" in w.text and "window.Claris" in w.text   # portal can hide / tuck the launcher
     assert client.get("/static/../web.py").status_code == 404
 
 

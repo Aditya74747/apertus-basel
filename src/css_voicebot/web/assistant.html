@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<title>Franzi · Franchise & Selbstbehalt einfach erklärt</title>
+<title>Claris · Franchise & Selbstbehalt einfach erklärt</title>
 <style>
   :root { --ink:#0b2a5b; --muted:#5a6880; --line:#e3e8ef; --soft:#f4f7fb; --accent:#0077b6; --accent-ink:#fff;
           --franchise:#3f6fd1; --sb:#e39b2d; --insurer:#3aa38a; --warn:#fff6e0; }
@@ -18,7 +18,7 @@
 
   .avatar { width:46px; height:46px; border-radius:50%; background:#e8f6fd; border:2px solid #00A5DF; flex:none; position:relative; }
   .avatar img { width:42px; height:42px; display:block; }
-  /* Franzi's stage: the 3D penguin and what it is doing right now. */
+  /* Claris's stage: the 3D penguin and what it is doing right now. */
   #stage { position:relative; display:flex; align-items:center; gap:4px; height:136px; padding:0 14px 0 4px;
            background:radial-gradient(120% 140% at 18% 100%, #d9f2fc 0%, #f3fbfe 55%, #ffffff 100%); border-bottom:1px solid var(--line); flex:none; }
   #stage .pen { width:132px; height:136px; flex:none; position:relative; }
@@ -40,7 +40,7 @@
   .notice { margin:0; padding:6px 14px; font-size:12px; color:#5c4300; background:var(--warn); border-bottom:1px solid #f0dfa8; }
   #log { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px; scroll-behavior:smooth; }
   .msg { max-width:92%; white-space:normal; word-wrap:break-word; }
-  /* Calm reading layout: Franzi's answers are plain text with a small action row; the user's turns are pills. */
+  /* Calm reading layout: Claris's answers are plain text with a small action row; the user's turns are pills. */
   .user { align-self:flex-end; background:#e3f4fc; color:var(--ink); padding:7px 13px; border-radius:16px; max-width:80%; font-size:14.5px; }
   .bot { align-self:flex-start; font-size:15.5px; line-height:1.6; padding:2px 2px 0; }
   .bot > p:first-child::before { content:""; }
@@ -71,12 +71,12 @@
   #voice .pill:hover { background:#fff; }
   #voice h2 { font-size:clamp(24px,3.4vw,34px); font-weight:600; letter-spacing:-.01em; margin:4vh 0 4px; text-align:center; }
   #voice .vsub { color:var(--muted); margin:0 0 3vh; text-align:center; }
-  /* Picker: two big call blocks stacked in one rounded card (Franzi on top, Luca below). */
+  /* Picker: two big call blocks stacked in one rounded card (Claris on top, Claus below). */
   #pick { display:flex; flex-direction:column; width:min(600px,92vw); border-radius:18px; overflow:hidden; box-shadow:0 24px 60px rgba(11,42,91,.22); }
   .pal { position:relative; display:flex; align-items:center; justify-content:center; gap:16px; height:min(260px,30vh); min-height:150px; border:0; cursor:pointer;
          color:#fff; font:inherit; transition:filter .18s; }
-  .pal[data-pal=franzi] { background:linear-gradient(135deg,#19b4ea 0%,#0094cf 100%); }
-  .pal[data-pal=luca] { background:linear-gradient(135deg,#0d5c98 0%,#0b2a5b 100%); }
+  .pal[data-pal=claris] { background:linear-gradient(135deg,#19b4ea 0%,#0094cf 100%); }
+  .pal[data-pal=claus] { background:linear-gradient(135deg,#0d5c98 0%,#0b2a5b 100%); }
   .pal:hover, .pal:focus-visible { filter:brightness(1.08); outline:none; }
   .pal:focus-visible { box-shadow:inset 0 0 0 4px rgba(255,255,255,.7); }
   .pal .pp { position:absolute; left:4%; bottom:0; width:min(190px,30vw); height:100%; pointer-events:none; }
@@ -210,8 +210,8 @@
   </div>
   <label class="f" data-t="askPal"></label>
   <div class="opts two">
-    <label class="opt"><input type="radio" name="pal" value="franzi" checked><span>Franzi · <small data-t="palF"></small></span></label>
-    <label class="opt"><input type="radio" name="pal" value="luca"><span>Luca · <small data-t="palM"></small></span></label>
+    <label class="opt"><input type="radio" name="pal" value="claris" checked><span>Claris · <small data-t="palF"></small></span></label>
+    <label class="opt"><input type="radio" name="pal" value="claus"><span>Claus · <small data-t="palM"></small></span></label>
   </div>
   <label class="f" data-t="askLang"></label>
   <div class="langs" id="langs"><button type="button" data-l="de">DE</button><button type="button" data-l="fr">FR</button><button type="button" data-l="it">IT</button><button type="button" data-l="en">EN</button></div>
@@ -223,8 +223,8 @@
     <h2 id="pickTitle"></h2>
     <p class="vsub" id="pickSub"></p>
     <div id="pick">
-      <button type="button" class="pal" data-pal="franzi"><div class="pp"><img src="/static/penguin.svg" alt=""></div><span class="call"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Franzi</span><small data-t="palF"></small></button>
-      <button type="button" class="pal" data-pal="luca"><div class="pp"><img src="/static/penguin.svg" alt=""></div><span class="call"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Luca</span><small data-t="palM"></small></button>
+      <button type="button" class="pal" data-pal="claris"><div class="pp"><img src="/static/penguin.svg" alt=""></div><span class="call"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Claris</span><small data-t="palF"></small></button>
+      <button type="button" class="pal" data-pal="claus"><div class="pp"><img src="/static/penguin.svg" alt=""></div><span class="call"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Claus</span><small data-t="palM"></small></button>
     </div>
     <p class="legal" data-t="notice"></p>
   </div>
@@ -242,7 +242,7 @@
 </section>
 <section id="stage" aria-live="polite">
   <div class="pen" id="pen"><img src="/static/penguin.svg" alt=""></div>
-  <div id="say"><b id="sayName">Franzi</b><span id="sayText"></span></div>
+  <div id="say"><b id="sayName">Claris</b><span id="sayText"></span></div>
 </section>
 <p class="notice" data-t="notice"></p>
 <div id="log" aria-live="polite"></div>
@@ -260,79 +260,79 @@
 const params = new URLSearchParams(location.search);
 let lang = (params.get("lang") || "de").slice(0, 2);
 const TXT = {
-  de: { title:"Franzi", subtitle:"Ihr Pinguin für Franchise & Selbstbehalt", newChat:"Neues Gespräch", close:"Schliessen",
+  de: { title:"Claris", subtitle:"Ihr Pinguin für Franchise & Selbstbehalt", newChat:"Neues Gespräch", close:"Schliessen",
         notice:"Allgemeine Infos mit Quellen, keine Beratung. Bitte keine persönlichen Daten nennen, nichts wird gespeichert.",
         placeholder:"Frage tippen oder 🎤 drücken…", mic:"Sprechen (nochmals drücken zum Beenden)", send:"Senden",
         human:"Mit einer Person sprechen", powered:"Antworten von Apertus v1.5 · können Fehler enthalten",
-        hello:"Grüezi, ich bin **Franzi**! Ich erkläre Ihnen, wie Franchise und Selbstbehalt funktionieren, auch an einem Rechenbeispiel. Sie können sprechen (auch Mundart) oder tippen.",
+        hello:"Grüezi, ich bin **Claris**! Ich erkläre Ihnen, wie Franchise und Selbstbehalt funktionieren, auch an einem Rechenbeispiel. Sie können sprechen (auch Mundart) oder tippen.",
         chips:["Was ist der Unterschied zwischen Franchise und Selbstbehalt?","Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?","Ich habe eine Rechnung bekommen. Muss ich die selber bezahlen?","Welche Franchise soll ich wählen?"],
         listening:"Ich höre zu… nochmals 🎤 drücken zum Beenden.", transcribing:"Transkribiere…", checkTranscript:"Bitte prüfen und bei Bedarf korrigieren, dann senden.",
         noMic:"Kein Mikrofon verfügbar. Bitte tippen Sie Ihre Frage.", thinking:"Suche in den Quellen…", error:"Das hat nicht geklappt. Bitte nochmals versuchen oder mit einer Person sprechen.",
         moods:{ idle:"Fragen Sie mich etwas, ich höre gern zu.", sleep:"Zzz… Psst, einfach fragen, dann bin ich wach!", listening:"Ich höre zu…", thinking:"Ich denke nach und suche Quellen…", talking:"Ich erkläre es Ihnen.", happy:"Gerechnet! So teilt sich die Rechnung auf." },
         more:"Mehr", visual:"Infografik anzeigen", voiceMode:"Sprechmodus (Vollbild)", pickTitle:"Mit wem möchten Sie sprechen?", pickSub:"Wählen Sie Ihren Pinguin. Beide erklären dasselbe, nur die Stimme ist anders.", palF:"weibliche Stimme", palM:"männliche Stimme", askPal:"Ihr Pinguin", tapTalk:"Tippen und sprechen", tapStop:"Tippen, wenn Sie fertig sind", heard:"Sie", toChat:"Als Chat", endVoice:"Beenden", switchPal:"Wechseln", readOn:"Ton an", readOff:"Ton aus", vhint:"Sprechmodus · Antworten mit Quellen im Chat", full:"Vollbild", shrink:"Verkleinern", autoRead:"Antworten vorlesen", profile:"Name & Sprache ändern",
-        introTitle:"Hoi! Ich bin <em>Franzi</em>.", introSub:"Kurz vorab, dann erkläre ich Ihnen Franchise & Selbstbehalt.",
+        introTitle:"Hoi! Ich bin <em>Claris</em>.", introSub:"Kurz vorab, dann erkläre ich Ihnen Franchise & Selbstbehalt.",
         askName:"Wie darf ich Sie nennen? (optional)", nameHint:"Nur ein Vorname. Er bleibt in diesem Browser-Tab und wird nicht an den Server geschickt.",
         askFor:"Für wen fragen Sie?", forMe:"Für mich (ab 19 Jahren)", forChild:"Für ein Kind (0–18 Jahre)", askLang:"Sprache", go:"Los geht's",
-        helloName:"Grüezi {name}, ich bin **Franzi**!", copy:"Kopieren", read:"Vorlesen", good:"Hilfreich", bad:"Nicht hilfreich", copied:"Kopiert.",
+        helloName:"Grüezi {name}, ich bin **Claris**!", copy:"Kopieren", read:"Vorlesen", good:"Hilfreich", bad:"Nicht hilfreich", copied:"Kopiert.",
         remembered:"Gemerkt:", bill:"Rechnung", franchise:"Franchise", used:"schon bezahlt", exhausted:"ausgeschöpft", child:"Kind", forget:"Vergessen",
         youPay:"Sie zahlen", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Versicherung", steps:"Rechenweg anzeigen", sources:"Quellen",
         external:"Spracherkennung über einen externen Dienst (ElevenLabs).", local:"Spracherkennung lokal (Whisper).", offline:"Demo-Modus ohne Sprachmodell: Antworten zeigen nur Berechnung und Quellen." },
-  fr: { title:"Franzi", subtitle:"Votre pingouin pour franchise et quote-part", newChat:"Nouvelle conversation", close:"Fermer",
+  fr: { title:"Claris", subtitle:"Votre pingouin pour franchise et quote-part", newChat:"Nouvelle conversation", close:"Fermer",
         notice:"Infos générales avec sources, pas de conseil. Pas de données personnelles, rien n'est enregistré.",
         placeholder:"Écrire une question ou appuyer sur 🎤…", mic:"Parler (appuyer à nouveau pour terminer)", send:"Envoyer",
         human:"Parler à une personne", powered:"Réponses d'Apertus v1.5 · peuvent contenir des erreurs",
-        hello:"Bonjour, je suis **Franzi** ! Je vous explique comment fonctionnent la franchise et la quote-part, aussi avec un exemple chiffré. Vous pouvez parler ou écrire.",
+        hello:"Bonjour, je suis **Claris** ! Je vous explique comment fonctionnent la franchise et la quote-part, aussi avec un exemple chiffré. Vous pouvez parler ou écrire.",
         chips:["Quelle est la différence entre franchise et quote-part ?","Ma franchise est de 300 francs, la facture de 1000 francs. Combien dois-je payer ?","J'ai reçu une facture. Dois-je tout payer moi-même ?","Quelle franchise dois-je choisir ?"],
         listening:"J'écoute… appuyez à nouveau sur 🎤 pour terminer.", transcribing:"Transcription…", checkTranscript:"Vérifiez et corrigez si nécessaire, puis envoyez.",
         noMic:"Pas de microphone disponible. Veuillez écrire votre question.", thinking:"Recherche dans les sources…", error:"Cela n'a pas fonctionné. Réessayez ou parlez à une personne.",
         moods:{ idle:"Posez-moi une question, je vous écoute.", sleep:"Zzz… Psst, posez une question et je me réveille !", listening:"Je vous écoute…", thinking:"Je réfléchis et je cherche des sources…", talking:"Je vous explique.", happy:"Calculé ! Voici la répartition." },
         more:"Plus", visual:"Afficher l'infographie", voiceMode:"Mode vocal (plein écran)", pickTitle:"Avec qui voulez-vous parler ?", pickSub:"Choisissez votre pingouin. Les deux expliquent la même chose, seule la voix change.", palF:"voix féminine", palM:"voix masculine", askPal:"Votre pingouin", tapTalk:"Touchez et parlez", tapStop:"Touchez quand vous avez fini", heard:"Vous", toChat:"En chat", endVoice:"Terminer", switchPal:"Changer", readOn:"Son activé", readOff:"Son coupé", vhint:"Mode vocal · réponses avec sources dans le chat", full:"Plein écran", shrink:"Réduire", autoRead:"Lire les réponses à voix haute", profile:"Changer nom et langue",
-        introTitle:"Salut ! Je suis <em>Franzi</em>.", introSub:"Deux petites choses, puis je vous explique franchise et quote-part.",
+        introTitle:"Salut ! Je suis <em>Claris</em>.", introSub:"Deux petites choses, puis je vous explique franchise et quote-part.",
         askName:"Comment puis-je vous appeler ? (facultatif)", nameHint:"Seulement un prénom. Il reste dans cet onglet et n'est pas envoyé au serveur.",
         askFor:"Pour qui posez-vous la question ?", forMe:"Pour moi (dès 19 ans)", forChild:"Pour un enfant (0–18 ans)", askLang:"Langue", go:"C'est parti",
-        helloName:"Bonjour {name}, je suis **Franzi** !", copy:"Copier", read:"Lire à voix haute", good:"Utile", bad:"Pas utile", copied:"Copié.",
+        helloName:"Bonjour {name}, je suis **Claris** !", copy:"Copier", read:"Lire à voix haute", good:"Utile", bad:"Pas utile", copied:"Copié.",
         remembered:"Retenu :", bill:"Facture", franchise:"Franchise", used:"déjà payé", exhausted:"atteinte", child:"Enfant", forget:"Oublier",
         youPay:"Vous payez", franchisePart:"Franchise", sbPart:"Quote-part (10 %)", insurerPart:"Assurance", steps:"Afficher le calcul", sources:"Sources",
         external:"Reconnaissance vocale par un service externe (ElevenLabs).", local:"Reconnaissance vocale locale (Whisper).", offline:"Mode démo sans modèle de langue : calcul et sources uniquement." }
 };
-TXT.it = { title:"Franzi", subtitle:"Il suo pinguino per franchigia e aliquota percentuale", newChat:"Nuova conversazione", close:"Chiudi",
+TXT.it = { title:"Claris", subtitle:"Il suo pinguino per franchigia e aliquota percentuale", newChat:"Nuova conversazione", close:"Chiudi",
         notice:"Informazioni generali con fonti, nessuna consulenza. Niente dati personali, nulla viene salvato.",
         placeholder:"Scriva una domanda o prema 🎤…", mic:"Parlare (premere di nuovo per terminare)", send:"Invia",
         human:"Parlare con una persona", powered:"Risposte di Apertus v1.5 · possono contenere errori",
-        hello:"Buongiorno, sono **Franzi**! Le spiego come funzionano la franchigia e l'aliquota percentuale, anche con un esempio di calcolo. Può parlare o scrivere.",
+        hello:"Buongiorno, sono **Claris**! Le spiego come funzionano la franchigia e l'aliquota percentuale, anche con un esempio di calcolo. Può parlare o scrivere.",
         chips:["Qual è la differenza tra franchigia e aliquota percentuale?","La mia franchigia è di 300 franchi, la fattura di 1000 franchi. Quanto pago?","Ho ricevuto una fattura. Devo pagarla io?","Quale franchigia devo scegliere?"],
         listening:"Ascolto… prema di nuovo 🎤 per terminare.", transcribing:"Trascrizione…", checkTranscript:"Controlli e corregga se necessario, poi invii.",
         noMic:"Nessun microfono disponibile. Scriva la sua domanda.", thinking:"Cerco nelle fonti…", error:"Non ha funzionato. Riprovi o parli con una persona.",
         moods:{ idle:"Mi chieda qualcosa, l'ascolto volentieri.", sleep:"Zzz… Psst, basta chiedere e mi sveglio!", listening:"Ascolto…", thinking:"Rifletto e cerco le fonti…", talking:"Glielo spiego.", happy:"Calcolato! Ecco come si divide la fattura." },
         more:"Altro", visual:"Mostra l'infografica", voiceMode:"Modalità voce (schermo intero)", pickTitle:"Con chi vuole parlare?", pickSub:"Scelga il suo pinguino. Spiegano la stessa cosa, cambia solo la voce.", palF:"voce femminile", palM:"voce maschile", askPal:"Il suo pinguino", tapTalk:"Tocchi e parli", tapStop:"Tocchi quando ha finito", heard:"Lei", toChat:"Come chat", endVoice:"Termina", switchPal:"Cambia", readOn:"Audio attivo", readOff:"Audio disattivato", vhint:"Modalità voce · risposte con fonti nella chat", full:"Schermo intero", shrink:"Riduci", autoRead:"Leggere le risposte ad alta voce", profile:"Cambiare nome e lingua",
-        introTitle:"Ciao! Sono <em>Franzi</em>.", introSub:"Due cose veloci, poi le spiego franchigia e aliquota percentuale.",
+        introTitle:"Ciao! Sono <em>Claris</em>.", introSub:"Due cose veloci, poi le spiego franchigia e aliquota percentuale.",
         askName:"Come posso chiamarla? (facoltativo)", nameHint:"Solo un nome. Resta in questa scheda del browser e non viene inviato al server.",
         askFor:"Per chi chiede?", forMe:"Per me (dai 19 anni)", forChild:"Per un bambino (0–18 anni)", askLang:"Lingua", go:"Iniziamo",
-        helloName:"Buongiorno {name}, sono **Franzi**!", copy:"Copia", read:"Leggi ad alta voce", good:"Utile", bad:"Non utile", copied:"Copiato.",
+        helloName:"Buongiorno {name}, sono **Claris**!", copy:"Copia", read:"Leggi ad alta voce", good:"Utile", bad:"Non utile", copied:"Copiato.",
         remembered:"Ricordato:", bill:"Fattura", franchise:"Franchigia", used:"già pagato", exhausted:"esaurita", child:"Bambino", forget:"Dimentica",
         youPay:"Lei paga", franchisePart:"Franchigia", sbPart:"Aliquota percentuale (10 %)", insurerPart:"Assicurazione", steps:"Mostra il calcolo", sources:"Fonti",
         external:"Riconoscimento vocale tramite un servizio esterno (ElevenLabs).", local:"Riconoscimento vocale locale (Whisper).", offline:"Modalità demo senza modello linguistico: solo calcolo e fonti." };
-TXT.en = { title:"Franzi", subtitle:"Your penguin for Franchise & Selbstbehalt", newChat:"New conversation", close:"Close",
+TXT.en = { title:"Claris", subtitle:"Your penguin for Franchise & Selbstbehalt", newChat:"New conversation", close:"Close",
         notice:"General information with sources, no advice. Please don't share personal data; nothing is stored.",
         placeholder:"Type a question or press 🎤…", mic:"Speak (press again to stop)", send:"Send",
         human:"Talk to a person", powered:"Answers by Apertus v1.5 · may contain mistakes",
-        hello:"Hi, I'm **Franzi**! I explain how the deductible (Franchise) and the co-payment (Selbstbehalt) work, with a worked example if you like. You can speak or type.",
+        hello:"Hi, I'm **Claris**! I explain how the deductible (Franchise) and the co-payment (Selbstbehalt) work, with a worked example if you like. You can speak or type.",
         chips:["What is the difference between Franchise and Selbstbehalt?","My Franchise is 300 francs and the bill is 1000 francs. How much do I pay?","I got a bill. Do I have to pay it myself?","Which Franchise should I choose?"],
         listening:"Listening… press 🎤 again to stop.", transcribing:"Transcribing…", checkTranscript:"Please check and correct if needed, then send.",
         noMic:"No microphone available. Please type your question.", thinking:"Searching the sources…", error:"That didn't work. Please try again or talk to a person.",
         moods:{ idle:"Ask me anything, I'm all ears.", sleep:"Zzz… Psst, just ask and I'll wake up!", listening:"I'm listening…", thinking:"Thinking and looking up sources…", talking:"Let me explain.", happy:"Done! Here's how the bill splits." },
         more:"More", visual:"Show infographic", voiceMode:"Voice mode (full screen)", pickTitle:"Who would you like to talk to?", pickSub:"Pick your penguin. Both explain the same things, only the voice differs.", palF:"female voice", palM:"male voice", askPal:"Your penguin", tapTalk:"Tap and speak", tapStop:"Tap when you're done", heard:"You", toChat:"Chat view", endVoice:"End", switchPal:"Switch", readOn:"Sound on", readOff:"Sound off", vhint:"Voice mode · answers with sources in the chat", full:"Full screen", shrink:"Exit full screen", autoRead:"Read answers aloud", profile:"Change name & language",
-        introTitle:"Hi! I'm <em>Franzi</em>.", introSub:"Two quick things, then I'll explain Franchise & Selbstbehalt.",
+        introTitle:"Hi! I'm <em>Claris</em>.", introSub:"Two quick things, then I'll explain Franchise & Selbstbehalt.",
         askName:"What should I call you? (optional)", nameHint:"First name only. It stays in this browser tab and is not sent to the server.",
         askFor:"Who are you asking for?", forMe:"For me (19 or older)", forChild:"For a child (0–18)", askLang:"Language", go:"Let's go",
-        helloName:"Hi {name}, I'm **Franzi**!", copy:"Copy", read:"Read aloud", good:"Helpful", bad:"Not helpful", copied:"Copied.",
+        helloName:"Hi {name}, I'm **Claris**!", copy:"Copy", read:"Read aloud", good:"Helpful", bad:"Not helpful", copied:"Copied.",
         remembered:"Remembered:", bill:"Bill", franchise:"Franchise", used:"already paid", exhausted:"used up", child:"Child", forget:"Forget",
         youPay:"You pay", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Insurance", steps:"Show the calculation", sources:"Sources",
         external:"Speech recognition by an external service (ElevenLabs).", local:"Speech recognition on the server (Whisper).", offline:"Demo mode without a language model: calculation and sources only." };
 const T = TXT[lang] || TXT.de;
-let pal = sessionStorage.getItem("franzi-pal") === "luca" ? "luca" : "franzi";
-const palName = () => pal === "luca" ? "Luca" : "Franzi";
-const nm = str => String(str).replace(/Franzi/g, palName());
+let pal = sessionStorage.getItem("claris-pal") === "claus" ? "claus" : "claris";
+const palName = () => pal === "claus" ? "Claus" : "Claris";
+const nm = str => String(str).replace(/Claris/g, palName());
 document.documentElement.lang = lang;
 document.querySelectorAll("[data-t]").forEach(el => el.textContent = T[el.dataset.t]);
 document.querySelectorAll("[data-title]").forEach(el => { el.title = T[el.dataset.title]; el.setAttribute("aria-label", T[el.dataset.title]); });
@@ -375,7 +375,7 @@ function setStatus(t) { statusEl.textContent = t || ""; }
 
 // Read aloud with the browser's built-in voices (runs on the device; nothing is sent anywhere).
 const LOCALE = { de: "de-CH", fr: "fr-CH", it: "it-CH", en: "en-GB" };
-let autoRead = sessionStorage.getItem("franzi-autoread") === "1";
+let autoRead = sessionStorage.getItem("claris-autoread") === "1";
 function speak(text) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
@@ -383,17 +383,17 @@ function speak(text) {
   u.lang = LOCALE[lang] || "de-CH";
   const v = pickVoice(u.lang.slice(0, 2));
   if (v) u.voice = v;
-  u.pitch = pal === "luca" ? 0.9 : 1.08;
+  u.pitch = pal === "claus" ? 0.9 : 1.08;
   u.onstart = () => mood("talking");
   u.onend = () => mood("idle");
   speechSynthesis.speak(u);
 }
-// Device voices by name: female for Franzi, male for Luca (falls back to any voice of the language).
+// Device voices by name: female for Claris, male for Claus (falls back to any voice of the language).
 const FEMALE = /anna|petra|helena|marlene|vicki|katja|amélie|amelie|marie|audrey|aurélie|alice|federica|paola|elsa|samantha|karen|serena|moira|tessa|kate|female|frau|femme|zira|hedda/i;
-const MALE = /markus|yannick|thomas|daniel|stefan|hans|conrad|luca|diego|giorgio|cosimo|paolo|arthur|oliver|alex|fred|rishi|male|mann|homme|david|mark|jacques|nicolas/i;
+const MALE = /markus|yannick|thomas|daniel|stefan|hans|conrad|luca|claus|diego|giorgio|cosimo|paolo|arthur|oliver|alex|fred|rishi|male|mann|homme|david|mark|jacques|nicolas/i;
 function pickVoice(l) {
   const all = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith(l));
-  const want = pal === "luca" ? MALE : FEMALE, avoid = pal === "luca" ? FEMALE : MALE;
+  const want = pal === "claus" ? MALE : FEMALE, avoid = pal === "claus" ? FEMALE : MALE;
   return all.find(v => want.test(v.name) && !avoid.test(v.name)) || all.find(v => !avoid.test(v.name)) || all[0] || null;
 }
 const ICON = {
@@ -420,7 +420,7 @@ function addActions(el, getText) {
 
 function greet() {
   log.innerHTML = "";
-  const nick = sessionStorage.getItem("franzi-name");
+  const nick = sessionStorage.getItem("claris-name");
   const hello0 = nick ? T.hello.replace(/^[^!]*!/, () => T.helloName.replace("{name}", () => nick)) : T.hello;
   const hello = nm(hello0);
   const b = bubble("bot", md(hello));
@@ -477,7 +477,7 @@ async function ask(text, voice = false) {
   const b = bubble("bot", `<span class="typing">${T.thinking}</span>`);
   let meta = null, answer = "";
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, text, person: sessionStorage.getItem("franzi-person") || null, lang }) });
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, text, person: sessionStorage.getItem("claris-person") || null, lang }) });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const reader = r.body.getReader(), dec = new TextDecoder();
     let buf = "";
@@ -607,7 +607,7 @@ function names() {
 }
 function setPal(p) {
   if (p === pal) return;
-  pal = p; sessionStorage.setItem("franzi-pal", p);
+  pal = p; sessionStorage.setItem("claris-pal", p);
   names(); mountStage();
   if (document.body.classList.contains("voice")) startCall();
 }
@@ -631,7 +631,7 @@ function startCall() {
 function enterVoice() {
   document.body.classList.add("voice");
   closeMenu();
-  showPicker();  // always offer the choice: Franzi (female voice) or Luca (male voice)
+  showPicker();  // always offer the choice: Claris (female voice) or Claus (male voice)
 }
 function leaveVoice() {
   document.body.classList.remove("voice");
@@ -640,7 +640,7 @@ function leaveVoice() {
   drop(bigPen); bigPen = null; pickPens.forEach(drop); pickPens = [];
 }
 document.querySelectorAll(".pal").forEach(card => card.addEventListener("click", () => {
-  sessionStorage.setItem("franzi-pal", card.dataset.pal);
+  sessionStorage.setItem("claris-pal", card.dataset.pal);
   if (card.dataset.pal !== pal) { pal = card.dataset.pal; names(); mountStage(); }
   startCall();
 }));
@@ -711,7 +711,7 @@ document.addEventListener("click", e => { if (!menuEl.contains(e.target)) closeM
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
 const ar = $("autoread");
 ar.setAttribute("aria-checked", String(autoRead));
-ar.addEventListener("click", () => { autoRead = !autoRead; sessionStorage.setItem("franzi-autoread", autoRead ? "1" : "0"); ar.setAttribute("aria-checked", String(autoRead)); if (!autoRead && window.speechSynthesis) speechSynthesis.cancel(); });
+ar.addEventListener("click", () => { autoRead = !autoRead; sessionStorage.setItem("claris-autoread", autoRead ? "1" : "0"); ar.setAttribute("aria-checked", String(autoRead)); if (!autoRead && window.speechSynthesis) speechSynthesis.cancel(); });
 $("settings").addEventListener("click", () => { closeMenu(); showIntro(); });
 
 // First run: name (stays in the tab), adult/child (sets the yearly cap), language.
@@ -719,15 +719,15 @@ function showIntro() {
   const intro = $("intro");
   $("introTitle").innerHTML = nm(T.introTitle);
   $("intro").querySelectorAll("input[name=pal]").forEach(x => x.checked = x.value === pal);
-  $("nick").value = sessionStorage.getItem("franzi-name") || "";
-  const who = sessionStorage.getItem("franzi-person") || "adult";
+  $("nick").value = sessionStorage.getItem("claris-name") || "";
+  const who = sessionStorage.getItem("claris-person") || "adult";
   intro.querySelectorAll("input[name=who]").forEach(x => x.checked = x.value === who);
   $("langs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l === lang)));
   intro.classList.add("on");
   $("nick").focus();
   mountIntroPenguin();
 }
-// The 3D Franzi also greets on the first-run card: waves, puts on the headset while you type your name.
+// The 3D Claris also greets on the first-run card: waves, puts on the headset while you type your name.
 let introPen = null;
 function mountIntroPenguin() {
   if (introPen) return;
@@ -754,17 +754,17 @@ function unmountIntroPenguin() {
 $("langs").addEventListener("click", e => {
   const l = e.target.dataset && e.target.dataset.l;
   if (!l || l === lang) return;
-  sessionStorage.setItem("franzi-name", $("nick").value.trim());
+  sessionStorage.setItem("claris-name", $("nick").value.trim());
   const u = new URL(location.href); u.searchParams.set("lang", l); u.searchParams.set("intro", "1"); location.replace(u);
 });
 $("go").addEventListener("click", () => {
   const nick = $("nick").value.trim().replace(/[<>]/g, "").slice(0, 30);
   const who = ($("intro").querySelector("input[name=who]:checked") || {}).value || "adult";
-  const changed = who !== (sessionStorage.getItem("franzi-person") || "adult");
-  sessionStorage.setItem("franzi-name", nick);
-  sessionStorage.setItem("franzi-person", who);
-  setPal((($("intro").querySelector("input[name=pal]:checked")) || {}).value || "franzi");
-  sessionStorage.setItem("franzi-intro", "done");
+  const changed = who !== (sessionStorage.getItem("claris-person") || "adult");
+  sessionStorage.setItem("claris-name", nick);
+  sessionStorage.setItem("claris-person", who);
+  setPal((($("intro").querySelector("input[name=pal]:checked")) || {}).value || "claris");
+  sessionStorage.setItem("claris-intro", "done");
   $("intro").classList.remove("on");
   unmountIntroPenguin();
   if (changed) reset(); else greet();
@@ -784,7 +784,7 @@ $("close").addEventListener("click", () => { if (window.speechSynthesis) speechS
   } catch (e) { console.error(e); }
   if (!session) session = crypto.getRandomValues(new Uint32Array(4)).join("-");
   greet();
-  if (sessionStorage.getItem("franzi-intro") !== "done" || params.get("intro") === "1") showIntro();
+  if (sessionStorage.getItem("claris-intro") !== "done" || params.get("intro") === "1") showIntro();
 })();
 </script>
 </body>

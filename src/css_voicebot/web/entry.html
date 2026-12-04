@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kundenportal (Demo) · Franzi</title>
+<title>Kundenportal (Demo) · Claris</title>
 <!-- Entry page of the demo: same calm layout as a customer-portal start page, but deliberately neutral:
      no insurer logo and no login fields (a public lookalike login would look like phishing). -->
 <style>
@@ -51,16 +51,16 @@
   <script>
     var TXT = {
       de: { demo:"Prototyp, Hack Apertus Basel: nachgebaute Demo-Seite. Nicht das echte myCSS, kein Login, keine echten Daten.",
-            title:"Kundenportal", note:"In dieser Demo gibt es kein Login. Franzi, unser Pinguin-Assistent, wartet unten rechts.",
+            title:"Kundenportal", note:"In dieser Demo gibt es kein Login. Claris, unser Pinguin-Assistent, wartet unten rechts.",
             go:"Weiter zum Beispielkonto", reg:"Noch nicht registriert?", forgot:"Passwort vergessen?", privacy:"Datenschutz", cookies:"Cookie-Richtlinie" },
       fr: { demo:"Prototype, Hack Apertus Basel : page de démonstration. Pas le vrai myCSS, pas de login, aucune donnée réelle.",
-            title:"Portail clients", note:"Cette démo n'a pas de login. Franzi, notre assistant pingouin, vous attend en bas à droite.",
+            title:"Portail clients", note:"Cette démo n'a pas de login. Claris, notre assistant pingouin, vous attend en bas à droite.",
             go:"Continuer vers le compte d'exemple", reg:"Pas encore inscrit ?", forgot:"Mot de passe oublié ?", privacy:"Protection des données", cookies:"Politique de cookies" },
       it: { demo:"Prototipo, Hack Apertus Basel: pagina dimostrativa. Non il vero myCSS, nessun login, nessun dato reale.",
-            title:"Portale clienti", note:"In questa demo non c'è login. Franzi, il nostro assistente pinguino, la aspetta in basso a destra.",
+            title:"Portale clienti", note:"In questa demo non c'è login. Claris, il nostro assistente pinguino, la aspetta in basso a destra.",
             go:"Continua all'account di esempio", reg:"Non ancora registrato?", forgot:"Password dimenticata?", privacy:"Protezione dei dati", cookies:"Politica sui cookie" },
       en: { demo:"Prototype, Hack Apertus Basel: demo page. Not the real myCSS, no login, no real data.",
-            title:"Customer portal", note:"There is no login in this demo. Franzi, our penguin assistant, is waiting at the bottom right.",
+            title:"Customer portal", note:"There is no login in this demo. Claris, our penguin assistant, is waiting at the bottom right.",
             go:"Continue to the sample account", reg:"Not registered yet?", forgot:"Forgot your password?", privacy:"Data protection", cookies:"Cookie policy" }
     };
     var q = new URLSearchParams(location.search);
@@ -73,8 +73,8 @@
     s.src = "/widget.js"; s.defer = true; s.dataset.lang = l;
     s.dataset.contactUrl = "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html";
     if (q.get("open") === "1") s.dataset.open = "true";
-    if (q.get("franzi") === "tab") s.dataset.start = "tab";
-    if (q.get("franzi") === "off") s.dataset.hideOn = location.pathname;
+    if (q.get("claris") === "tab") s.dataset.start = "tab";
+    if (q.get("claris") === "off") s.dataset.hideOn = location.pathname;
     document.body.appendChild(s);
   </script>
 </body>

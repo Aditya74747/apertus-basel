@@ -6,8 +6,8 @@
  *       --legal-comments=inline --outfile=src/css_voicebot/web/penguin3d.js
  *
  * API
- *   const p = mountPenguin(container, { interactive: true, scale: 1, variant: "franzi" })   // null without WebGL
- *   variant: "franzi" (bow on the head, lashes) or "luca" (bow tie, hair tuft); same CSS blue + white.
+ *   const p = mountPenguin(container, { interactive: true, scale: 1, variant: "claris" })   // null without WebGL
+ *   variant: "claris" (bow on the head, lashes) or "claus" (bow tie, hair tuft); same CSS blue + white.
  *   p.setMood("idle" | "listening" | "thinking" | "talking" | "happy")
  *     idle: breathes, blinks; dozes off with floating "Z"s after 3.5 s
  *     listening: puts on the headset (mic glows) · thinking: spiral eyes · talking: megaphone + sound waves
@@ -63,7 +63,7 @@ const spiralTexture = () => canvasTexture((g, n) => {
   g.stroke();
 });
 
-function buildPenguin(variant = "franzi") {
+function buildPenguin(variant = "claris") {
   const root = new Group();      // moved by hop / sway
   const body = new Group();      // breathing, leaning
   root.add(body);
@@ -205,8 +205,8 @@ function buildPenguin(variant = "franzi") {
     spirals.push(sp);
   }
 
-  // Two characters the user can pick: Franzi and Luca. Only small accessories differ.
-  if (variant === "luca") {
+  // Two characters the user can pick: Claris and Claus. Only small accessories differ.
+  if (variant === "claus") {
     // Bow tie under the face, navy, and a little hair tuft.
     const tie = new Group();
     for (const side of [-1, 1]) {
@@ -252,7 +252,7 @@ function buildPenguin(variant = "franzi") {
   return { root, body, eyes, beak, flippers, micMat, headset, mega, waves, zs, spirals };
 }
 
-export function mountPenguin(container, { interactive = true, scale = 1, variant = "franzi" } = {}) {
+export function mountPenguin(container, { interactive = true, scale = 1, variant = "claris" } = {}) {
   let renderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
