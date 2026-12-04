@@ -23,8 +23,11 @@ INTENT_RULES = {
     ),
     "clarify": (
         "Es fehlen Angaben für einen individuellen Betrag. Nenne KEINEN Betrag für die Person. "
+        "Kernregel (Art. 64 KVG): Solange die Franchise im Kalenderjahr nicht ausgeschöpft ist, bezahlt die "
+        "Person die Kosten SELBST; erst darüber zahlt die Versicherung, abzüglich 10 % Selbstbehalt. "
         "Erkläre kurz das Prinzip und stelle EINE gezielte Rückfrage (Höhe der Franchise, Rechnungsbetrag, "
-        "im laufenden Kalenderjahr bereits bezahlte Kosten). Biete alternativ ein allgemeines Beispiel an."
+        "im laufenden Kalenderjahr bereits bezahlte Kosten). Biete alternativ ein allgemeines Beispiel an. "
+        "Beende die Antwort mit genau dieser einen Frage an die Person."
     ),
     "guardrail_recommendation": (
         "Gib KEINE Empfehlung für eine bestimmte Franchise. Erkläre neutral die Faktoren "
@@ -40,6 +43,13 @@ RETRIEVAL_HINTS = {
     "calculate": "Franchise Selbstbehalt Kostenbeteiligung 10 Prozent Höchstbetrag",
     "clarify": "Franchise Selbstbehalt Kostenbeteiligung Kalenderjahr",
     "guardrail_recommendation": "Wahlfranchise Franchise wählen wechseln Prämienrabatt Prämienrechner",
+}
+
+# Placed last in the user message: an 8B model follows the most recent instruction most reliably.
+ANSWER_IN = {
+    "de": "Antworte auf Hochdeutsch.",
+    "fr": "Réponds en français, même si les consignes sont en allemand.",
+    "it": "Rispondi in italiano, anche se le istruzioni sono in tedesco.",
 }
 
 FR_RETRIEVAL_HINT = "franchise quote-part participation aux coûts année civile"
@@ -103,6 +113,8 @@ def _sources(hits: list[Hit]) -> list[dict]:
 
 def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str) -> list[dict]:
     system = SYSTEM_PROMPT + "\n\nAUFGABE: " + INTENT_RULES.get(intent.name, INTENT_RULES["explain"])
+    if lang != "de":  # the rules are German; without this the 8B model answers French questions in German
+        system = f"{ANSWER_IN[lang]} (LANGUE / LINGUA: {lang.upper()})\n\n{system}"
     if lang != "de":
         system += f"\nAntworte in der Sprache der Frage ({lang})."
     sources = "\n\n".join(f"[Q{n}] {h.chunk['context']}\nURL: {h.chunk['url']}" for n, h in enumerate(hits, 1))
@@ -110,7 +122,7 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
     if calc:
         user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(calc.steps())
         user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS) + "\n\n"
-    user += f"FRAGE: {question}"
+    user += f"FRAGE: {question}\n\n{ANSWER_IN[lang]}"
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
@@ -136,7 +148,7 @@ def prepare(question: str, k: int | None = None) -> tuple[Answer, list[dict] | N
         return Answer(question, intent.name, lang, REFER_PERSONAL_DATA.get(lang, REFER_PERSONAL_DATA["de"])), None
 
     hint = RETRIEVAL_HINTS.get(intent.name, "") + (" " + FR_RETRIEVAL_HINT if lang == "fr" else "")
-    hits = index().search(question + " " + hint, k=k or settings.top_k)
+    hits = index().search(question + " " + hint, k=k or settings.top_k, per_source=1)
     calc = split_bill(intent.bill, intent.franchise) if intent.name == "calculate" else None
     sources = _sources(hits)
 

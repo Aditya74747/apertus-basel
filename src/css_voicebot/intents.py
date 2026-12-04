@@ -38,7 +38,9 @@ OWN_COSTS = re.compile(
 )
 FRANCHISE_WORD = r"(franchise|franchigia|deductible)"
 BILL_WORD = r"(rechnung|arztrechnung|facture|fattura|bill|kosten)"
-AMOUNT = r"(\d{1,3}(?:['’ ]\d{3})+|\d+)(?:[.,]\d{1,2})?"
+# One capture group: the whole amount. Thousands separators as transcribers write them:
+# 1'000, 1’000, 1 000, 1.000 (ElevenLabs), 1,000; decimals: 1000.50 / 1000,50.
+AMOUNT = r"(\d{1,3}(?:['’ .,]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))"
 
 
 @dataclass
@@ -50,7 +52,8 @@ class Intent:
 
 
 def _num(s: str) -> float:
-    return float(re.sub(r"['’ ]", "", s))
+    m = re.fullmatch(r"(\d{1,3}(?:['’ .,]\d{3})+|\d+)(?:[.,](\d{1,2}))?", s)
+    return float(re.sub(r"\D", "", m[1]) + "." + (m[2] or "0"))
 
 
 def _near(word: str, text: str, window: int = 30) -> float | None:
