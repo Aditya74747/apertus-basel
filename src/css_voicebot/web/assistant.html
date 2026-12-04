@@ -764,20 +764,49 @@ function setPal(p) {
   names(); mountStage();
   if (document.body.classList.contains("voice")) startCall();
 }
+// On the picker ("dial") the two penguins take turns calling out with the megaphone, like a ringing phone;
+// hovering a card makes that penguin talk. In the call, the penguin talks while it says hello.
+let ringTimer = 0;
+function stopRing() { clearTimeout(ringTimer); ringTimer = 0; }
+function ring(i = 0) {
+  stopRing();
+  const pens = document.querySelectorAll(".pal");
+  if (!document.body.classList.contains("voice") || $("voice").classList.contains("calling")) return;
+  const card = pens[i % pens.length], pg = card && card._pen;
+  if (pg && !card.matches(":hover")) { pg.setMood("talking"); setTimeout(() => pg.setMood("idle"), 2200); }
+  ringTimer = setTimeout(() => ring(i + 1), 3200);
+}
 function showPicker() {
   $("voice").classList.remove("calling");
   drop(bigPen); bigPen = null;
   pickPens.forEach(drop); pickPens = [];
   document.querySelectorAll(".pal").forEach(card => {
-    mountInto(card.querySelector(".pp"), card.dataset.pal).then(pg => { if (pg) { pickPens.push(pg); setTimeout(() => pg.wave(), 400); } });
+    card._pen = null;
+    mountInto(card.querySelector(".pp"), card.dataset.pal).then(pg => {
+      if (!pg) return;
+      pickPens.push(pg); card._pen = pg; setTimeout(() => pg.wave(), 400);
+      if (!card._hoverWired) {
+        card._hoverWired = true;
+        card.addEventListener("mouseenter", () => card._pen && card._pen.setMood("talking"));
+        card.addEventListener("mouseleave", () => card._pen && card._pen.setMood("idle"));
+      }
+    });
   });
+  ringTimer = setTimeout(() => ring(0), 1500);
 }
 function startCall() {
+  stopRing();
   pickPens.forEach(drop); pickPens = [];
   $("voice").classList.add("calling");
   drop(bigPen); bigPen = null;
   $("bigpen").innerHTML = "";
-  mountInto($("bigpen"), pal, { scale: 0.95 }).then(pg => { bigPen = pg; if (pg) { pg.wave(); pg.setMood("idle"); } });
+  mountInto($("bigpen"), pal, { scale: 0.95 }).then(pg => {
+    bigPen = pg;
+    if (!pg) return;
+    pg.wave();
+    setTimeout(() => { if (bigPen === pg && !(vrec && vrec.state === "recording")) pg.setMood("talking"); }, 900);   // says hello
+    setTimeout(() => { if (bigPen === pg && !(vrec && vrec.state === "recording") && !speakingNow()) pg.setMood("idle"); }, 3300);
+  });
   $("vstate").textContent = T.tapTalk;
   if (!$("caption").querySelector(".you")) $("caption").innerHTML = md(nm(T.hello).split(/(?<=[.!?])\s/)[0]);
 }
@@ -787,7 +816,7 @@ function enterVoice() {
   showPicker();  // always offer the choice: Claris (female voice) or Claus (male voice)
 }
 function leaveVoice() {
-  handsFree = false;
+  handsFree = false; stopRing();
   document.body.classList.remove("voice");
   if (vrec && vrec.state === "recording") vrec.stop();
   stopSpeak();
