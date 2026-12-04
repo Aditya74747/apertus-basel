@@ -67,6 +67,7 @@ class ChatIn(BaseModel):
     # Optional, from the first-run card: whose insurance the question is about.
     person: str | None = Field(default=None, pattern="^(adult|child)$")
     lang: str | None = Field(default=None, pattern="^(de|fr|it|en)$")  # language picked in the chat window
+    pal: str | None = Field(default=None, pattern="^(claris|claus)$")  # the penguin shown on the sketchnote
 
 
 class ResetIn(BaseModel):
@@ -181,9 +182,12 @@ def create_app():
     # computer only, never through a share link or tunnel.
     LOCAL = Path(__file__).resolve().parents[2] / "local"
 
-    def _local_only(request):
+    def _is_local(request) -> bool:
         host = request.client.host if request.client else ""
-        if host not in ("127.0.0.1", "::1", "localhost") or request.headers.get("x-forwarded-for"):
+        return host in ("127.0.0.1", "::1", "localhost") and not request.headers.get("x-forwarded-for")
+
+    def _local_only(request):
+        if not _is_local(request):
             raise HTTPException(404)
 
     @app.get("/backdrop")
@@ -240,8 +244,12 @@ def create_app():
         }
 
     @app.post("/api/chat")
-    def chat(body: ChatIn):
+    def chat(body: ChatIn, request: Request):
         from .conversation import respond_stream
+        from .infographic import logo_uri
+
+        # The partner logo is only drawn for the local demo on this computer, never through a share link.
+        logo = logo_uri(LOCAL) if _is_local(request) else None
 
         conv = _conversation(body.session)
         if body.person and not conv.history:  # first turn only; later text can change it
@@ -275,7 +283,7 @@ def create_app():
                         from .infographic import to_svg
                         from .pipeline import make_visual
 
-                        yield json.dumps({"type": "visual", "svg": to_svg(make_visual(a), lang=a.lang)}, ensure_ascii=False) + "\n"
+                        yield json.dumps({"type": "visual", "svg": to_svg(make_visual(a), lang=a.lang, pal=body.pal, logo=logo)}, ensure_ascii=False) + "\n"
                     except Exception:
                         pass
             except Exception as e:  # endpoint down, timeout ...: say so instead of a broken stream
