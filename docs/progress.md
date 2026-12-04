@@ -210,3 +210,8 @@ when CUDA DLLs are missing.
 
 - Asked by Jiaqi: when nobody talks to it, the 3D penguin no longer only dozes off. After 3 quiet seconds it plays one act at a time with short pauses, never the same twice in a row: **sing** (eyes closed, beak to the beat, floating music notes), **dance** (side steps, alternating flippers, hops), **twirl** (hop, full spin, little bow), **peek** (looks around), **sleep** (Zzz). `p.play(name)` starts an act directly. Reduced motion still shows one still frame.
 - Launcher: the 3D stage is larger (same penguin size) so the notes fit; the wave repeats every 30 s instead of 15 s, the acts fill the time in between.
+
+### 2026-12-04 · Jiaqi + Claude · language switch in the widget and on the backdrop demo
+
+- Help menu header has De · Fr · It · En; switching rebuilds the widget in that language (menu stays open) and the assistant panel opens in it. The choice is remembered (`localStorage claris-lang`). API: `window.Claris.setLang("fr")`.
+- `/backdrop`: the screenshot's own language buttons were only pixels. A live switch now sits exactly on top of them (positions as fractions of the image, mapped through `object-fit:cover`; tune with `?langpos=x1,x2,x3,x4,y,size`, hide with `?langpos=off`). Clicking it switches the widget; the screenshot itself stays as it is.
