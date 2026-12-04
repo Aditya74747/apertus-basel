@@ -89,7 +89,7 @@ def parse_visual(raw: str) -> Visual | None:
     try:
         d = json.loads(m.group(0))
         branches = [Branch(ICONS.get(str(b.get("icon", "")).strip().lower(), "💡"), _cut(str(b["title"]), 26),
-                           [_cut(str(p), 44) for p in (b.get("points") or [])[:3] if str(p).strip()])
+                           [_cut(str(p), 60) for p in (b.get("points") or [])[:3] if str(p).strip()])
                     for b in d["branches"][:4] if str(b.get("title", "")).strip()]
         if len(branches) < 2:
             return None
