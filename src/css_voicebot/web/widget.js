@@ -19,30 +19,43 @@
   var contactUrl = script.dataset.contactUrl || "#";
 
   var TEXTS = {
-    de: { assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "Franzi fragen", botSub: "Ihr Pinguin für Franchise & Selbstbehalt · sprechen oder tippen", beta: "Beta",
+    de: { launchSub: "Franzi und unser Team helfen", tease: "Hoi! Ich bin <b>Franzi</b> 🐧 Fragen zu Franchise oder Selbstbehalt? Ich erkläre es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "Franzi fragen", botSub: "Ihr Pinguin für Franchise & Selbstbehalt · sprechen oder tippen", beta: "Beta",
           contact: "Kundencenter", contactSub: "Telefon und Kontaktformular", med: "Medizinische Beratung 24 h", medSub: "Telefonische Gesundheitsberatung", close: "Schliessen" },
-    fr: { assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à Franzi", botSub: "Votre pingouin pour franchise et quote-part · parler ou écrire", beta: "Bêta",
+    fr: { launchSub: "Franzi et notre équipe vous aident", tease: "Salut ! Je suis <b>Franzi</b> 🐧 Des questions sur la franchise ou la quote-part ? Je vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à Franzi", botSub: "Votre pingouin pour franchise et quote-part · parler ou écrire", beta: "Bêta",
           contact: "Service clientèle", contactSub: "Téléphone et formulaire de contact", med: "Conseil médical 24 h/24", medSub: "Conseil santé par téléphone", close: "Fermer" },
-    it: { assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a Franzi", botSub: "Il suo pinguino per franchigia e aliquota · parlare o scrivere", beta: "Beta",
+    it: { launchSub: "Franzi e il nostro team aiutano", tease: "Ciao! Sono <b>Franzi</b> 🐧 Domande su franchigia o aliquota? Le spiego io.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a Franzi", botSub: "Il suo pinguino per franchigia e aliquota · parlare o scrivere", beta: "Beta",
           contact: "Servizio clienti", contactSub: "Telefono e modulo di contatto", med: "Consulenza medica 24 h", medSub: "Consulenza sanitaria telefonica", close: "Chiudi" },
-    en: { assist: "Do you need assistance?", help: "Get help", bot: "Ask Franzi", botSub: "Your penguin for deductible & co-payment · speak or type", beta: "Beta",
+    en: { launchSub: "Franzi and our team can help", tease: "Hi! I'm <b>Franzi</b> 🐧 Questions about your deductible or co-payment? I'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask Franzi", botSub: "Your penguin for deductible & co-payment · speak or type", beta: "Beta",
           contact: "Contact centre", contactSub: "Phone and contact form", med: "24-hr medical advice", medSub: "Health advice by phone", close: "Close" }
   };
   if (!TEXTS[lang]) lang = "de";
   var T = TEXTS[lang];
 
   var css = [
-    ".vb-launch{position:fixed;right:28px;bottom:22px;z-index:2147483000;display:flex;align-items:center;gap:10px;",
-    "background:#fff;border:1px solid #d7e6f3;box-shadow:0 6px 22px rgba(11,42,91,.16);font:500 16px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;color:#0b2a5b;cursor:pointer;padding:6px 18px 6px 8px;border-radius:32px}",
-    ".vb-launch:hover,.vb-launch[aria-expanded=true]{background:#f2f8fd}",
-    ".vb-face{width:46px;height:46px;border-radius:50%;background:#e8f6fd;border:2px solid #00A5DF;display:grid;place-items:center;overflow:hidden;transition:transform .15s}",
-    ".vb-face img{width:42px;height:42px;display:block}",
-    ".vb-face{position:relative}.vb-face.has3d{overflow:visible;background:#e8f6fd}",
-    ".vb-stage{position:absolute;left:-14px;top:-26px;width:74px;height:74px;pointer-events:none}",
-    ".vb-launch:hover .vb-face{transform:translateY(-2px) rotate(-4deg)}",
-    "@media (prefers-reduced-motion:reduce){.vb-face{transition:none}.vb-launch:hover .vb-face{transform:none}}",
+    ".vb-launch{position:fixed;right:28px;bottom:24px;z-index:2147483000;display:flex;align-items:center;gap:12px;border:0;cursor:pointer;",
+    "padding:8px 22px 8px 8px;border-radius:40px;color:#fff;font:600 16px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:.01em;",
+    "background:linear-gradient(135deg,#00A5DF 0%,#0077b6 100%);box-shadow:0 10px 28px rgba(0,119,182,.35),inset 0 1px 0 rgba(255,255,255,.25);",
+    "transition:transform .18s ease,box-shadow .18s ease}",
+    ".vb-launch:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,119,182,.45),inset 0 1px 0 rgba(255,255,255,.25)}",
+    ".vb-launch:focus-visible{outline:3px solid #9fdcf5;outline-offset:3px}",
+    ".vb-launch[aria-expanded=true]{background:linear-gradient(135deg,#0090c8,#005f92)}",
+    ".vb-launch small{display:block;font-weight:400;font-size:12px;opacity:.9;margin-top:2px}",
+    ".vb-face{position:relative;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;overflow:hidden;flex:none;",
+    "box-shadow:0 0 0 3px rgba(255,255,255,.35)}",
+    ".vb-face::before{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(255,255,255,.6);animation:vb-ring 2.6s ease-out infinite}",
+    "@keyframes vb-ring{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.35);opacity:0}}",
+    ".vb-face img{width:46px;height:46px;display:block}",
+    ".vb-face.has3d{overflow:visible}",
+    ".vb-stage{position:absolute;left:-16px;top:-34px;width:84px;height:84px;pointer-events:none}",
+    ".vb-tease{position:fixed;right:34px;bottom:96px;z-index:2147483000;max-width:240px;background:#fff;color:#0b2a5b;border-radius:16px 16px 4px 16px;",
+    "padding:12px 34px 12px 14px;font:14px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 10px 30px rgba(11,42,91,.18);",
+    "opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;pointer-events:none}",
+    ".vb-tease.on{opacity:1;transform:none;pointer-events:auto;cursor:pointer}",
+    ".vb-tease b{color:#0077b6}",
+    ".vb-tease button{position:absolute;right:6px;top:6px;border:0;background:none;color:#5a6880;font-size:16px;cursor:pointer;width:24px;height:24px;border-radius:50%}",
+    "@media (prefers-reduced-motion:reduce){.vb-launch,.vb-tease{transition:none}.vb-face::before{animation:none;opacity:0}}",
     ".vb-dim{position:fixed;inset:0;background:rgba(15,23,42,.28);z-index:2147482998;display:none}",
-    ".vb-menu{position:fixed;right:28px;bottom:86px;z-index:2147482999;width:300px;background:#fff;border-radius:10px;",
+    ".vb-menu{position:fixed;right:28px;bottom:100px;z-index:2147482999;width:300px;background:#fff;border-radius:10px;",
     "box-shadow:0 12px 40px rgba(15,23,42,.22);font:15px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;color:#0b2a5b;overflow:hidden;display:none}",
     ".vb-menu h2{font-size:18px;font-weight:500;margin:0;padding:18px 18px 14px;border-bottom:1px solid #e6eaf0}",
     ".vb-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 18px;border:0;border-bottom:1px solid #e6eaf0;",
@@ -74,7 +87,17 @@
   launch.type = "button";
   launch.setAttribute("aria-expanded", "false");
   launch.setAttribute("aria-haspopup", "menu");
-  launch.innerHTML = '<span class="vb-face">' + mascot + "</span><span>" + T.assist + "</span>";
+  launch.innerHTML = '<span class="vb-face">' + mascot + "</span><span>" + T.assist + "<small>" + T.launchSub + "</small></span>";
+
+  // Small greeting bubble above the button, once per visit, until the user opens the menu.
+  var tease = document.createElement("div");
+  tease.className = "vb-tease";
+  tease.setAttribute("role", "status");
+  tease.innerHTML = T.tease + '<button type="button" aria-label="' + T.close + '">×</button>';
+  tease.addEventListener("click", function (e) {
+    tease.classList.remove("on");
+    if (e.target.tagName !== "BUTTON") openBot();   // the bubble itself opens Franzi directly
+  });
 
   var menu = document.createElement("div");
   menu.className = "vb-menu";
@@ -94,6 +117,7 @@
   panel.allow = "microphone";
 
   function setMenu(open) {
+    if (open) tease.classList.remove("on");
     menu.style.display = open ? "block" : "none";
     dim.style.display = open ? "block" : "none";
     launch.setAttribute("aria-expanded", String(open));
@@ -103,6 +127,7 @@
     if (!panel.src) panel.src = base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1";
     panel.style.display = "block";
     launch.style.display = "none";
+    tease.classList.remove("on");
   }
   function closeBot() {
     panel.style.display = "none";
@@ -137,7 +162,9 @@
     document.body.appendChild(dim);
     document.body.appendChild(menu);
     document.body.appendChild(launch);
+    document.body.appendChild(tease);
     document.body.appendChild(panel);
+    setTimeout(function () { if (menu.style.display !== "block" && panel.style.display !== "block") tease.classList.add("on"); }, 2500);
     if (script.dataset.open === "true") openBot();
     if (script.dataset.mascot !== "2d") (window.requestIdleCallback || setTimeout)(mount3d);
   }
