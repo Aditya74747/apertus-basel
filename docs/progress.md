@@ -248,3 +248,7 @@ when CUDA DLLs are missing.
 ### 2026-12-04 · Jiaqi + Claude · fixed replies in Italian and English
 
 - Bug (Jiaqi): asked in English with English selected, the out-of-scope reply came in German. The fixed texts only existed in de/fr and fell back to German. Added it/en to all guardrail replies (off-topic, prompt injection, medical, emergency, poisoning, self-harm), the personal-data hand-over, the "not from CSS" outros, document problems, follow-up chips (`suggestions.py`) and the sketchnotes (`infographic.py`, incl. the cost split). Test checks every bank has de/fr/it/en and that an off-topic question gets the reply in en/it/fr.
+
+### 2026-12-04 · Jiaqi + Claude · megaphone animation on the call picker
+
+- Asked by Jiaqi: on the full-screen picker ("who would you like to talk to?") Claris and Claus take turns calling out with the megaphone and sound waves, like a ringing phone; hovering a card makes that penguin talk. In the call, the penguin talks with the megaphone while it says hello (and, as before, while answering / reading aloud; headset while listening).
