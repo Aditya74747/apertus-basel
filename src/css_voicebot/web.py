@@ -169,6 +169,10 @@ def create_app():
     def entry():
         return FileResponse(STATIC / "entry.html")
 
+    @app.get("/bookmarklet")
+    def bookmarklet():
+        return FileResponse(STATIC / "bookmarklet.html")
+
     @app.get("/portal")
     def portal():
         return FileResponse(STATIC / "portal.html")

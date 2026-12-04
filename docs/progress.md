@@ -177,3 +177,7 @@ when CUDA DLLs are missing.
 - Full screen opens a voice-first mode (inspired by voice companions such as Sesame, own design): pick a penguin, one big mic button, the mic level makes the glow behind the penguin pulse, the heard question and the answer appear as captions and are read aloud with a device voice (female for Franzi, male for Luca). "Als Chat" switches to the full-screen text chat; answers, calculation and sources are always in the chat too.
 - Two 3D characters in CSS blue/white: `mountPenguin(..., { variant: "franzi" | "luca" })` (Franzi: bow + lashes; Luca: bow tie + hair tuft). The choice is also on the first-run card and in the "…" menu (Sprechmodus); the name follows everywhere in the panel.
 - Bug fix: `POST /api/transcribe` returned 500 for every upload (UploadFile was imported inside `create_app()` while the module uses postponed annotations). Regression test added. Tests 145 passed.
+
+### 2026-12-04 · Jiaqi + Claude · show Franzi on the real portal page (bookmarklet)
+
+- `/bookmarklet`: a bookmark that loads `widget.js` from the local server into the page open in the presenter's own browser (e.g. the real myCSS login), as a portal script tag would. Nothing on the real site changes and nothing is copied. Can be blocked by the site's Content-Security-Policy or by Safari's mixed-content rules (http://localhost on https); Chrome works best. Fallback: the neutral start page `/`.
