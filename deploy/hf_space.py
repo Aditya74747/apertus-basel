@@ -87,7 +87,7 @@ def build() -> Path:
     return STAGE
 
 
-def upload(space: str, private: bool) -> None:
+def upload(space: str, private: bool, hardware: str) -> None:
     from huggingface_hub import HfApi
 
     env = {**dotenv_values(ROOT / ".env"), **os.environ}
@@ -96,7 +96,10 @@ def upload(space: str, private: bool) -> None:
         sys.exit(f"Missing in .env: {', '.join(missing)}")
     api = HfApi(token=env.get("HF_TOKEN"))
     print(f"Logged in to Hugging Face as: {api.whoami()['name']}")
-    api.create_repo(space, repo_type="space", space_sdk="gradio", private=private, exist_ok=True)
+    # Free cpu-basic Gradio Spaces need HF PRO (since late 2026); paid hardware is billed to the account
+    # (the hackathon's $10 HF credit covers cpu-upgrade for a long time).
+    api.create_repo(space, repo_type="space", space_sdk="gradio", private=private, exist_ok=True,
+                    space_hardware=hardware)
     for k, v in VARIABLES.items():
         api.add_space_variable(space, k, v)
     for k in SECRETS:
@@ -113,11 +116,13 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--space", required=True, help="<hf-user-or-org>/<space-name>")
     p.add_argument("--private", action="store_true", help="private Space (visitors would need HF access)")
+    p.add_argument("--hardware", default="cpu-upgrade",
+                   help="Space hardware: cpu-upgrade (paid, ~$0.03/h, default) or cpu-basic (needs HF PRO)")
     p.add_argument("--dry-run", action="store_true", help="only build the folder in build/hf-space")
     args = p.parse_args()
     print(f"Built {build()}")
     if not args.dry_run:
-        upload(args.space, args.private)
+        upload(args.space, args.private, args.hardware)
 
 
 if __name__ == "__main__":

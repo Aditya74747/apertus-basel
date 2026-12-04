@@ -60,6 +60,11 @@ keep the process running, or put a stable short link (one you can re-point) in t
 
 ### Option: stable URL on a Hugging Face Space (no laptop needed)
 
+**Live now:** https://aditya747-css-voicebot.hf.space (QR code: [demo_qr.png](demo_qr.png)), on
+`cpu-upgrade` paid hardware, billed to Aditya's HF account / hackathon credit (about $0.03/h).
+Since late 2026, free `cpu-basic` Gradio Spaces need HF PRO, so the script defaults to `--hardware cpu-upgrade`.
+Measured from outside: typed question 2.3 s, Wallis voice question 3.6 s.
+
 **One command** (needs a Hugging Face write token, see below):
 
 ```bash
