@@ -244,3 +244,7 @@ when CUDA DLLs are missing.
 ### 2026-12-04 · Jiaqi + Claude · speech recognition follows the chosen language
 
 - Bug (Jiaqi): with English selected, spoken English came out wrong. `/api/transcribe` never got the UI language, so Whisper / ElevenLabs Scribe auto-detected (and leaned to German). The assistant now sends `lang` with the recording and the server passes it as the language hint (de/fr/it/en; anything else = auto-detect). Test added, 149 passed.
+
+### 2026-12-04 · Jiaqi + Claude · fixed replies in Italian and English
+
+- Bug (Jiaqi): asked in English with English selected, the out-of-scope reply came in German. The fixed texts only existed in de/fr and fell back to German. Added it/en to all guardrail replies (off-topic, prompt injection, medical, emergency, poisoning, self-harm), the personal-data hand-over, the "not from CSS" outros, document problems, follow-up chips (`suggestions.py`) and the sketchnotes (`infographic.py`, incl. the cost split). Test checks every bank has de/fr/it/en and that an off-topic question gets the reply in en/it/fr.
