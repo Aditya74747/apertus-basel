@@ -37,3 +37,6 @@ build/
 
 # Demo artefacts
 /demo_qr.png
+
+# Local-only demo assets (e.g. a screenshot of the real portal as backdrop). Never commit: third-party branding.
+local/

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: Franzi über einem Portal-Screenshot (lokal)</title>
+<!-- Local presentation only: the backdrop is a screenshot from local/backdrop.png (git-ignored, served to
+     localhost only). It is a picture, nothing on it works; Franzi is the only live element. -->
+<style>
+  html,body { margin:0; height:100%; background:#fff; overflow:hidden; }
+  #bg { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; object-position:top left; user-select:none; pointer-events:none; }
+  .badge { position:fixed; left:50%; top:8px; transform:translateX(-50%); font:12px system-ui,sans-serif; color:#5c4300; background:#fff4d6cc;
+           border:1px solid #f0dfa8; border-radius:12px; padding:2px 10px; z-index:5; }
+</style>
+</head>
+<body>
+  <img id="bg" src="/local/backdrop.png" alt="">
+  <div class="badge">Demo · Hintergrund ist ein Screenshot (nur lokal)</div>
+  <script>
+    var q = new URLSearchParams(location.search);
+    var s = document.createElement("script");
+    s.src = "/widget.js"; s.defer = true;
+    s.dataset.lang = (q.get("lang") || "en").slice(0, 2);
+    s.dataset.bottom = q.get("bottom") || "92";   // above the portal's own "Do you need assistance?" button
+    s.dataset.contactUrl = "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html";
+    document.body.appendChild(s);
+  </script>
+</body>
+</html>
