@@ -237,9 +237,15 @@ def respond_stream(conv: Conversation, question: str, k: int | None = None, ui_l
 
     question = (question or "").strip()
     lang, _ = detect_langs(question)
-    clear = sum(w in LANG_WORDS[lang] for w in re.findall(r"[a-z]+", _fold(question))) >= 2
-    if not clear and ui_lang in LANG_WORDS:
-        lang = ui_lang
+    words = re.findall(r"[a-z]+", _fold(question))
+    count = lambda l: sum(w in LANG_WORDS.get(l, ()) for w in words)
+    clear = count(lang) >= 2
+    if ui_lang in LANG_WORDS and lang != ui_lang:
+        # The picked language wins unless the question is clearly in another one: at least two function
+        # words of it and clearly more than of the picked language (English questions with an "i" or a
+        # Swiss place name were answered in German).
+        if not (clear and count(lang) > 2 * count(ui_lang)):
+            lang = ui_lang
     if not conv.history or (clear and len(question.split()) >= 4):
         conv.lang = lang  # short replies ("300 Franken") keep the conversation's language
     turn = conv.decide(question)
