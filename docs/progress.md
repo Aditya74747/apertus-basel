@@ -1,0 +1,73 @@
+# Progress log
+
+Newest entries first. At the end of every task, add one: **who, date, what changed, what was measured,
+what is still open.** Keep it short; details belong in commits and in `docs/architecture.md`.
+
+## Status at a glance (2026-12-04)
+
+| Area | State |
+| --- | --- |
+| Knowledge base | ✅ `knowledge/` committed: 11,404 curated chunks, 2,477 sources, de/fr/it; retrieval hit@5 12/12 on the test cases |
+| Apertus 8B backend | ✅ Keera gateway connected (`apertus-v1-5-8b`), answers in 1–4 s, streamed in the UI |
+| Calculator | ✅ exact; sample bills Anna (570/630), Lea (1,200/0) and test Q2/Q9 (370/630) covered by tests |
+| Intent routing | ⚠️ 10/10 on the known test questions, but rule-based: misses paraphrases |
+| Speech-to-text | ✅ ElevenLabs Scribe 1.3–2.4 s; Whisper local works but CPU-only on the dev laptop (~19 s) |
+| Voice → answer | ✅ 4–5 s end to end (Scribe + Apertus 8B) |
+| Live demo (QR) | 🟡 ready (`ui --share`), not yet run publicly; stable hosting (HF Space) not set up |
+| Technical report, video, pitch deck | ❌ not started |
+
+## Open tasks (unassigned unless a name is given)
+
+1. **Apertus-based intent classifier** (JSON output), with the regex router as a fallback. Test it on *new* phrasings, not only the 10 known ones.
+2. **Answer quality on test case 5** ("Franchise schon erreicht"): the answer still says "first you pay the franchise". Make the prompt use what the user said.
+3. **Write a paraphrase test set** (e.g. 30 questions: 3 new phrasings per test case, de/fr) and track intent accuracy + answer correctness.
+4. **Demo hosting:** run `ui --share` on the venue Wi-Fi early; decide on a Hugging Face Space for a stable QR URL (the $10 HF credit is available).
+5. **Ask the organisers** whether live visitor audio may go to ElevenLabs; otherwise use `ASR_BACKEND=whisper` for the live demo (needs CUDA DLLs for speed, see AGENTS.md §6).
+6. **Optional TTS read-out** (stretch goal): ElevenLabs voice of a consenting team member, or an open-weights TTS.
+7. **Fill in `data/*.txt`** with exact dialect transcripts → real WER per dialect.
+8. **Deliverables:** `technical_report.md` + `TeamName_Report.pdf` (≤ 6 pages; models, versions, licences, data, external services, architecture, limitations), demo video ≤ 2 min, pitch deck ≤ 10 slides, public GitHub repo.
+
+## Decisions (and why)
+
+- **Apertus 8B, not the `-thinking` or 70B variants:** lowest latency for a voice demo; arithmetic is in code, so no reasoning mode needed. Switching is one line in `.env`.
+- **Calculator in code:** the sample-bill numbers are judged and an 8B model makes arithmetic and rule errors.
+- **Safety intents before the LLM:** refusal and hand-over behaviour must not depend on the model.
+- **BM25, not embeddings (for now):** works offline/air-gapped, exact legal terms matter; dense retrieval is a possible upgrade.
+- **Curated knowledge base committed in `knowledge/`:** teammates can run the bot right after cloning; raw crawl (~7.7 GB) stays local.
+- **ElevenLabs as default STT on the dev machine, Whisper kept:** Scribe is ~10× faster here; Whisper is the sovereign, open-weights option for the report and a fallback if the API or Wi-Fi fails.
+
+---
+
+## 2026-12-04: Aditya, with Claude Code: project setup, voicebot, live-demo path
+
+**Knowledge base (scraper, curation)**
+- Wrote `bag-scraper`: polite crawler (1 req/s, robots.txt, HTTP cache) for bag.admin.ch, ch.ch, priminfo, kvg.org, om-kv.ch (ombudsman), css.ch, ahv-iv.ch, plus KVG/KVV/KLV law texts from Fedlex (one source per article) and the challenge's synthetic bills.
+- Crawl of 2026-12-04 (de/fr/it, 0 errors): bag 556 pages + 4,419 PDFs, css 563 + 729, kvg 149 + 352, priminfo 63 + 65, chch 54, ombudsman 18 + 21, fedlex 1,381 articles, ahviv 2 pages.
+- Curation (`curation.py`): the raw crawl gave ~172k chunks, 95 % from irrelevant BAG PDFs (drug lists, tariffs, consultations). Kept consumer pages + an allow-list of consumer PDFs → **11,404 chunks**. Retrieval on the test cases went from 7/12 to **12/12**.
+- 27 hand-written answers (`scraper/curated/answers_{de,fr}.md`), each citing the official sources it summarises; labelled "Kuratierte Erklärung" in citations.
+- `publish` step copies the build into the committed `knowledge/` folder.
+
+**Voicebot (`src/css_voicebot/`)**
+- uv workspace with the template layout kept; CLI `css-voicebot` (ask, voice, calc, eval, asr-eval, ui, qr, check).
+- Rule-based intent router, exact cost-sharing calculator (tests for Anna, Lea, Q2/Q9, annual cap, children), BM25 retrieval with intent/language query hints, Apertus client with streaming.
+- Gradio phone UI: microphone or text, streamed answers, example questions, request queue, audio files deleted after ~10 min, `--share` public link + QR code (`demo_qr.png`).
+- Speech: Whisper `large-v3-turbo` (local) and ElevenLabs Scribe (API), switchable via `ASR_BACKEND`.
+
+**Measured (10 test recordings)**
+
+| | Intents after ASR | Mean WER* | Latency / question |
+| --- | --- | --- | --- |
+| ElevenLabs Scribe | 10/10 | 30.1 % | 1.3–2.4 s |
+| Whisper large-v3-turbo (CPU int8) | 10/10 | 20.9 % | ~19 s |
+
+\*Against the Standard German/French wording in `data_description.md`; speakers paraphrase in dialect,
+and Scribe writes dialect literally ("Mini Franchise han i ja scho ereckt"), so WER overstates its errors.
+
+End to end with Apertus 8B: correct calculation (370/630) with steps, assumptions and source; neutral
+answer without recommendation; one clarifying question for vague requests; French answered in French.
+
+**Bugs found and fixed:** `1.000 Franken` parsed as CHF 1; French questions answered in German;
+duplicate sources; a wrong franchise rule in a clarify answer; PyAV 19 incompatibility; CPU fallback
+when CUDA DLLs are missing.
+
+**Still open from this work:** tasks 1–5 above.
