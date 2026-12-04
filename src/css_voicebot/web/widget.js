@@ -9,6 +9,7 @@
  *   data-lang="de|fr|it|en"      language of the launcher and the assistant (default: <html lang>)
  *   data-contact-url="https://…"  where "contact centre" / "medical advice" link to
  *   data-open="true"             open the assistant right away (demo)
+ *   data-mascot="2d"             keep the flat SVG penguin (no WebGL / three.js download)
  */
 (function () {
   "use strict";
@@ -32,10 +33,12 @@
 
   var css = [
     ".vb-launch{position:fixed;right:28px;bottom:22px;z-index:2147483000;display:flex;align-items:center;gap:10px;",
-    "background:none;border:0;font:500 16px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;color:#0b2a5b;cursor:pointer;padding:10px 12px;border-radius:10px}",
-    ".vb-launch:hover,.vb-launch[aria-expanded=true]{background:#eef2f8}",
-    ".vb-face{width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,120,170,.28);display:grid;place-items:center;overflow:hidden;transition:transform .15s}",
+    "background:#fff;border:1px solid #d7e6f3;box-shadow:0 6px 22px rgba(11,42,91,.16);font:500 16px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;color:#0b2a5b;cursor:pointer;padding:6px 18px 6px 8px;border-radius:32px}",
+    ".vb-launch:hover,.vb-launch[aria-expanded=true]{background:#f2f8fd}",
+    ".vb-face{width:46px;height:46px;border-radius:50%;background:#e8f6fd;border:2px solid #00A5DF;display:grid;place-items:center;overflow:hidden;transition:transform .15s}",
     ".vb-face img{width:42px;height:42px;display:block}",
+    ".vb-face{position:relative}.vb-face.has3d{overflow:visible;background:#e8f6fd}",
+    ".vb-stage{position:absolute;left:-14px;top:-26px;width:74px;height:74px;pointer-events:none}",
     ".vb-launch:hover .vb-face{transform:translateY(-2px) rotate(-4deg)}",
     "@media (prefers-reduced-motion:reduce){.vb-face{transition:none}.vb-launch:hover .vb-face{transform:none}}",
     ".vb-dim{position:fixed;inset:0;background:rgba(15,23,42,.28);z-index:2147482998;display:none}",
@@ -115,12 +118,28 @@
     if (e.origin === base && e.data && e.data.type === "vb-close") closeBot();
   });
 
+  // 3D penguin on the launcher (loaded after the page; the SVG stays if WebGL is missing).
+  var penguin = null;
+  function mount3d() {
+    import(base + "/static/penguin3d.js").then(function (mod) {
+      var face = launch.querySelector(".vb-face"), stage = document.createElement("span");
+      stage.className = "vb-stage"; face.appendChild(stage);
+      penguin = mod.mountPenguin(stage, { scale: 1.05, interactive: true });
+      if (!penguin) { stage.remove(); return; }
+      face.classList.add("has3d"); face.querySelector("img").style.visibility = "hidden";
+      setTimeout(function () { penguin.wave(); }, 800);
+      setInterval(function () { if (menu.style.display !== "block" && panel.style.display !== "block") penguin.wave(); }, 15000);
+      launch.addEventListener("mouseenter", function () { penguin.hop(); });
+    }).catch(function (e) { console.warn("3D mascot not available", e); });
+  }
+
   function mount() {
     document.body.appendChild(dim);
     document.body.appendChild(menu);
     document.body.appendChild(launch);
     document.body.appendChild(panel);
     if (script.dataset.open === "true") openBot();
+    if (script.dataset.mascot !== "2d") (window.requestIdleCallback || setTimeout)(mount3d);
   }
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
 })();

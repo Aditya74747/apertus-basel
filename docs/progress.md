@@ -61,6 +61,13 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 - **Mascot (Jiaqi's idea):** an original penguin in CSS-style blue (#00A5DF) and white with a headset,
   drawn as SVG (`web/penguin.svg`, head crop `penguin-head.svg`); loosely inspired by two Sketchfab
   penguins Jiaqi picked, not copied. Used on the launcher, the menu entry, the panel header and greeting.
+- **3D mascot:** `web/penguin3d.src.js`, our own penguin built from three.js primitives (the Sketchfab
+  models' licences could not be checked from here, so they were not used). Moods: idle (breathing,
+  blinking, follows the pointer), wave, listening (mic glows), thinking, talking (beak moves), happy hop;
+  driven by the chat (recording → listening, request → thinking, stream → talking, calculation → hop,
+  hand-over → wave). Bundled with three.js r187 (MIT) into `penguin3d.js` (535 kB, ~140 kB gzipped),
+  no CDN; pauses off-screen, still frame with prefers-reduced-motion, SVG fallback without WebGL,
+  `data-mascot="2d"` to skip it.
 - **Open:** live run with the Apertus key and Whisper; it/en UI strings; myCSS integration on paper
   for the report (auth hand-off would stay on CSS's side).
 
