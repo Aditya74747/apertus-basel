@@ -8,10 +8,13 @@
  * API
  *   const p = mountPenguin(container, { interactive: true, scale: 1 })   // null if WebGL is missing
  *   p.setMood("idle" | "listening" | "thinking" | "talking" | "happy")
+ *     idle: breathes, blinks; dozes off with floating "Z"s after 3.5 s
+ *     listening: puts on the headset (mic glows) · thinking: spiral eyes · talking: megaphone + sound waves
  *   p.wave();  p.hop();  p.dispose();
  * Respects prefers-reduced-motion (one still frame, no loop) and pauses when off-screen.
  */
 import {
+  CanvasTexture, DoubleSide, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial,
   Quaternion, Vector3, AmbientLight, CapsuleGeometry, Timer, ConeGeometry, CylinderGeometry, DirectionalLight, Group,
   HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SphereGeometry, TorusGeometry,
   WebGLRenderer, Color, SRGBColorSpace,
@@ -32,6 +35,32 @@ function sphere(r, color, sx = 1, sy = 1, sz = 1, seg = 40) {
   m.scale.set(sx, sy, sz);
   return m;
 }
+
+// Small canvas textures: "Z" for sleeping, a spiral for thinking eyes.
+function canvasTexture(draw, size = 128) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  draw(c.getContext("2d"), size);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+const zTexture = () => canvasTexture((g, n) => {
+  g.font = `900 ${n * 0.8}px system-ui, sans-serif`;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.lineWidth = n * 0.08; g.strokeStyle = "#ffffff"; g.strokeText("Z", n / 2, n / 2);
+  g.fillStyle = "#0B2A5B"; g.fillText("Z", n / 2, n / 2);
+});
+const spiralTexture = () => canvasTexture((g, n) => {
+  g.fillStyle = "#ffffff"; g.beginPath(); g.arc(n / 2, n / 2, n * 0.48, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "#0B2A5B"; g.lineWidth = n * 0.07; g.lineCap = "round"; g.beginPath();
+  for (let a = 0; a < Math.PI * 6; a += 0.08) {
+    const r = (a / (Math.PI * 6)) * n * 0.42;
+    const x = n / 2 + Math.cos(a) * r, y = n / 2 + Math.sin(a) * r;
+    a === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+  }
+  g.stroke();
+});
 
 function buildPenguin() {
   const root = new Group();      // moved by hop / sway
@@ -130,7 +159,52 @@ function buildPenguin() {
   headset.add(mic);
   body.add(headset);
 
-  return { root, body, eyes, beak, flippers, micMat };
+  // Megaphone (喇叭) for talking: narrow end at the beak side, bell pointing out to the right.
+  const mega = new Group();
+  const bell = new Mesh(new CylinderGeometry(0.11, 0.36, 0.6, 32, 1, true),
+    mat(WHITE, { side: DoubleSide, roughness: 0.35 }));
+  bell.rotation.z = Math.PI / 2;
+  mega.add(bell);
+  const rimRing = new Mesh(new TorusGeometry(0.36, 0.035, 12, 40), mat(BLUE_DARK));
+  rimRing.rotation.y = Math.PI / 2;
+  rimRing.position.x = 0.3;
+  mega.add(rimRing);
+  const cap = new Mesh(new CylinderGeometry(0.12, 0.12, 0.12, 24), mat(BLUE_DARK));
+  cap.rotation.z = Math.PI / 2;
+  cap.position.x = -0.34;
+  mega.add(cap);
+  const handle = new Mesh(new CylinderGeometry(0.045, 0.045, 0.28, 12), mat(BLUE_DARK));
+  handle.position.set(-0.12, -0.2, 0);
+  mega.add(handle);
+  const waves = [];
+  for (let i = 0; i < 3; i++) {
+    const w = new Mesh(new TorusGeometry(0.3, 0.03, 8, 32, Math.PI * 0.9),
+      new MeshBasicMaterial({ color: BLUE, transparent: true, opacity: 0 }));
+    w.rotation.set(0, Math.PI / 2, -Math.PI * 0.45);
+    w.position.x = 0.45;
+    mega.add(w);
+    waves.push(w);
+  }
+  mega.position.set(0.98, 0.3, 0.75);
+  mega.rotation.y = -0.55;
+  body.add(mega);
+
+  // Sleeping Zs above the head.
+  const zMat = () => new SpriteMaterial({ map: zTexture(), transparent: true, opacity: 0, depthWrite: false });
+  const zs = [0, 1, 2].map(() => { const z = new Sprite(zMat()); root.add(z); return z; });
+
+  // Thinking eyes: spirals that replace the pupils and spin.
+  const spirals = [];
+  const spiralMat = new MeshBasicMaterial({ map: spiralTexture(), transparent: true });
+  for (const e of eyes) {
+    const sp = new Mesh(new PlaneGeometry(0.3, 0.3), spiralMat);
+    sp.position.set(e.position.x, e.position.y, 1.01);
+    sp.visible = false;
+    body.add(sp);
+    spirals.push(sp);
+  }
+
+  return { root, body, eyes, beak, flippers, micMat, headset, mega, waves, zs, spirals };
 }
 
 export function mountPenguin(container, { interactive = true, scale = 1 } = {}) {
@@ -164,7 +238,8 @@ export function mountPenguin(container, { interactive = true, scale = 1 } = {}) 
 
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clock = new Timer();
-  let mood = "idle", waveUntil = 0, hopUntil = 0, nextBlink = 1.5, blinkT = -1;
+  let mood = "idle", moodSince = 0, waveUntil = 0, hopUntil = 0, nextBlink = 1.5, blinkT = -1;
+  const state = { headset: 0, mega: 0, sleep: 0 };
   let look = { x: 0, y: 0 }, lookTarget = { x: 0, y: 0 };
   let visible = true, raf = 0, disposed = false;
 
@@ -187,7 +262,7 @@ export function mountPenguin(container, { interactive = true, scale = 1 } = {}) 
   if (interactive && !reduced) window.addEventListener("pointermove", onPointer, { passive: true });
 
   function pose(t) {
-    const { root, body, eyes, beak, flippers, micMat } = p;
+    const { root, body, eyes, beak, flippers, micMat, headset, mega, waves, zs, spirals } = p;
     // Defaults (idle)
     let breathe = 1 + Math.sin(t * 2.2) * 0.018;
     let sway = Math.sin(t * 0.9) * 0.05;
@@ -196,13 +271,20 @@ export function mountPenguin(container, { interactive = true, scale = 1 } = {}) 
     let beakOpen = 1;
     let micGlow = 0;
 
-    if (mood === "listening") {          // leans in, mic glows, flipper to the ear
+    let headsetOn = 0, megaOn = 0, sleepy = 0, swirl = false;
+    const busy = t < waveUntil || t < hopUntil;
+    if (mood === "idle" && !busy && t - moodSince > 3.5) {   // dozes off after a few quiet seconds
+      sleepy = 1; breathe = 1 + Math.sin(t * 1.3) * 0.03; sway = Math.sin(t * 0.6) * 0.07; lean = 0.08;
+    }
+    if (mood === "listening") {          // puts the headset on, leans in, mic glows
+      headsetOn = 1;
       lean = 0.12; micGlow = 0.6 + Math.sin(t * 6) * 0.4; raiseL = 2.5; sway *= 0.4;   // flipper to the ear
     } else if (mood === "thinking") {    // looks up to the side, taps a flipper
       yaw = Math.sin(t * 1.3) * 0.35; lookTarget.y = -0.6; raiseR = 2.2 + Math.sin(t * 5) * 0.12;  // flipper to the chin
+      swirl = true;                      // eyes turn into spinning spirals
     } else if (mood === "talking") {     // beak moves, small bobs
       beakOpen = 1 + Math.abs(Math.sin(t * 11)) * 0.55; bounce = Math.abs(Math.sin(t * 5.5)) * 0.04;
-      raiseR = 0.5 + Math.sin(t * 3) * 0.35;
+      megaOn = 1; raiseR = 1.25 + Math.sin(t * 11) * 0.05;   // holds the megaphone
     } else if (mood === "happy") {
       bounce = Math.abs(Math.sin(t * 7)) * 0.12; raiseL = raiseR = 1.4 + Math.sin(t * 7) * 0.35;
     }
@@ -231,7 +313,31 @@ export function mountPenguin(container, { interactive = true, scale = 1 } = {}) 
     root.rotation.y = yaw + look.x * 0.45;
     body.rotation.x = lean + look.y * 0.18;
     root.position.y = 0.05 + bounce;
-    eyes.forEach(e => { e.scale.y = lid; });
+    eyes.forEach(e => { e.scale.y = sleepy ? 0.09 : lid; e.visible = !swirl; });
+    spirals.forEach((sp, i) => { sp.visible = swirl; sp.rotation.z = (i ? -1 : 1) * t * 5; });
+
+    // Props ease in and out.
+    state.headset += (headsetOn - state.headset) * 0.12;
+    const h = state.headset;
+    headset.visible = h > 0.02;
+    headset.position.y = (1 - h) * 1.3;
+    headset.scale.setScalar(Math.max(0.001, 0.6 + 0.4 * h));
+    state.mega += (megaOn - state.mega) * 0.15;
+    mega.visible = state.mega > 0.02;
+    mega.scale.setScalar(Math.max(0.001, state.mega));
+    waves.forEach((w, i) => {
+      const k = ((t * 1.6 + i / 3) % 1);
+      w.position.x = 0.4 + k * 0.6;
+      w.scale.setScalar(0.6 + k * 0.9);
+      w.material.opacity = megaOn ? (1 - k) * 0.8 : 0;
+    });
+    state.sleep += (sleepy - state.sleep) * 0.05;
+    zs.forEach((z, i) => {
+      const k = ((t * 0.35 + i / 3) % 1);
+      z.position.set(0.75 + k * 0.5, 1.25 + k * 0.9, 0.2);
+      z.scale.setScalar(0.22 + k * 0.25);
+      z.material.opacity = state.sleep * Math.sin(Math.PI * k);
+    });
     beak.scale.set(1, beakOpen, 1);
     flippers[0].rotation.z += (-raiseL - flippers[0].rotation.z) * 0.2;
     flippers[1].rotation.z += (raiseR - flippers[1].rotation.z) * 0.2;
@@ -255,9 +361,12 @@ export function mountPenguin(container, { interactive = true, scale = 1 } = {}) 
   kick();
 
   return {
-    setMood(m) { mood = m; if (m !== "thinking") lookTarget.y = 0; if (reduced) kick(); },
-    wave() { clock.update(); waveUntil = clock.getElapsed() + 1.6; kick(); },
-    hop() { clock.update(); hopUntil = clock.getElapsed() + 0.6; kick(); },
+    setMood(m) {
+      if (m !== mood) { clock.update(); moodSince = clock.getElapsed(); }
+      mood = m; if (m !== "thinking") lookTarget.y = 0; kick();
+    },
+    wave() { clock.update(); waveUntil = clock.getElapsed() + 1.6; moodSince = waveUntil; kick(); },
+    hop() { clock.update(); hopUntil = clock.getElapsed() + 0.6; moodSince = hopUntil; kick(); },
     dispose() {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
