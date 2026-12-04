@@ -39,6 +39,18 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 ---
 
+## 2026-12-04 (evening): Jiaqi: studio microphone on the composer
+
+- The composer microphone records into the text box again. Its icon is a white and CSS-blue desktop microphone (round grille, body, stand), drawn for the button rather than the Sketchfab file.
+
+## 2026-12-04 (evening): Jiaqi: mic opens the full-screen call
+
+- The microphone in the Ask CSTwin panel opens the full-screen call (Claris / Claus). **Verkleinern** on that screen shrinks it back to the side panel. The call's own microphone still records.
+
+## 2026-12-04 (evening): Jiaqi: close button on the greeting screen
+
+- The first-run card ("Salut, je suis Claus") covers the panel header, so the existing × was unreachable. The greeting now has its own × at the top right; in the portal widget it closes the panel, on the standalone page it leaves the greeting. The control stays fixed while the form scrolls.
+
 ## 2026-12-04 (night, later): Aditya, with Claude Code: photos back, "not from CSS" note, dark-mode contrast
 
 - **Decision (Aditya): photos re-enabled** ("📷 Foto einer Rechnung" in the chat tools, camera or gallery). Safeguards: local OCR (RapidOCR), redaction before the model, nothing stored, notice to prefer sample bills. Type detected by content; scanned PDFs OCR'd. Tilted/blurred bill photo verified to the centime in tests.

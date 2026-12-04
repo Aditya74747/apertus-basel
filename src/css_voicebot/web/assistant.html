@@ -64,7 +64,8 @@
   #voice { position:fixed; inset:0; z-index:40; display:none; flex-direction:column; align-items:center;
            background:radial-gradient(120% 80% at 50% 30%, #ffffff 0%, #eef8fd 55%, #dcf0fa 100%); padding:18px 20px 26px; overflow:auto; }
   body.voice #voice { display:flex; }
-  #voice .vtop { align-self:stretch; display:flex; justify-content:space-between; align-items:center; }
+  #voice .vtop { align-self:stretch; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  #voice .vtop-r { display:flex; gap:8px; align-items:center; }
   #voice .vtop span { font-size:13px; color:var(--muted); }
   #voice .pill { font:inherit; font-size:14px; border:1px solid #cfe3ef; background:rgba(255,255,255,.75); color:var(--ink);
                  padding:8px 14px; border-radius:20px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
@@ -106,8 +107,14 @@
   #vmic:disabled { opacity:.6; cursor:wait; }
   @keyframes vpulse { from { transform:scale(.9); opacity:1; } to { transform:scale(1.25); opacity:0; } }
   @media (prefers-reduced-motion:reduce) { #vmic.rec::after { animation:none; } .pal { transition:none; } }
-  #intro { position:absolute; inset:0; z-index:30; background:linear-gradient(180deg,#f3fbfe 0%,#ffffff 45%); display:none; flex-direction:column; padding:22px 22px 18px; overflow:auto; }
+  #intro { position:absolute; inset:0; z-index:30; background:linear-gradient(180deg,#f3fbfe 0%,#ffffff 45%); display:none; flex-direction:column; overflow:hidden; }
   #intro.on { display:flex; }
+  /* The greeting covers the header, so it needs its own close control. It stays put while the form scrolls. */
+  #introClose { position:absolute; top:10px; right:10px; z-index:2; width:36px; height:36px; border:0; border-radius:50%;
+                background:rgba(255,255,255,.92); color:var(--ink); box-shadow:0 1px 4px rgba(11,42,91,.18); cursor:pointer; display:grid; place-items:center; }
+  #introClose:hover { background:#fff; }
+  #introClose svg { width:18px; height:18px; }
+  #intro .iscroll { flex:1; overflow:auto; display:flex; flex-direction:column; padding:52px 22px 18px; }
   #intro .ipen { width:170px; height:170px; flex:none; align-self:center; position:relative; }
   #intro .ipen img { width:120px; height:120px; position:absolute; left:15px; top:15px; }
   #intro h2 { font-size:26px; font-weight:600; margin:6px 0 2px; letter-spacing:-.01em; }
@@ -165,9 +172,10 @@
   textarea:focus { outline:none; }
   .round { width:38px; height:38px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; flex:none; }
   .round svg { width:18px; height:18px; }
-  #mic { background:#eaf7fd; color:#0077b6; }
-  #mic:hover { background:#eaf7fd; }
-  #mic.rec { background:#d93a3a; color:#fff; animation:pulse 1.2s infinite; }
+  #mic { background:#fff; color:#0077b6; box-shadow:inset 0 0 0 1.5px #c5e6f6; }
+  #mic svg { width:30px; height:30px; }
+  #mic:hover { background:#f3fbfe; }
+  #mic.rec { background:#d93a3a; color:#fff; box-shadow:none; animation:pulse 1.2s infinite; }
   #send { background:linear-gradient(135deg,#00A5DF,#0068a8); color:#fff; }
   #send:disabled { background:#d5e3ec; cursor:default; }
   @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(217,58,58,.45);} 50% { box-shadow:0 0 0 8px rgba(217,58,58,0);} }
@@ -197,6 +205,8 @@
   <a role="menuitem" id="human2" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-t="human"></span></a>
 </div>
 <section id="intro" aria-labelledby="introTitle">
+  <button class="icon" id="introClose" type="button" data-title="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="iscroll">
   <div class="ipen" id="ipen"><img src="/static/penguin.svg" alt=""></div>
   <h2 id="introTitle"></h2>
   <p class="sub" data-t="introSub"></p>
@@ -216,9 +226,10 @@
   <label class="f" data-t="askLang"></label>
   <div class="langs" id="langs"><button type="button" data-l="de">DE</button><button type="button" data-l="fr">FR</button><button type="button" data-l="it">IT</button><button type="button" data-l="en">EN</button></div>
   <button type="button" class="go" id="go" data-t="go"></button>
+  </div>
 </section>
 <section id="voice" aria-label="Voice">
-  <div class="vtop"><button type="button" class="pill" id="toChat"></button><span id="vhint"></span><button type="button" class="pill" id="endVoice"></button></div>
+  <div class="vtop"><button type="button" class="pill" id="toChat"></button><span id="vhint"></span><span class="vtop-r"><button type="button" class="pill" id="minVoice" data-title="shrink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg><span data-t="shrink"></span></button><button type="button" class="pill" id="endVoice"></button></span></div>
   <div id="pickWrap">
     <h2 id="pickTitle"></h2>
     <p class="vsub" id="pickSub"></p>
@@ -248,7 +259,23 @@
 <div id="log" aria-live="polite"></div>
 <div id="memory"></div>
 <form id="f" autocomplete="off">
-  <button class="round" id="mic" type="button" data-title="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button class="round" id="mic" type="button" data-title="mic"><svg viewBox="0 0 48 48" aria-hidden="true">
+    <defs>
+      <linearGradient id="micBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e5f5fb"/></linearGradient>
+      <radialGradient id="micGrille" cx="38%" cy="32%" r="68%"><stop offset="0" stop-color="#7fd4f5"/><stop offset="58%" stop-color="#00A5DF"/><stop offset="100%" stop-color="#0068a8"/></radialGradient>
+    </defs>
+    <ellipse cx="24" cy="44.5" rx="11" ry="2.2" fill="#0077b6" opacity=".28"/>
+    <path d="M19.5 39.5h9l-1.1 3.2h-6.8z" fill="#00A5DF"/>
+    <rect x="15" y="37.6" width="18" height="2.6" rx="1.3" fill="#ffffff" stroke="#00A5DF" stroke-width="1.2"/>
+    <rect x="13.5" y="22" width="21" height="16.5" rx="6.5" fill="url(#micBody)" stroke="#00A5DF" stroke-width="1.5"/>
+    <circle cx="24" cy="32.4" r="1.7" fill="#00A5DF"/>
+    <circle cx="24" cy="15.5" r="11.2" fill="#ffffff" stroke="#0077b6" stroke-width="1.5"/>
+    <circle cx="24" cy="15.5" r="8.3" fill="url(#micGrille)"/>
+    <g fill="none" stroke="#ffffff" stroke-width=".8" stroke-linecap="round" opacity=".9">
+      <path d="M17.2 15.5h13.6M24 8.7v13.6"/>
+      <path d="M18.3 11.6c3.3 2.3 8.1 2.3 11.4 0M18.3 19.4c3.3-2.3 8.1-2.3 11.4 0"/>
+    </g>
+  </svg></button>
   <textarea id="q" rows="1" maxlength="1000" data-ph="placeholder"></textarea>
   <button class="round" id="send" type="submit" data-title="send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
 </form>
@@ -373,13 +400,19 @@ function scroll() { log.scrollTop = log.scrollHeight; }
 function bubble(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; log.appendChild(d); scroll(); return d; }
 function setStatus(t) { statusEl.textContent = t || ""; }
 
-// Read aloud with the browser's built-in voices (runs on the device; nothing is sent anywhere).
+// Read aloud. Claris (female) and Claus (male) use the ElevenLabs voice for the answer's language.
+// Only the answer text is sent. If that is unavailable, the browser voice is the fallback.
 const LOCALE = { de: "de-CH", fr: "fr-CH", it: "it-CH", en: "en-GB" };
 let autoRead = sessionStorage.getItem("claris-autoread") === "1";
-function speak(text) {
+let ttsAudio = null, speakGen = 0;
+function stopSpeak() {
+  speakGen++;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; }
+}
+function browserSpeak(plain) {
   if (!window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/[*#_`>\[\]]/g, "").replace(/https?:\/\/\S+/g, ""));
+  const u = new SpeechSynthesisUtterance(plain);
   u.lang = LOCALE[lang] || "de-CH";
   const v = pickVoice(u.lang.slice(0, 2));
   if (v) u.voice = v;
@@ -387,6 +420,28 @@ function speak(text) {
   u.onstart = () => mood("talking");
   u.onend = () => mood("idle");
   speechSynthesis.speak(u);
+}
+async function speak(text, answerLang) {
+  const plainText = String(text || "").replace(/[*#_`>\[\]]/g, "").replace(/https?:\/\/\S+/g, "").trim();
+  if (!plainText) return;
+  stopSpeak();
+  const gen = speakGen;
+  const useLang = String(answerLang || lang || "de").slice(0, 2);
+  try {
+    const r = await fetch("/api/speak", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: plainText.slice(0, 2500), lang: useLang, pal })
+    });
+    if (!r.ok || gen !== speakGen) throw new Error("tts");
+    const audio = new Audio(URL.createObjectURL(await r.blob()));
+    if (gen !== speakGen) return;
+    ttsAudio = audio;
+    audio.onplay = () => mood("talking");
+    audio.onended = () => { if (ttsAudio === audio) { mood("idle"); ttsAudio = null; } };
+    await audio.play();
+  } catch (e) {
+    if (gen === speakGen) browserSpeak(plainText);
+  }
 }
 // Device voices by name: female for Claris, male for Claus (falls back to any voice of the language).
 const FEMALE = /anna|petra|helena|marlene|vicki|katja|amélie|amelie|marie|audrey|aurélie|alice|federica|paola|elsa|samantha|karen|serena|moira|tessa|kate|female|frau|femme|zira|hedda/i;
@@ -403,14 +458,14 @@ const ICON = {
   bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M17 14V3h4v11zM17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 6.4 3H17"/></svg>'
 };
 // Copy / read aloud / thumbs under an answer. Feedback stays on screen only (nothing is logged).
-function addActions(el, getText) {
+function addActions(el, getText, answerLang) {
   const row = document.createElement("div"); row.className = "acts";
   for (const k of ["copy", "read", "good", "bad"]) {
     const b = document.createElement("button"); b.type = "button"; b.title = T[k]; b.setAttribute("aria-label", T[k]); b.innerHTML = ICON[k];
     if (k === "good" || k === "bad") b.setAttribute("aria-pressed", "false");
     b.onclick = () => {
       if (k === "copy") { navigator.clipboard && navigator.clipboard.writeText(getText()); setStatus(T.copied); }
-      else if (k === "read") speak(getText());
+      else if (k === "read") speak(getText(), answerLang);
       else { row.querySelectorAll("[aria-pressed]").forEach(x => x.setAttribute("aria-pressed", String(x === b && x.getAttribute("aria-pressed") !== "true"))); }
     };
     row.appendChild(b);
@@ -497,7 +552,7 @@ async function ask(text, voice = false) {
         else if (ev.type === "done") {
           answer = ev.text || answer; paint(); renderMemory(ev.slots);
           if (ev.outro) { const o = document.createElement("p"); o.className = "outro"; o.innerHTML = md(ev.outro); b.appendChild(o); }
-          addActions(b, () => answer);
+          addActions(b, () => answer, meta && meta.lang);
           // Follow-up questions from the team pipeline (suggestions.py), as tappable chips.
           if (meta && meta.suggestions && meta.suggestions.length) {
             const chips = document.createElement("div"); chips.className = "chips follow";
@@ -507,8 +562,8 @@ async function ask(text, voice = false) {
           if (voice) {
             const you = $("caption").querySelector(".you");
             $("caption").innerHTML = (you ? you.outerHTML : "") + md(answer);
-            if (vread && answer) speak(answer);
-          } else if (autoRead && answer) speak(answer);
+            if (vread && answer) speak(answer, meta && meta.lang);
+          } else if (autoRead && answer) speak(answer, meta && meta.lang);
           // A finished calculation gets a little hop; a hand-over gets a wave towards the buttons.
           if (meta && meta.calc) { mood("happy"); setTimeout(() => mood("idle"), 1400); }
           else if (meta && meta.actions && meta.actions.length) { mood("idle"); penguin && penguin.wave(); }
@@ -636,7 +691,7 @@ function enterVoice() {
 function leaveVoice() {
   document.body.classList.remove("voice");
   if (vrec && vrec.state === "recording") vrec.stop();
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  stopSpeak();
   drop(bigPen); bigPen = null; pickPens.forEach(drop); pickPens = [];
 }
 document.querySelectorAll(".pal").forEach(card => card.addEventListener("click", () => {
@@ -645,8 +700,10 @@ document.querySelectorAll(".pal").forEach(card => card.addEventListener("click",
   startCall();
 }));
 $("switchPal").addEventListener("click", showPicker);
+function minimizeVoice() { leaveVoice(); if (document.body.classList.contains("full")) setFull(false); }
 $("toChat").addEventListener("click", () => { leaveVoice(); });
-$("endVoice").addEventListener("click", () => { leaveVoice(); if (document.body.classList.contains("full")) setFull(false); });
+$("minVoice").addEventListener("click", minimizeVoice);
+$("endVoice").addEventListener("click", minimizeVoice);
 // The launcher's "full-screen conversation" entry opens the panel straight into the picker.
 function openVoiceFull() { if (params.get("embedded") === "1" && !document.body.classList.contains("full")) setFull(true); enterVoice(); }
 window.addEventListener("message", e => { if (e.source === parent && e.data && e.data.type === "vb-voice") openVoiceFull(); });
@@ -655,14 +712,14 @@ $("voiceItem").addEventListener("click", () => { if (params.get("embedded") === 
 $("vread").addEventListener("click", () => {
   vread = !vread; $("vread").setAttribute("aria-pressed", String(vread));
   $("vread").textContent = vread ? "🔊 " + T.readOn : "🔇 " + T.readOff;
-  if (!vread && window.speechSynthesis) speechSynthesis.cancel();
+  if (!vread) stopSpeak();
 });
 
 // Voice turn: record -> transcribe -> ask (sent directly; the transcript is shown as a caption and in the chat).
 let vrec = null, vchunks = [], meter = 0;
 $("vmic").addEventListener("click", async () => {
   if (vrec && vrec.state === "recording") { vrec.stop(); return; }
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  stopSpeak();
   if (!navigator.mediaDevices || !window.MediaRecorder) { $("vstate").textContent = T.noMic; return; }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -711,7 +768,7 @@ document.addEventListener("click", e => { if (!menuEl.contains(e.target)) closeM
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
 const ar = $("autoread");
 ar.setAttribute("aria-checked", String(autoRead));
-ar.addEventListener("click", () => { autoRead = !autoRead; sessionStorage.setItem("claris-autoread", autoRead ? "1" : "0"); ar.setAttribute("aria-checked", String(autoRead)); if (!autoRead && window.speechSynthesis) speechSynthesis.cancel(); });
+ar.addEventListener("click", () => { autoRead = !autoRead; sessionStorage.setItem("claris-autoread", autoRead ? "1" : "0"); ar.setAttribute("aria-checked", String(autoRead)); if (!autoRead) stopSpeak(); });
 $("settings").addEventListener("click", () => { closeMenu(); showIntro(); });
 
 // First run: name (stays in the tab), adult/child (sets the yearly cap), language.
@@ -771,7 +828,17 @@ $("go").addEventListener("click", () => {
   if (penguin) penguin.wave();
   q.focus();
 });
-$("close").addEventListener("click", () => { if (window.speechSynthesis) speechSynthesis.cancel(); parent.postMessage({ type: "vb-close" }, "*"); });
+function closePanel() {
+  stopSpeak();
+  if (params.get("embedded") === "1") parent.postMessage({ type: "vb-close" }, "*");
+  else if ($("intro").classList.contains("on")) {
+    sessionStorage.setItem("claris-intro", "done");
+    $("intro").classList.remove("on");
+    unmountIntroPenguin();
+  }
+}
+$("close").addEventListener("click", closePanel);
+$("introClose").addEventListener("click", closePanel);
 
 (async () => {
   try {
