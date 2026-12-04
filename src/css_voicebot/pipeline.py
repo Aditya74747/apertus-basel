@@ -94,6 +94,18 @@ REFER_PERSONAL_DATA = {
         "(0844 277 277, lu–ve 8 h–18 h). "
         "Je peux volontiers vous expliquer de manière générale comment fonctionnent franchise et quote-part."
     ),
+    "it": (
+        "Non ho accesso ai suoi conteggi personali e qui non posso ricevere il suo numero d'assicurato né i dati "
+        "delle fatture. La prego di non comunicarmeli. I suoi conteggi li trova in modo sicuro nel portale clienti "
+        "myCSS, oppure contatti il servizio clienti CSS (0844 277 277, lu–ve 8–18). "
+        "Le spiego volentieri in generale come funzionano franchigia e aliquota percentuale in un conteggio."
+    ),
+    "en": (
+        "I don't have access to your personal statements and must not accept an insurance number or bill "
+        "details here. Please don't share them with me. You can see your statements securely in the myCSS "
+        "customer portal, or contact the CSS customer centre (0844 277 277, Mon–Fri 8 am–6 pm). "
+        "I'm happy to explain in general how the deductible (franchise) and co-payment work on a statement."
+    ),
 }
 
 # Function words per language (accent-folded). Swiss German forms are counted as German.
@@ -273,6 +285,12 @@ NOT_CSS_OUTRO = {
           "je ne suis pas jaloux. Et si vous êtes curieux de découvrir la CSS : le service clientèle "
           "(0844 277 277) se réjouit de chaque appel, même sans facture en main. Pour comparer les caisses de "
           "façon neutre : priminfo.admin.ch.",
+    "it": "😄 Piccola nota: questo documento non è della CSS. Nessun problema, glielo spiego volentieri, non sono "
+          "geloso. E se è curioso di conoscere la CSS: il servizio clienti (0844 277 277) è felice di ogni chiamata, "
+          "anche senza fattura in mano. Per confrontare le casse in modo neutrale: priminfo.admin.ch.",
+    "en": "😄 Small side note: this document isn't from CSS. No problem, I'm happy to explain it anyway, I'm not "
+          "the jealous type. And if you're curious about CSS: the customer centre (0844 277 277) is glad to take "
+          "any call, even without a bill in hand. To compare insurers neutrally: priminfo.admin.ch.",
 }
 
 
@@ -286,6 +304,12 @@ OFF_TOPIC_OUTRO = {
           "vacances ou les impôts. Vous avez une facture médicale ou une question sur la franchise ? Allez-y ! "
           "Et pour découvrir la CSS : le service clientèle (0844 277 277) ne mord pas. Comparer de façon "
           "neutre : priminfo.admin.ch.",
+    "it": "😄 Questo documento e io non andiamo d'accordo: mi intendo solo di assicurazione malattie, non di pizza, "
+          "vacanze o imposte. Ha una fattura medica o una domanda su franchigia e aliquota? Allora cominciamo! E chi "
+          "vuole conoscere la CSS: il servizio clienti (0844 277 277) non morde. Confronto neutrale: priminfo.admin.ch.",
+    "en": "😄 This document and I aren't a match: I only know health insurance, not pizza, holidays or taxes. Got "
+          "a medical bill or a question about the deductible and co-payment? Go ahead! And if you'd like to get "
+          "to know CSS: the customer centre (0844 277 277) doesn't bite. Compare neutrally: priminfo.admin.ch.",
 }
 
 
@@ -297,14 +321,20 @@ def _outro(doc: Document | None, lang: str, off_topic: bool = False) -> str | No
 
 
 DEFAULT_DOC_QUESTION = {"de": "Erklären Sie mir dieses Dokument.", "fr": "Expliquez-moi ce document.",
-                        "it": "Mi spieghi questo documento."}
+                        "it": "Mi spieghi questo documento.", "en": "Please explain this document to me."}
 DOC_PROBLEM = {
     "empty": {"de": "Im PDF habe ich keinen lesbaren Text gefunden. Probieren Sie eine der Beispielrechnungen.",
-              "fr": "Je n'ai pas trouvé de texte lisible dans ce PDF. Essayez une des factures d'exemple."},
+              "fr": "Je n'ai pas trouvé de texte lisible dans ce PDF. Essayez une des factures d'exemple.",
+              "it": "In questo PDF non ho trovato testo leggibile. Provi una delle fatture d'esempio.",
+              "en": "I couldn't find any readable text in this PDF. Try one of the sample bills."},
     "off_topic": {"de": "Dieses Dokument scheint nichts mit Krankenversicherung zu tun zu haben. Ich erkläre nur "
                         "Abrechnungen, Policen und Schreiben zur Schweizer Grundversicherung.",
                   "fr": "Ce document ne semble pas concerner l'assurance-maladie. J'explique uniquement des "
-                        "décomptes, polices et courriers de l'assurance de base suisse."},
+                        "décomptes, polices et courriers de l'assurance de base suisse.",
+                  "it": "Questo documento non sembra riguardare l'assicurazione malattie. Spiego solo conteggi, "
+                        "polizze e lettere dell'assicurazione di base svizzera.",
+                  "en": "This document doesn't seem to be about health insurance. I only explain statements, "
+                        "policies and letters about Swiss basic health insurance."},
 }
 
 
