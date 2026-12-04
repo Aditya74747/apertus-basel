@@ -113,15 +113,17 @@ LANG_WORDS = {
     "de": set("""ich du sie wir und oder aber nicht ist sind habe hab hat bin die der das den dem ein eine einen
         mein meine meinen wie viel was muss kann wenn weil mit auf fur von zum zur noch schon auch bitte
         rechnung krankenkasse versicherung selbstbehalt bezahlen zahlen jetzt dieses jahr
-        i isch han hani mini nid nod gsi cha chan mues muess zahle rachnig vo uf hett het""".split()),
+        isch han hani mini nid nod gsi cha chan mues muess zahle rachnig vo uf hett het""".split()),
     "fr": set("""je tu il elle nous vous et ou mais ne pas est sont ai le la les un une des du mon ma mes que qui
         quoi comment combien pourquoi pour avec dans sur facture assurance payer quote part merci bonjour
         deja encore cette ce dois faut annee""".split()),
     "it": set("""io sono che non della il lo gli per con mia mio quanto fattura franchigia grazie buongiorno
         devo pagare assicurazione anche ho questa anno""".split()),
     "en": set("""the is are my what how much does have has pay paid bill insurance deductible should which you your
-        can please this year already explain between difference""".split()),
+        can please this year already explain between difference and but if of to get it its am do don was were
+        would could will there they we me be been from about student health discount co payment""".split()),
 }
+# "i" is left out on purpose: it is English "I", Swiss German "ich" and the Italian article.
 LANG_NAMES = {"de": "Deutsch", "fr": "français", "it": "italiano", "en": "English"}
 # Asked in the target language itself: the model follows that more reliably.
 SUMMARY_IN = {
