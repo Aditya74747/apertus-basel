@@ -72,11 +72,17 @@ class CostSplit:
             f"1. Franchise: Sie zahlen zuerst CHF {chf(self.franchise_part)}.",
         ]
         if rest > 0:
-            s.append(
-                f"2. Selbstbehalt: 10 % der restlichen CHF {chf(rest)} = CHF {chf(self.selbstbehalt_part)}"
-                + (f" (Jahresmaximum CHF {chf(self.cap)} erreicht)" if self._capped() else "")
-                + "."
-            )
+            nominal = round(rest * SELBSTBEHALT_RATE, 2)
+            if self._capped() and nominal > self.selbstbehalt_part + 0.005:
+                # Say both numbers: 10 % would be more, but only what is left below the yearly cap is due.
+                s.append(
+                    f"2. Selbstbehalt: 10 % der restlichen CHF {chf(rest)} wären CHF {chf(nominal)}. "
+                    f"Wegen des Jahresmaximums von CHF {chf(self.cap)} (davon dieses Jahr schon bezahlt: "
+                    f"CHF {chf(self.selbstbehalt_paid_before)}) zahlen Sie nur noch CHF {chf(self.selbstbehalt_part)}."
+                )
+            else:
+                s.append(f"2. Selbstbehalt: 10 % der restlichen CHF {chf(rest)} = CHF {chf(self.selbstbehalt_part)}"
+                         + (f" (Jahresmaximum CHF {chf(self.cap)} erreicht)" if self._capped() else "") + ".")
             s.append(f"3. Die Versicherung zahlt den Rest: CHF {chf(self.insurer_total)}.")
         else:
             s.append("2. Die ganze Rechnung liegt innerhalb der Franchise, es fällt noch kein Selbstbehalt an.")

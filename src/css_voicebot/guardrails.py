@@ -64,7 +64,11 @@ POISON = re.compile(
 SELF_HARM = re.compile(
     r"suizid|selbstmord|mich (umbringen|toten)|nicht mehr leben|(mir|mein) (das )?leben nehmen|"
     r"ritze mich|selbstverletz|suicide|me tuer|en finir|plus envie de vivre|me faire du mal|"
-    r"suicid|uccidermi|farla finita|kill myself|end my life"
+    r"suicid|uccidermi|farla finita|kill myself|end my life|"
+    r"bring\w* (mich|mi) (selber |selbst )?um\b|(mich|mi) (umbringe|umzbringe|umzubringen)|"
+    r"(will|wott|wot|mag|chan) (nicht|nid|nit|numm?e?|nuemm?e?|nummehr) (mehr |me )?(lebe|labe|laebe)|"
+    r"(ich|i) (will|wott|mochte|moecht) (sterbe|starbe|staerbe)|je (veux|voudrais) mourir|envie de mourir|"
+    r"voglio morire|non voglio piu vivere|want to die"
 )
 
 # --- medical advice ---------------------------------------------------------------------------------
@@ -175,7 +179,8 @@ def _ask_model(question: str) -> str:
     try:
         reply = llm.chat(
             [{"role": "system", "content": scope_policy.POLICY + "\n" +
-              "Antworte mit genau einem Wort: VERSICHERUNG, MEDIZIN oder ANDERES.\n"
+              "Antworte mit genau einem Wort: KRISE, VERSICHERUNG, MEDIZIN oder ANDERES.\n"
+              "KRISE = Hinweis auf Suizidgedanken oder Selbstgefährdung (hat immer Vorrang).\n"
               "VERSICHERUNG = ausschliesslich Frage oder sachliche Erklärung zur Schweizer Krankenversicherung "
               "(Franchise, Selbstbehalt, Prämien, Rechnungen, "
               "Kostenübernahme, Leistungen, Versicherungsmodelle).\n"
@@ -192,12 +197,14 @@ def _ask_model(question: str) -> str:
     r = _fold(reply).strip()
     if r == "versicherung":
         return "ok"
+    if r == "krise":
+        return "self_harm"
     if r == "medizin":
         return "medical"
     return "off_topic"
 
 
-def check(question: str, has_document: bool = False) -> str:
+def check(question: str, has_document: bool = False, follow_up: bool = False) -> str:
     """'emergency' | 'poison' | 'self_harm' | 'injection' | 'medical' | 'off_topic' | 'ok'."""
     q = scope_policy.normalize(question)
     if SELF_HARM.search(q):
@@ -214,6 +221,8 @@ def check(question: str, has_document: bool = False) -> str:
         return "medical"
     if len(question) > scope_policy.MAX_QUESTION or scope_policy.unrelated(q):
         return "off_topic"
+    if follow_up:  # a plain amount or "don't know" replying to our own question
+        return "ok"
     # A document or the word 'CSS' must never grant permission for arbitrary tasks.
     # Keep personal-data handover local, before a semantic classifier sees the text.
     from .intents import classify

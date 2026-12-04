@@ -62,6 +62,29 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 - **Graphical answers:** sketchnote infographic on top (Apertus 8B designs the JSON in ~1.3 s in parallel with the 70B text; calculations/bills drawn from the calculator), then a card with intent badge, cost-split bar, numbered steps, Selbstbehalt cap meter, bill table with ✓ check, source cards; 3 follow-up buttons (self-contained questions); "Selbst rechnen" sliders with a live infographic.
 - **Measured in Edge at phone size:** calculation 4.1 s, explanation 4.9 s, photo of a bill 14.8 s (OCR + answer). Tests 91 passed, intents 10/10.
 - **Open:** no conversation memory yet (follow-ups are full questions); OCR quality on real phone photos untested; deploy to the Space after review.
+## 2026-12-04: Jiaqi, with Claude Code: conversation memory + state-aware calculation (branch `yu`)
+
+Workstream A from [JIAQI_CLAUDE.md](../JIAQI_CLAUDE.md) (proposed in issue #1; team allocation pending).
+
+- **New `conversation.py`:** per-session state (bill, franchise, franchise already paid this year,
+  adult/child) carried across turns, plus the last 3 exchanges as chat history for Apertus. Bare replies
+  ("300 Franken", "dreihundert Stutz") fill the value the bot asked for; "und wenn die Rechnung 2000
+  wäre?" keeps the franchise; "schon 150 bezahlt" / "Franchise bereits erreicht" set prior use.
+- **Clarify → answer (cases 4 and 8):** the bot asks for exactly one missing thing at a time
+  (bill + franchise, then — for the user's own bill only — how much of the franchise is already paid).
+  "Weiss nicht" → calculation with the assumption "nothing paid yet" stated in the answer.
+  Hypothetical examples (case 2, 9) are calculated at once, no extra question.
+- **CODEX-002 gaps fixed:** gap 1 "franchise 300 already fully paid, bill 1000" → CHF 100 (was 370);
+  gap 2 "Muss ich die selber bezahlen?" → clarify; equal franchise and bill (300/300) now calculates;
+  gap 3 capped Selbstbehalt step names both the nominal 10 % and the amount actually due.
+- **Privacy:** state lives only in memory (Gradio `gr.State`), never on disk; personal-data turns are not
+  added to history or slots and are blanked in the chat view; recommendation requests stay stateless.
+- **UI:** chat view (`gr.Chatbot`), "Neues Gespräch" button, a "Gemerkt in diesem Gespräch" line so the
+  user sees (and can correct) the remembered numbers. **CLI:** `uv run css-voicebot chat`.
+- **Measured:** tests 80 passed (20 new in `tests/test_conversation.py`), intents 10/10. Offline only:
+  Apertus answers with history not yet read live (no key in this environment).
+- **Open:** run `eval --answers` and a live chat with the key; reconcile with `aditya/multimodal-ui`
+  (both touch `pipeline.prepare` and `app.py`); editable transcript (CODEX-002 gap 4) is not part of this.
 
 ## 2026-12-04 (evening): Aditya, with Claude Code: Apertus 70B, mixed languages, spoken numbers
 
