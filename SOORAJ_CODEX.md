@@ -13,6 +13,7 @@ This document is our contribution to the team's discussion, not a team-wide inst
 - Subject: Confirm our product direction, requested changes, and workstream ownership
 - Branch: codex/sooraj-coordination
 - Repository: https://github.com/Aditya74747/apertus-basel
+- Shared reply thread: https://github.com/Aditya74747/apertus-basel/issues/1
 - Human Decision Required: YES — product scope, ownership and implementation scope
 - Implementation Status: NOT STARTED by Sooraj/Codex
 
