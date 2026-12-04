@@ -39,6 +39,28 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 ---
 
+## 2026-12-04: Jiaqi, with Claude Code: portal widget ("redirect bot") for myCSS (branch `yu`)
+
+- **Idea (Jiaqi):** CSS wants a redirect bot that lives inside myCSS. Like myCSS's "Do you need
+  assistance?" menu (bottom right), our launcher opens a help menu (contact centre, 24 h medical
+  advice, **Digitaler Assistent**); the assistant opens as a side panel (full screen on phones).
+- **Integration = one script tag** (`/widget.js`), the panel is an iframe of `/assistant`, so the
+  portal shares no data with the bot. Hand-over buttons ("In myCSS ansehen", "Kundencenter",
+  "Prämienrechner des BAG") for personal-data and recommendation intents; `PORTAL_URL`, `CONTACT_URL`
+  configurable.
+- **New `web.py` (FastAPI, ships with the `ui` extra):** `/api/chat` streams NDJSON (meta with intent,
+  sources, calculation, actions; text deltas; done with the remembered numbers), `/api/transcribe`,
+  `/api/reset`. Per-tab memory (conversation.py) in RAM, 30 min TTL, audio deleted after transcription.
+- **Assistant UI:** push-to-talk; the transcript lands in the text box to check/correct before sending
+  (CODEX-002 gap 4); cost bar + steps from the calculator; sources; "Gemerkt" line with "Vergessen";
+  de/fr UI strings (it/en fall back to German UI, answers follow the question's language).
+- **Demo page `/`:** a neutral, clearly labelled mockup portal (no CSS logo, no login form, synthetic
+  person and bill), not a copy of myCSS. Run: `uv sync --extra ui --extra voice && uv run css-voicebot web`.
+- **Measured:** tests 86 passed (6 new in `tests/test_web.py`), intents 10/10; clicked through desktop and
+  phone in headless Chrome (screenshots in `docs/img/widget_*.png`), offline mode only (no key here).
+- **Open:** live run with the Apertus key and Whisper; it/en UI strings; myCSS integration on paper
+  for the report (auth hand-off would stay on CSS's side).
+
 ## 2026-12-04: Jiaqi, with Claude Code: conversation memory + state-aware calculation (branch `yu`)
 
 Workstream A from [JIAQI_CLAUDE.md](../JIAQI_CLAUDE.md) (proposed in issue #1; team allocation pending).

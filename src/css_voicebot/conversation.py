@@ -114,6 +114,7 @@ class Conversation:
     asked_used: bool = False    # we ask once for the franchise already paid this year, then assume 0
     own_bill: bool = False      # the user asked about a bill of their own, not a "nehmen wir an" example
     topic: str = ""             # last substantive question, used for retrieval on short follow-ups
+    last_ask: str | None = None # the follow-up question of the latest turn (for UIs)
 
     def reset(self) -> None:
         self.__init__()
@@ -231,6 +232,7 @@ def respond_stream(conv: Conversation, question: str, k: int | None = None) -> I
     if len(question.split()) >= 4 or not conv.history:
         conv.lang = lang  # short replies ("300 Franken") keep the conversation's language
     turn = conv.decide(question)
+    conv.last_ask = turn.ask
     last = None
     for a in answer_stream(question, k=k, turn=turn, history=conv.recent(), lang=conv.lang):
         last = a

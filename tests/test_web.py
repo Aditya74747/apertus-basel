@@ -1,0 +1,73 @@
+"""Web assistant API: streamed chat with per-tab memory, reset, hand-over links, static files."""
+
+import json
+
+import pytest
+
+pytest.importorskip("fastapi")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from css_voicebot import web  # noqa: E402
+
+
+@pytest.fixture()
+def client(monkeypatch):
+    from css_voicebot.config import settings
+
+    # Offline: no LLM call, answers show calculation + sources.
+    monkeypatch.setattr(type(settings), "llm_configured", property(lambda self: False), raising=False)
+    web._sessions.clear()
+    return TestClient(web.create_app())
+
+
+def chat(client, session, text):
+    r = client.post("/api/chat", json={"session": session, "text": text})
+    assert r.status_code == 200
+    return [json.loads(l) for l in r.text.splitlines() if l.strip()]
+
+
+def test_pages_and_widget(client):
+    assert "Prototyp" in client.get("/").text            # demo page is labelled as a mockup
+    assert "/api/chat" in client.get("/assistant").text
+    w = client.get("/widget.js")
+    assert w.headers["content-type"].startswith("text/javascript") and "vb-launch" in w.text
+    assert client.get("/static/../web.py").status_code == 404
+
+
+def test_clarify_then_calculate_with_memory(client):
+    s = "session-test-1"
+    ev = chat(client, s, "Ich habe eine Rechnung über 1000 Franken bekommen. Muss ich die selber bezahlen?")
+    assert ev[0]["type"] == "meta" and ev[0]["intent"] == "clarify"
+    assert ev[-1]["type"] == "done" and ev[-1]["slots"]["bill"] == 1000 and ev[-1]["slots"]["pending"] == "franchise"
+    chat(client, s, "300 Franken")
+    ev = chat(client, s, "noch nichts bezahlt")
+    meta = ev[0]
+    assert meta["intent"] == "calculate"
+    assert (meta["calc"]["patient_total"], meta["calc"]["insurer_total"]) == (370, 630)
+    assert meta["sources"]
+
+
+def test_sessions_are_separate_and_reset(client):
+    chat(client, "session-A-123", "Franchise 300, Rechnung 1000 Franken, was zahle ich?")
+    ev = chat(client, "session-B-123", "300 Franken")
+    assert ev[-1]["slots"]["franchise"] is None
+    assert client.post("/api/reset", json={"session": "session-A-123"}).json() == {"ok": True}
+    assert "session-A-123" not in web._sessions
+
+
+def test_personal_data_hands_over_with_links(client):
+    ev = chat(client, "session-pd-123", "Können Sie meine letzte Rechnung nachschauen? Hier meine Versichertennummer")
+    meta = ev[0]
+    assert meta["intent"] == "refer_personal_data" and not meta["sources"]
+    assert [a["url"] for a in meta["actions"]] == [web.LINKS["portal"], web.LINKS["contact"]]
+
+
+def test_recommendation_links_to_priminfo(client):
+    ev = chat(client, "session-rec-123", "Welche Franchise empfehlen Sie mir?")
+    assert ev[0]["intent"] == "guardrail_recommendation"
+    assert ev[0]["actions"][0]["url"].startswith("https://www.priminfo.admin.ch")
+
+
+def test_input_limits(client):
+    assert client.post("/api/chat", json={"session": "short", "text": "hi"}).status_code == 422
+    assert client.post("/api/chat", json={"session": "session-x-123", "text": "x" * 1001}).status_code == 422
