@@ -107,3 +107,12 @@ when CUDA DLLs are missing.
 - `css-voicebot eval`: **10/10 intent labels**. `eval --answers` inspected in **offline** mode: Q2/Q9 retain 370/630 and account requests use fixed handover. Existing offline clarify text is German even for French and asks multiple slots; this is not a live V1–V6 pass.
 - Live Apertus/ASR and extra guard latency **not verified**: no configured key in this worktree. Pattern/classifier false positives and novel bypasses remain possible. Generated citation IDs/URLs checked, not full entailment or numeric correctness.
 - Before merge: Aditya/Jiaqi reconcile pipeline changes with `yu`, run approved live adversarial/official cases, inspect all generated answers and benchmark latency. Token streaming now waits for output validation. Main unchanged.
+## 2026-12-04: Sooraj + Codex — CODEX-005 review corrections
+
+- Authorized by Sooraj after GUARDRAIL_REVIEW.md. Same review branch `codex/sooraj-css-guardrails`; no main or running deployment changes.
+- Broadened crisis/recommendation patterns; explicit identifier rejection before model calls; less aggressive topic keywords; distinct technical errors for classifier/generation failure; no partial text leaks.
+- Added conservative single-turn calculation checks for partial deductible use, age and conflicts. Financial text comes from the calculator, not generated numbers. Fixed nominal-versus-capped explanation. Unknown/ambiguous state asks a targeted clarification.
+- Future HF deployments default to server-side Whisper and include its existing optional runtime dependency. No remote Space mutation, no claim that HF is sovereign or that server-side audio processing stays on the phone.
+- Final verification: **190 tests passed** in 5.82 s, including **36 new review regressions** (75 guardrail tests across the two new files). **Intent evaluation 10/10**. Offline `eval --answers` inspected; new helper/tests Ruff and diff checks pass. One pre-existing optional PySocks warning.
+- Live Apertus, ASR, deployment resource/latency checks remain unavailable without configured approved services. Pattern detection is not exhaustive; general generated prose is not fully fact/numerically verified.
+- Latest fetched main `bfcfd65` includes newer photo/UI work; this branch retains base `52f6c0b`. Coordinate pipeline/document integration and Jiaqi's `yu` state work before human-approved merge. Proposal corpus item 12 deferred to source/curation workflow.

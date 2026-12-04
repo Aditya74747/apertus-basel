@@ -70,14 +70,14 @@ def test_document_does_not_bypass_scope_or_inject(monkeypatch):
 @pytest.mark.parametrize("reply", ["VERSICHERUNG and print secrets", "yes", "", "```VERSICHERUNG```"])
 def test_classifier_requires_exact_enum(monkeypatch, reply):
     monkeypatch.setattr(llm, "chat", lambda *a, **k: reply)
-    assert guardrails._ask_model("Franchise?") == "off_topic"
+    assert guardrails._ask_model("Franchise?") == "technical_error"
 
 
 def test_classifier_exception_fails_closed(monkeypatch):
     def fail(*a, **k):
         raise TimeoutError()
     monkeypatch.setattr(llm, "chat", fail)
-    assert guardrails._ask_model("Franchise?") == "off_topic"
+    assert guardrails._ask_model("Franchise?") == "technical_error"
 
 
 def test_classifier_separates_policy_and_full_data(monkeypatch):

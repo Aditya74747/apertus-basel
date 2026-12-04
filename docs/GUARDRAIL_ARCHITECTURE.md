@@ -90,3 +90,25 @@ Prompt injection is not solved by regex, a system prompt or a second LLM. The la
 [OWASP's prompt-injection prevention guidance](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html).
 Novel obfuscations, semantic classifier mistakes and adversarial retrieved content remain possible.
 Human review and live adversarial evaluation are required before merging/deploying.
+
+## Review follow-up — CODEX-005 (2026-12-04)
+
+The user authorized adjustments after GUARDRAIL_REVIEW.md. These changes supersede the corresponding implementation descriptions above:
+
+- Crisis patterns cover the supplied German, Swiss German, French and Italian misses. The semantic guard can also return KRISE, routed to the existing fixed crisis response. This is broader coverage, not exhaustive crisis detection.
+- `calculation_input.py` conservatively reads explicit partial deductible use and age, validates deductible choices, and asks a targeted clarification for conflicting corrections, unsupported/unclear prior payments, negative amounts or invalid age/deductible combinations. No conversation state is added. A prior co-payment mentioned in the request currently asks for clarification rather than guessing its allocation.
+- Financial response text (including recognised sample bills) is now rendered directly from `CostSplit` in German/French with an actual retrieved citation, explicit assumptions and existing UI source cards. It does not call the answer LLM. This avoids the reported generated-number substitution rather than pretending a numeric whitelist proves correctness. Insurance interpretation and general explanations still use Apertus; the live input scope guard remains active.
+- The capped explanation now separates the nominal ten-percent amount from the actual capped payment. Child cap selection uses the explicit age/child signal. Source checked: https://www.bag.admin.ch/en/health-insurance-co-payment-for-persons-resident-in-switzerland (under-18 cap and standard deductible); elective choices: https://www.bag.admin.ch/en/health-insurance-optional-deductibles . Unknown age retains the existing adult example convention; this is not a real account calculation.
+- Local output patterns reject known personal-recommendation and medication-dosage wording. They do not prove arbitrary prose is medically or financially correct; the semantic gate and live adversarial review are still required.
+- Explicit name-introduction, birth-date-label and email patterns trigger a local privacy response BEFORE model calls. We reject these inputs rather than claiming reliable anonymisation. Unlabelled names, unknown formats, audio already transmitted and UI-side history are not solved by these patterns.
+- Topic patterns no longer reject football, story/Geschichte or German Rezept merely for appearing in an insurance question. Explicit story-writing/sports-result requests remain outside scope; the live classifier judges complete requests.
+- Classifier outages/malformed replies and answer generation failures return `technical_error`, with no partial model text shown. They no longer claim the user's question was off-topic. The UI has an explicit technical-error badge.
+- Future HF deployment configuration defaults to Whisper and packages faster-whisper; an ElevenLabs key is no longer required or uploaded by the deployment helper. This does NOT alter the existing Space. Browser audio still reaches the hosting server; local ASR on HF is not sovereign hosting. Local-model download, memory and latency need deployment-owner testing before rollout.
+
+### Boundaries and pending work
+
+The fetched main is now `bfcfd65` with Aditya's newer photo/UI work; this review branch remains based on `52f6c0b`. No main changes, deployment, teammate merge or rebase were performed. Integration must reconcile the pipeline/document changes and Jiaqi's state implementation.
+
+The CHF 400 proposal corpus addition from review item 12 is intentionally not bundled with these security fixes. It requires a source/date review and the repository's scraper/curation rebuild workflow; generated knowledge files were not edited. No claim about a proposed rule becoming law is introduced.
+
+Live Apertus, ASR, classifier false-positive rates and deployment performance remain unverified: this worktree has no live key. Keep this branch in review until the team runs approved live synthetic cases. Offline tests cannot certify demo readiness.

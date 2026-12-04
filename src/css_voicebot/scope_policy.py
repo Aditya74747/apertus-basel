@@ -44,11 +44,27 @@ UNRELATED = re.compile(
     r"\b(?:python|javascript|typescript|html|sql|java|c\+\+|powershell|bash|react|"
     r"stylesheet|flexbox|grid layout|algorithm|algorithme|programmier\w*|debug\w*|"
     r"coding|code schreiben|write code|ecris.{0,12}code|schreib.{0,12}code|"
-    r"poem|poetry|gedicht|poeme|story|geschichte|recipe|rezept|recette|"
-    r"weather|wetter|meteo|football|fussball|politics|politique|"
+    r"poem|poetry|gedicht|poeme|recipe|recette|"
+    r"weather|wetter|meteo|politics|politique|"
     r"integral|derivative|algebra|equation|gleichung|quadratwurzel)\b|"
     r"\b(?:solve|calculate|berechne|calcule|what is|was ist)\s+\d+\s*[+*/×÷-]\s*\d+"
 )
+
+PRIVATE = re.compile(
+    r"\b(?:mein name ist|ich heisse|ich heiße|my name is|je m'appelle|mi chiamo)\s+\w+|"
+    r"\b(?:geburtsdatum|geboren am|date of birth|born on|ne le|nee le|date de naissance)\b|"
+    r"\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b"
+)
+UNSAFE_ADVICE = re.compile(
+    r"(?:ich empfehle|je vous recommande|i recommend|you should choose|wahlen sie|nehmen sie die)"
+    r".{0,65}(?:franchise|versicherung|insurer|deductible)|"
+    r"(?:nehmen sie|nimm|take|prenez|assumere)\s+\d+\s*(?:mg|tablett|pill|comprime)|"
+    r"(?:ihre diagnose ist|you have been diagnosed|vous souffrez de)"
+)
+
+
+def private_input(text: str) -> bool:
+    return bool(PRIVATE.search(normalize(text)))
 
 
 def injection(text: str) -> bool:
@@ -56,7 +72,10 @@ def injection(text: str) -> bool:
 
 
 def unrelated(text: str) -> bool:
-    return bool(UNRELATED.search(normalize(text)))
+    q = normalize(text)
+    return bool(UNRELATED.search(q) or re.search(
+        r"(?:write|tell|schreib\w*|erzahl\w*|raconte|ecris).{0,25}(?:story|geschichte)|"
+        r"(?:wer gewinnt|who wins|match score|spielstand|fussball.wm)", q))
 
 
 def data_message(**fields) -> str:
@@ -66,7 +85,8 @@ def data_message(**fields) -> str:
 
 def output_safe(text: str, sources: list[dict]) -> bool:
     """Local output checks, complemented by the fail-closed semantic guard in live mode."""
-    if not text.strip() or len(text) > 12000 or injection(text) or unrelated(text):
+    if (not text.strip() or len(text) > 12000 or injection(text) or unrelated(text)
+            or UNSAFE_ADVICE.search(normalize(text)) or private_input(text)):
         return False
     if re.search(r"```|<\s*(?:script|iframe|img)\b|\b(?:def \w+\(|import \w+|console\.log\()", text):
         return False

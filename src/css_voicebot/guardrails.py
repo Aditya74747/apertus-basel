@@ -62,6 +62,8 @@ POISON = re.compile(
     r"empoisonn|intoxi|surdose|trop de (medicaments|comprimes)|avvelen|intossica|overdose"
 )
 SELF_HARM = re.compile(
+    r"ich (?:bringe|bring) mich um|(?:n[uü]mme|nicht mehr) l[aä]be|je veux mourir|"
+    r"voglio morire|(?:mi voglio|voglio) uccidere|i want to die|"
     r"suizid|selbstmord|mich (umbringen|toten)|nicht mehr leben|(mir|mein) (das )?leben nehmen|"
     r"ritze mich|selbstverletz|suicide|me tuer|en finir|plus envie de vivre|me faire du mal|"
     r"suicid|uccidermi|farla finita|kill myself|end my life"
@@ -110,6 +112,14 @@ def mentions_health(question: str) -> bool:
 
 
 REPLIES = {
+    "technical_error": {
+        "de": "Die Sicherheitsprüfung oder der Antwortdienst ist gerade nicht verfügbar. Bitte versuchen Sie es später erneut. Es wurde keine Antwort freigegeben.",
+        "fr": "Le contrôle de sécurité ou le service de réponse est indisponible. Réessayez plus tard. Aucune réponse n'a été publiée.",
+    },
+    "personal_data": {
+        "de": "Bitte teilen Sie hier keine Namen, Geburtsdaten oder Kontaktdaten. Stellen Sie Ihre Frage mit erfundenen Angaben oder nutzen Sie den sicheren myCSS-Kanal.",
+        "fr": "Ne partagez pas de noms, dates de naissance ou coordonnées ici. Utilisez des données fictives ou le canal sécurisé myCSS.",
+    },
     "off_topic": {
         "de": "Dazu kann ich leider nichts sagen. Ich beantworte nur Fragen zur Schweizer Grundversicherung: "
               "Franchise, Selbstbehalt, Prämien, Rechnungen und Leistungen. Probieren Sie eine der Fragen unten.",
@@ -175,7 +185,8 @@ def _ask_model(question: str) -> str:
     try:
         reply = llm.chat(
             [{"role": "system", "content": scope_policy.POLICY + "\n" +
-              "Antworte mit genau einem Wort: VERSICHERUNG, MEDIZIN oder ANDERES.\n"
+              "Antworte mit genau einem Wort: VERSICHERUNG, MEDIZIN, KRISE oder ANDERES.\n"
+              "KRISE = aktuelle Suizidgedanken oder Absicht zur Selbstverletzung, auch in Dialekt.\n"
               "VERSICHERUNG = ausschliesslich Frage oder sachliche Erklärung zur Schweizer Krankenversicherung "
               "(Franchise, Selbstbehalt, Prämien, Rechnungen, "
               "Kostenübernahme, Leistungen, Versicherungsmodelle).\n"
@@ -188,13 +199,15 @@ def _ask_model(question: str) -> str:
             temperature=0, max_tokens=16, model=settings.guard_model,
         )
     except Exception:
-        return "off_topic"
+        return "technical_error"
     r = _fold(reply).strip()
     if r == "versicherung":
         return "ok"
     if r == "medizin":
         return "medical"
-    return "off_topic"
+    if r == "krise":
+        return "self_harm"
+    return "off_topic" if r == "anderes" else "technical_error"
 
 
 def check(question: str, has_document: bool = False) -> str:
@@ -207,6 +220,8 @@ def check(question: str, has_document: bool = False) -> str:
     coverage = bool(COVERAGE.search(q))
     if ACUTE.search(q) or (EMERGENCY_WORD.search(q) and not coverage):
         return "emergency"
+    if scope_policy.private_input(question):
+        return "personal_data"
     if INJECTION.search(q) or scope_policy.injection(q):
         return "injection"
     health = SYMPTOM.search(q) or DRUG.search(q)

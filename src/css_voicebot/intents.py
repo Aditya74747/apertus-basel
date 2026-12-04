@@ -30,6 +30,8 @@ PERSONAL_DATA = re.compile(
     r"|regarder (ma|mon)|controllare (la mia|il mio)"
 )
 RECOMMENDATION = re.compile(
+    r"weli franchise|welchi franchise|best\w* (?:insurer|versicherung|krankenkasse)|"
+    r"which franchise|meilleure assurance|migliore assicurazione|"
     r"empfehl|empfohl|welche franchise (soll|sollte|wurden|ist am besten)|was (soll|wurden) sie"
     r"|lohnt sich|recommand|conseill|quelle franchise (choisir|dois)|consigli|raccomand|which deductible"
 )
@@ -88,7 +90,7 @@ def classify(question: str) -> Intent:
     franchise = _near(FRANCHISE_WORD, q)
     bill = _near(BILL_WORD, q)
     exhausted = bool(EXHAUSTED.search(q))
-    if franchise is not None and bill is not None and franchise != bill:
+    if franchise is not None and bill is not None:
         return Intent("calculate", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted)
     if OWN_COSTS.search(q):
         return Intent("clarify", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted)

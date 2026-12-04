@@ -10,7 +10,8 @@ from functools import lru_cache
 from bag_scraper.retrieve import SYSTEM_PROMPT, BM25Index, Hit
 
 from . import guardrails, llm, scope_policy
-from .calculator import ASSUMPTIONS, CostSplit, chf, split_bill
+from .calculation_input import checked_split, clarification, calculation_text
+from .calculator import ASSUMPTIONS, CostSplit, chf
 from .config import settings
 from .documents import Bill, Document
 from .infographic import Visual, parse_visual, static_visual, visual_for_split, visual_prompt
@@ -242,7 +243,7 @@ def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict]) -
 def _fixed(question: str, intent: str, lang: str, lang2: str | None, text: str, **kw) -> Answer:
     """An answer that needs no retrieval and no LLM (hand-over, guardrail refusals)."""
     return Answer(question, intent, lang, text, lang2=lang2, visual=static_visual(intent, lang),
-                  suggestions=suggest(intent, lang, question), **kw)
+                  suggestions=[] if intent in {"technical_error", "personal_data"} else suggest(intent, lang, question), **kw)
 
 
 DEFAULT_DOC_QUESTION = {"de": "Erklären Sie mir dieses Dokument.", "fr": "Expliquez-moi ce document.",
@@ -295,8 +296,9 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None) ->
     if doc and doc.bill:
         calc = doc.bill.recompute()
     elif intent.name == "calculate":
-        calc = split_bill(intent.bill, intent.franchise,
-                          franchise_used_before=intent.franchise if intent.franchise_exhausted else 0.0)
+        calc, problem = checked_split(question, intent)
+        if problem:
+            return _fixed(question, "clarify", lang, lang2, clarification(lang, problem)), None
     else:
         calc = None
     name = "document" if doc else intent.name
@@ -318,6 +320,9 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None) ->
         name, lang, question, intent.franchise, intent.bill), bill=doc.bill if doc else None, **doc_kw)
     if calc:
         a.visual = visual_for_split(calc, lang, title=None)
+        a.text = calculation_text(calc, lang)
+        a.text += "\n" + ("Source : " if lang == "fr" else "Quelle: ") + sources[0]["citation"]
+        return a, None  # no generated financial explanation can override the calculator
     if not settings.llm_configured:
         a.text = _offline_text(intent, calc, sources)
         a.visual = a.visual or static_visual(name, lang)
@@ -352,7 +357,10 @@ def make_visual(a: Answer) -> Visual:
 def answer(question: str, k: int | None = None, doc: Document | None = None) -> Answer:
     a, messages = prepare(question, k, doc)
     if messages:
-        _finalize(a, llm.chat(messages))
+        try:
+            _finalize(a, llm.chat(messages))
+        except Exception:
+            _reject(a, "technical_error")
     make_visual(a)
     return a
 
@@ -364,11 +372,14 @@ def answer_stream(question: str, k: int | None = None, doc: Document | None = No
         yield a
         return
     text = ""
-    for piece in llm.stream(messages):
-        text += piece
-        if len(text) > 12000:
-            break
-    _finalize(a, text)
+    try:
+        for piece in llm.stream(messages):
+            text += piece
+            if len(text) > 12000:
+                break
+        _finalize(a, text)
+    except Exception:
+        _reject(a, "technical_error")
     yield a
 
 
@@ -378,11 +389,18 @@ def _output_allowed(text: str, sources: list[dict]) -> bool:
 
 
 def _finalize(a: Answer, text: str) -> None:
-    if _output_allowed(text, a.sources):
+    verdict = "off_topic"
+    if scope_policy.output_safe(text, a.sources):
+        verdict = guardrails._ask_model(text) if settings.llm_configured else "ok"
+    if verdict == "ok":
         a.text = text
         return
-    a.intent = "off_topic"
-    a.text = guardrails.REPLIES["off_topic"].get(a.lang, guardrails.REPLIES["off_topic"]["de"])
+    _reject(a, "technical_error" if verdict == "technical_error" else "off_topic")
+
+
+def _reject(a: Answer, reason: str) -> None:
+    a.intent = reason
+    a.text = guardrails.REPLIES[reason].get(a.lang, guardrails.REPLIES[reason]["de"])
     a.sources = []
     a.calculation = None
     a.bill = None

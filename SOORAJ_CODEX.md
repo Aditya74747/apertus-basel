@@ -500,3 +500,14 @@ Tradeoff: answer text now waits for validation, and input/output semantic checks
 Aditya / Jiaqi: review the focused `guardrails.py`, `scope_policy.py`, `pipeline.py` changes. Jiaqi's `yu` modifies the pipeline too: preserve these gates before storing history and before showing/storing generated answers. Trusted context for numeric-only follow-ups needs an explicit adapter; do not treat conversation history as permission to skip guards. No merge/rebase of teammate work was performed.
 
 Before human-approved merge: run live synthetic V1–V6 and adversarial cases with the approved endpoint, inspect false refusals and source/number correctness, benchmark extra latency, and reconcile pipeline edits with `yu`. Sooraj's security implementation instruction does not reassign other workstreams or authorize main changes.
+## CODEX-005 — Review-driven guardrail and calculation corrections
+
+Sooraj authorized improvements after reviewing GUARDRAIL_REVIEW.md. Work continues on `codex/sooraj-css-guardrails`; main and running deployment are unchanged.
+
+Implemented broader crisis recognition; conservative partial-deductible/age parsing and ambiguity clarification; calculator-rendered financial answers; stronger local advice checks; explicit-identifier privacy rejection before model calls; narrower topic filtering; technical-error handling for classifier/model outages; and a Whisper default for future HF deployments. Architecture, limitations, source references and review-item disposition are recorded in `docs/GUARDRAIL_ARCHITECTURE.md` under Review follow-up.
+
+The regression suite now includes the supplied missed crisis phrases, CHF 1,370 example, age-16 cap, conflicting corrections, negative amounts, equal bill/deductible, ambiguous prior payments, benign football/story/recipe mentions, recommendation wording, explicit identifiers, classifier and answer timeouts, partial-output suppression, deterministic financial text and deployment ASR defaults. See docs/progress.md for final counts.
+
+Aditya/Jiaqi: fetched main advanced to `bfcfd65` (photo/UI updates); this branch still starts from `52f6c0b`. Please reconcile pipeline/document integration with current main and `yu` before any merge. No teammate work was overwritten. A guarded single-turn calculation helper is not a replacement for conversation state. Public HF audio settings have not been changed remotely.
+
+Remaining limitations: no live model/ASR verification, non-exhaustive PII/crisis/advice patterns, deployment resource/latency testing, and proposal-corpus work through the established curation process. No automatic merge or deployment is authorized by this record.

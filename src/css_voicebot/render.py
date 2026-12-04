@@ -30,6 +30,8 @@ L = {
                assumptions="Hypothèses", first_bill="Facture", already="déjà payé"),
 }
 INTENT_BADGE = {
+    "technical_error": ("⚠️", "Technische Störung", "Problème technique", "amber"),
+    "personal_data": ("🔒", "Datenschutz", "Protection des données", "slate"),
     "explain": ("📘", "Erklärung", "Explication", "blue"),
     "calculate": ("🧮", "Berechnung", "Calcul", "green"),
     "clarify": ("❓", "Rückfrage", "Question", "amber"),

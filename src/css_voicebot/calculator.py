@@ -73,7 +73,8 @@ class CostSplit:
         ]
         if rest > 0:
             s.append(
-                f"2. Selbstbehalt: 10 % der restlichen CHF {chf(rest)} = CHF {chf(self.selbstbehalt_part)}"
+                f"2. Selbstbehalt: 10 % der restlichen CHF {chf(rest)} = CHF {chf(round(rest * 0.10, 2))}; "
+                f"nach Begrenzung durch das verbleibende Jahresmaximum zahlen Sie CHF {chf(self.selbstbehalt_part)}"
                 + (f" (Jahresmaximum CHF {chf(self.cap)} erreicht)" if self._capped() else "")
                 + "."
             )

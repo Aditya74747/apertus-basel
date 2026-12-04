@@ -7,7 +7,7 @@ Needs a Hugging Face token with write access: `HF_TOKEN=hf_...` in the environme
 or a prior `hf auth login`. Secrets (LLM_API_KEY, ELEVENLABS_API_KEY) are read from .env and stored as
 Space *secrets* (encrypted, not visible in the Space files). They never enter the repository.
 
-The Space runs on the free CPU tier: speech-to-text via ElevenLabs Scribe, answers via Apertus 70B on the
+The Space defaults to local Whisper speech recognition, with answers via Apertus 70B on the
 Keera gateway, BM25 retrieval in memory. Hugging Face is not Swiss hosting: document this in the report.
 """
 
@@ -28,11 +28,11 @@ STAGE = ROOT / "build" / "hf-space"
 VARIABLES = {
     "LLM_NAME": "apertus-v1-5-70b",
     "LLM_BASE_URL": "https://gateway.keera.ch/api/v1",
-    "ASR_BACKEND": "elevenlabs",
+    "ASR_BACKEND": "whisper",
     "RAG_FILE": "chunks.core.jsonl",
     "DEMO_CONCURRENCY": "4",
 }
-SECRETS = ["LLM_API_KEY", "ELEVENLABS_API_KEY"]
+SECRETS = ["LLM_API_KEY"]
 
 APP_PY = '''"""Hugging Face Space entry point."""
 import sys
@@ -61,7 +61,8 @@ short_description: Voicebot on Swiss health insurance (Apertus v1.5 70B)
 
 Hack Apertus Basel prototype (CSS challenge). Speak or type a question about Franchise and
 Selbstbehalt and get an answer with sources. Answers come from Apertus v1.5 70B (CSCS, Keera gateway);
-speech recognition uses ElevenLabs Scribe. General information only, no personal advice.
+speech recognition runs on the hosting server using Whisper. Audio still travels from your browser
+to this host; Hugging Face hosting is not verified sovereign deployment. General information only.
 Please do not say personal or health data. Source code: https://github.com/Aditya74747/apertus-basel
 """
 
@@ -87,7 +88,7 @@ def build() -> Path:
     (STAGE / "requirements.txt").write_text(
         "openai>=1.50\npython-dotenv>=1.0\nhttpx>=0.27\nqrcode[pil]>=8.0\n"
         # text PDFs only (no images, no OCR: data protection)
-        "pypdf>=5.0\n", encoding="utf-8"
+        "pypdf>=5.0\nfaster-whisper>=1.1\n", encoding="utf-8"
     )
     return STAGE
 
