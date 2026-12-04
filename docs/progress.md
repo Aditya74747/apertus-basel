@@ -252,3 +252,9 @@ when CUDA DLLs are missing.
 ### 2026-12-04 · Jiaqi + Claude · megaphone animation on the call picker
 
 - Asked by Jiaqi: on the full-screen picker ("who would you like to talk to?") Claris and Claus take turns calling out with the megaphone and sound waves, like a ringing phone; hovering a card makes that penguin talk. In the call, the penguin talks with the megaphone while it says hello (and, as before, while answering / reading aloud; headset while listening).
+
+### 2026-12-04 · Jiaqi + Claude · English questions answered in English
+- A spoken English question ("I am a student in Italy…") was answered in German: "i" counted as German.
+  `LANG_WORDS` no longer has "i" in German and has more English function words; in `respond_stream`
+  the language picked in the chat wins unless the question clearly uses another one (≥ 2 function
+  words and more than twice the picked language's). Regression test added. Tests 151 passed, intents 10/10.
