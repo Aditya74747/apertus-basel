@@ -9,7 +9,7 @@ from functools import lru_cache
 
 from bag_scraper.retrieve import SYSTEM_PROMPT, BM25Index, Hit
 
-from . import guardrails, llm
+from . import guardrails, llm, scope_policy
 from .calculator import ASSUMPTIONS, CostSplit, chf, split_bill
 from .config import settings
 from .documents import Bill, Document
@@ -203,9 +203,18 @@ def _bill_check_lines(doc: Document) -> list[str]:
 
 
 def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str,
-                   lang2: str | None = None, doc: Document | None = None) -> list[dict]:
+                    lang2: str | None = None, doc: Document | None = None, history: list[dict] | None = None,
+                    ask: str | None = None, notes: list[str] | None = None) -> list[dict]:
     rule = INTENT_RULES.get("document" if doc else intent.name, INTENT_RULES["explain"])
-    system = SYSTEM_PROMPT + "\n\nAUFGABE: " + rule
+    system = scope_policy.POLICY + "\n" + SYSTEM_PROMPT + "\n\nAUFGABE: " + rule
+    if ask:  # multi-turn: the conversation decided which single value is still missing
+        known = [f"{label} CHF {chf(v)}" for label, v in (("Rechnung", intent.bill), ("Franchise", intent.franchise))
+                 if v is not None]
+        system += ("\nBereits bekannt aus dem Gespräch: " + ", ".join(known) + "." if known else "")
+        system += f"\nStelle GENAU diese eine Rückfrage, wörtlich am Schluss: «{ask}»"
+    if history:
+        system += ("\nDer bisherige Gesprächsverlauf steht vor der aktuellen Frage. Zahlen NUR aus der BERECHNUNG "
+                   "unten verwenden, nicht aus früheren Antworten.")
     system += "\nHalte dich kurz (höchstens etwa 120 Wörter): die Antwort wird auf dem Handy gelesen."
     system += "\n" + NO_MEDICAL_ADVICE
     if guardrails.mentions_health(question):
@@ -220,19 +229,23 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
             user += "PRÜFUNG (vom System gerechnet):\n" + "\n".join(check) + "\n\n"
     elif calc:
         user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(calc.steps())
-        user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS) + "\n\n"
+        user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS + (notes or [])) + "\n\n"
     user += f"FRAGE: {question}\n\n{ANSWER_IN[lang]}"
     if lang2:
         user += f" {SUMMARY_IN[lang2]}"
-    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": system}, *(history or []),
+            {"role": "user", "content": scope_policy.data_message(untrusted_context=user)}]
 
 
-def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict]) -> str:
+def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict], ask: str | None = None,
+                  notes: list[str] | None = None) -> str:
     """Fallback when no LLM endpoint is configured: show what the model would have been given."""
     parts = [f"[Kein LLM konfiguriert – Intent: {intent.name}]"]
     if calc:
-        parts += calc.steps()
-    if intent.name == "clarify":
+        parts += calc.steps() + list(notes or [])
+    if ask:
+        parts.append(f"Rückfrage: {ask}")
+    elif intent.name == "clarify":
         parts.append("Rückfrage: Wie hoch ist Ihre Franchise, wie hoch ist die Rechnung, und wie viel "
                      "haben Sie dieses Jahr schon an Franchise bezahlt?")
     parts.append("Quellen:\n" + "\n".join(f"[Q{s['n']}] {s['citation']}" for s in sources))
@@ -292,18 +305,22 @@ DOC_PROBLEM = {
 }
 
 
-def prepare(question: str, k: int | None = None, doc: Document | None = None) -> tuple[Answer, list[dict] | None]:
+def prepare(question: str, k: int | None = None, doc: Document | None = None, turn=None,
+            history: list[dict] | None = None, lang: str | None = None) -> tuple[Answer, list[dict] | None]:
     """Everything up to the LLM call. Returns the answer so far and the messages (None = no LLM needed)."""
     question = (question or "").strip()
-    lang, lang2 = detect_langs(question or (doc.text if doc else ""))
+    detected, lang2 = detect_langs(question or (doc.text if doc else ""))
+    lang = lang or detected
+    lang2 = None if lang2 == lang else lang2
     if doc and not question:
         question = DEFAULT_DOC_QUESTION.get(lang, DEFAULT_DOC_QUESTION["de"])
-    intent = classify(question)
+    intent = turn.intent if turn else classify(question)
     doc_kw = dict(doc_name=doc.name, doc_method=doc.method, doc_removed=doc.removed) if doc else {}
 
     # 1. Safety first: emergencies, poisoning, self-harm, medical advice, prompt injection, off-topic.
     #    Fixed answers, no retrieval, no LLM (emergency numbers must never depend on the model).
-    verdict = guardrails.check(question, has_document=doc is not None)
+    verdict = guardrails.check(question, has_document=doc is not None,
+                               follow_up=bool(turn and turn.follow_up))
     if verdict != "ok":
         reply = guardrails.REPLIES[verdict]
         return _fixed(question, verdict, lang, lang2, reply.get(lang, reply["de"]), **doc_kw), None
@@ -312,6 +329,11 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None) ->
     if intent.name == "refer_personal_data":
         texts = [REFER_PERSONAL_DATA.get(l, REFER_PERSONAL_DATA["de"]) for l in dict.fromkeys([lang, lang2]) if l]
         return _fixed(question, intent.name, lang, lang2, "\n\n".join(texts), **doc_kw), None
+
+    # Document text is an indirect-injection surface, even when its title says insurance.
+    if doc and scope_policy.injection(doc.name + "\n" + doc.text):
+        return _fixed(question, "injection", lang, lang2,
+                      guardrails.REPLIES["injection"].get(lang, guardrails.REPLIES["injection"]["de"])), None
 
     # 3. Documents: must contain text and be about health insurance.
     if doc:
@@ -326,16 +348,30 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None) ->
     # 4. Numbers: exact, from code.
     if doc and doc.bill:
         calc = doc.bill.recompute()
+    elif turn:
+        calc = turn.calc
     elif intent.name == "calculate":
-        calc = split_bill(intent.bill, intent.franchise,
-                          franchise_used_before=intent.franchise if intent.franchise_exhausted else 0.0)
+        used = intent.franchise_used if intent.franchise_used is not None else (
+            intent.franchise if intent.franchise_exhausted else 0.0)
+        calc = split_bill(intent.bill, intent.franchise, franchise_used_before=min(used, intent.franchise),
+                          person=intent.person)
     else:
         calc = None
+    ask, notes = (turn.ask, turn.notes) if turn else (None, None)
     name = "document" if doc else intent.name
 
     # 5. Retrieval.
+    search = turn.search if turn and turn.search else question
     hint = RETRIEVAL_HINTS.get(name, "") + (" " + FR_RETRIEVAL_HINT if "fr" in (lang, lang2) else "")
-    hits = index().search(question + " " + hint, k=k or settings.top_k, per_source=1)
+    hits = index().search(search + " " + hint, k=k or settings.top_k, per_source=1)
+    hits = [h for h in hits if len(h.chunk["context"]) <= scope_policy.MAX_CONTEXT
+            and not scope_policy.injection("\n".join(str(h.chunk.get(key, ""))
+                                                      for key in ("context", "title", "url", "citation")))]
+    if not hits:
+        return _fixed(question, "off_topic", lang, lang2,
+                      "Ich finde dafür keine verlässliche Quelle. Bitte wenden Sie sich an CSS."
+                      if lang != "fr" else
+                      "Je ne trouve pas de source fiable. Veuillez contacter la CSS."), None
     sources = _sources(hits)
 
     a = Answer(question, name, lang, "", lang2, sources, calc, suggestions=suggest(
@@ -344,7 +380,7 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None) ->
     if calc:
         a.visual = visual_for_split(calc, lang, title=None)
     if not settings.llm_configured:
-        a.text = _offline_text(intent, calc, sources)
+        a.text = _offline_text(intent, calc, sources, ask, notes)
         a.visual = a.visual or static_visual(name, lang)
         return a, None
     if not a.visual:
@@ -352,7 +388,7 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None) ->
         a.visual_messages = visual_prompt(question, _sources_text(hits) + extra, lang,
                                           calc.steps() if calc else None)
     a.used_llm = True
-    return a, build_messages(question, intent, hits, calc, lang, lang2, doc)
+    return a, build_messages(question, intent, hits, calc, lang, lang2, doc, history, ask, notes)
 
 
 def make_visual(a: Answer) -> Visual:
@@ -361,8 +397,10 @@ def make_visual(a: Answer) -> Visual:
         return a.visual
     if a.visual_messages:
         try:
-            v = parse_visual(llm.chat(a.visual_messages, temperature=0.2, max_tokens=450,
-                                       model=settings.visual_model))
+            raw = llm.chat([{"role": "system", "content": scope_policy.POLICY}, *a.visual_messages],
+                           temperature=0.2, max_tokens=450, model=settings.visual_model)
+            # Validate all text before parsing/truncating it into visible SVG labels.
+            v = parse_visual(raw) if _output_allowed(raw, a.sources) else None
             if v:
                 a.visual = v
                 return v
@@ -372,20 +410,51 @@ def make_visual(a: Answer) -> Visual:
     return a.visual
 
 
-def answer(question: str, k: int | None = None, doc: Document | None = None) -> Answer:
-    a, messages = prepare(question, k, doc)
+def answer(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Answer:
+    a, messages = prepare(question, k, doc, **chat)
     if messages:
-        a.text = llm.chat(messages)
+        _finalize(a, llm.chat(messages))
     make_visual(a)
     return a
 
 
-def answer_stream(question: str, k: int | None = None, doc: Document | None = None) -> Iterator[Answer]:
-    """Yield the same Answer object with growing text, for the live demo (picture: see make_visual)."""
-    a, messages = prepare(question, k, doc)
+    if messages:
+        _finalize(a, llm.chat(messages))
+    make_visual(a)
+    return a
+
+
+def answer_stream(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Iterator[Answer]:
+    """Buffer generated text until the output guard passes; never leak a rejected prefix. `chat`: see prepare()."""
+    a, messages = prepare(question, k, doc, **chat)
     if not messages:
         yield a
         return
+    if a.calculation and not a.bill:
+        yield a  # code-computed card only: no model text exists yet, so nothing unvalidated is shown
+    text = ""
     for piece in llm.stream(messages):
-        a.text += piece
-        yield a
+        text += piece
+        if len(text) > 12000:
+            break
+    _finalize(a, text)
+    yield a
+
+
+def _output_allowed(text: str, sources: list[dict]) -> bool:
+    return (scope_policy.output_safe(text, sources)
+            and (not settings.llm_configured or guardrails._ask_model(text) == "ok"))
+
+
+def _finalize(a: Answer, text: str) -> None:
+    if _output_allowed(text, a.sources):
+        a.text = text
+        return
+    a.intent = "off_topic"
+    a.text = guardrails.REPLIES["off_topic"].get(a.lang, guardrails.REPLIES["off_topic"]["de"])
+    a.sources = []
+    a.calculation = None
+    a.bill = None
+    a.suggestions = []
+    a.visual_messages = None
+    a.visual = static_visual("off_topic", a.lang)
