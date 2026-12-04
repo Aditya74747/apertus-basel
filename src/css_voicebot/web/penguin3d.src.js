@@ -6,7 +6,8 @@
  *       --legal-comments=inline --outfile=src/css_voicebot/web/penguin3d.js
  *
  * API
- *   const p = mountPenguin(container, { interactive: true, scale: 1 })   // null if WebGL is missing
+ *   const p = mountPenguin(container, { interactive: true, scale: 1, variant: "franzi" })   // null without WebGL
+ *   variant: "franzi" (bow on the head, lashes) or "luca" (bow tie, hair tuft); same CSS blue + white.
  *   p.setMood("idle" | "listening" | "thinking" | "talking" | "happy")
  *     idle: breathes, blinks; dozes off with floating "Z"s after 3.5 s
  *     listening: puts on the headset (mic glows) · thinking: spiral eyes · talking: megaphone + sound waves
@@ -62,7 +63,7 @@ const spiralTexture = () => canvasTexture((g, n) => {
   g.stroke();
 });
 
-function buildPenguin() {
+function buildPenguin(variant = "franzi") {
   const root = new Group();      // moved by hop / sway
   const body = new Group();      // breathing, leaning
   root.add(body);
@@ -204,10 +205,54 @@ function buildPenguin() {
     spirals.push(sp);
   }
 
+  // Two characters the user can pick: Franzi and Luca. Only small accessories differ.
+  if (variant === "luca") {
+    // Bow tie under the face, navy, and a little hair tuft.
+    const tie = new Group();
+    for (const side of [-1, 1]) {
+      const wing = new Mesh(new ConeGeometry(0.15, 0.26, 4), mat(NAVY, { roughness: 0.45 }));
+      wing.rotation.set(Math.PI / 4, 0, side * Math.PI / 2);
+      wing.scale.set(1, 1, 0.45);
+      wing.position.x = side * 0.12;
+      tie.add(wing);
+    }
+    tie.add(sphere(0.075, mat(NAVY, { roughness: 0.45 }), 1, 1, 0.7));
+    tie.position.set(0, 0.0, 0.98);
+    body.add(tie);
+    for (const [x, rz, h] of [[-0.08, 0.35, 0.34], [0.06, -0.15, 0.42], [0.18, -0.55, 0.3]]) {
+      const tuft = new Mesh(new ConeGeometry(0.07, h, 12), mat(BLUE_DARK));
+      tuft.position.set(x, 1.26 + h / 2 - 0.08, 0.05);
+      tuft.rotation.z = rz;
+      body.add(tuft);
+    }
+  } else {
+    // Bow on the head (white with a blue knot) and three lashes per eye.
+    const bow = new Group();
+    for (const side of [-1, 1]) {
+      const loop = sphere(0.2, mat(WHITE, { roughness: 0.4 }), 1.25, 0.8, 0.55);
+      loop.position.x = side * 0.2;
+      loop.rotation.z = side * 0.35;
+      bow.add(loop);
+    }
+    bow.add(sphere(0.09, mat(BLUE_DARK, { roughness: 0.4 })));
+    bow.position.set(0.42, 1.08, 0.38);
+    bow.rotation.set(-0.35, 0.25, -0.5);
+    body.add(bow);
+    for (const e of eyes) {
+      const side = Math.sign(e.position.x);
+      for (let i = 0; i < 3; i++) {
+        const lash = new Mesh(new CapsuleGeometry(0.012, 0.07, 4, 8), mat(NAVY));
+        lash.position.set(side * (0.05 + i * 0.045), 0.15 - i * 0.012, 0.02);
+        lash.rotation.z = -side * (0.35 + i * 0.35);
+        e.add(lash);
+      }
+    }
+  }
+
   return { root, body, eyes, beak, flippers, micMat, headset, mega, waves, zs, spirals };
 }
 
-export function mountPenguin(container, { interactive = true, scale = 1 } = {}) {
+export function mountPenguin(container, { interactive = true, scale = 1, variant = "franzi" } = {}) {
   let renderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
@@ -232,7 +277,7 @@ export function mountPenguin(container, { interactive = true, scale = 1 } = {}) 
   rim.position.set(-3, 2, -3);
   scene.add(rim);
 
-  const p = buildPenguin();
+  const p = buildPenguin(variant);
   p.root.position.y = 0.05;
   scene.add(p.root);
 
