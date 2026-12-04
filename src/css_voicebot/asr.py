@@ -25,13 +25,16 @@ class Transcript:
     language_probability: float
 
 
-@lru_cache(maxsize=1)
-def _model():
+_cpu_only = False
+
+
+@lru_cache(maxsize=2)
+def _model(force_cpu: bool = False):
     try:
         from faster_whisper import WhisperModel
     except ImportError as e:  # optional dependency
         raise RuntimeError("Speech recognition needs the 'voice' extra: uv sync --extra voice") from e
-    device = settings.asr_device
+    device = "cpu" if force_cpu else settings.asr_device
     if device == "auto":
         try:
             import ctranslate2
@@ -47,12 +50,40 @@ def _model():
     return WhisperModel(settings.asr_model, device="cpu", compute_type="int8")
 
 
+def _load_16k(path: str | Path):
+    """Decode any audio file (wav/mp3/webm from browsers) to 16 kHz mono float32.
+
+    Done here instead of faster_whisper.decode_audio, which passes an argument PyAV 19 removed.
+    """
+    import av
+    import numpy as np
+
+    resampler = av.AudioResampler(format="s16", layout="mono", rate=16000)
+    chunks = []
+    with av.open(str(path)) as container:
+        for frame in container.decode(audio=0):
+            chunks += [f.to_ndarray() for f in resampler.resample(frame)]
+        chunks += [f.to_ndarray() for f in resampler.resample(None)]  # flush
+    return (np.concatenate(chunks, axis=1).flatten().astype(np.float32) / 32768.0) if chunks else np.zeros(0, np.float32)
+
+
 def transcribe(audio: str | Path, language: str | None = None, backend: str | None = None) -> Transcript:
     """Transcribe a .wav/.mp3 file. language=None auto-detects (de/fr/it)."""
     if (backend or settings.asr_backend) == "elevenlabs":
         return _elevenlabs(audio, language)
-    segments, info = _model().transcribe(str(audio), language=language, beam_size=5, vad_filter=True)
-    text = " ".join(s.text.strip() for s in segments).strip()
+    global _cpu_only
+    samples = _load_16k(audio)
+    try:
+        segments, info = _model(_cpu_only).transcribe(samples, language=language, beam_size=5, vad_filter=True)
+        text = " ".join(s.text.strip() for s in segments).strip()  # segments are lazy: errors surface here
+    except RuntimeError as e:
+        if _cpu_only or not any(x in str(e).lower() for x in ("cublas", "cudnn", "cuda", ".dll")):
+            raise
+        # On Windows the CUDA model often loads but cuBLAS/cuDNN DLLs are missing at run time.
+        print(f"[asr] GPU unusable ({e}); using CPU int8 from now on")
+        _cpu_only = True
+        segments, info = _model(True).transcribe(samples, language=language, beam_size=5, vad_filter=True)
+        text = " ".join(s.text.strip() for s in segments).strip()
     return Transcript(text, info.language, info.language_probability)
 
 
