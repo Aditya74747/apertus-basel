@@ -263,7 +263,8 @@ def _fixed(question: str, intent: str, lang: str, lang2: str | None, text: str, 
     """An answer that needs no retrieval and no LLM (hand-over, guardrail refusals)."""
     return Answer(guardrails.privacy_safe_question(question), intent, lang, text, lang2=lang2,
                   visual=static_visual(intent, lang),
-                  suggestions=suggest(intent, lang, question), **kw)
+                  suggestions=[] if intent in guardrails.CLASSIFIER_TECHNICAL_VERDICTS
+                  else suggest(intent, lang, question), **kw)
 
 
 # Closing note when a user's own document has nothing to do with CSS. Humorous and inviting, but no
@@ -478,21 +479,35 @@ def answer_stream(question: str, k: int | None = None, doc: Document | None = No
     yield a
 
 
+def _output_verdict(text: str, sources: list[dict]) -> str:
+    if guardrails.contains_sensitive_data(text) or not scope_policy.output_safe(text, sources):
+        return "off_topic"
+    if not settings.llm_configured:
+        return "ok"
+    verdict = guardrails._ask_model(text)
+    if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:
+        return verdict
+    return "ok" if verdict == "ok" else "off_topic"
+
+
 def _output_allowed(text: str, sources: list[dict]) -> bool:
-    return (not guardrails.contains_sensitive_data(text)
-            and scope_policy.output_safe(text, sources)
-            and (not settings.llm_configured or guardrails._ask_model(text) == "ok"))
+    return _output_verdict(text, sources) == "ok"
 
 
 def _finalize(a: Answer, text: str) -> None:
-    if _output_allowed(text, a.sources):
+    verdict = _output_verdict(text, a.sources)
+    if verdict == "ok":
         a.text = text
         return
-    a.intent = "off_topic"
-    a.text = guardrails.REPLIES["off_topic"].get(a.lang, guardrails.REPLIES["off_topic"]["de"])
+    if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:
+        a.intent = verdict
+        a.text = guardrails.REPLIES[verdict].get(a.lang, guardrails.REPLIES[verdict]["de"])
+    else:
+        a.intent = "off_topic"
+        a.text = guardrails.REPLIES["off_topic"].get(a.lang, guardrails.REPLIES["off_topic"]["de"])
     a.sources = []
     a.calculation = None
     a.bill = None
     a.suggestions = []
     a.visual_messages = None
-    a.visual = static_visual("off_topic", a.lang)
+    a.visual = static_visual(a.intent, a.lang)

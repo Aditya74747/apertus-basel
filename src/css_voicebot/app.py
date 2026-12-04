@@ -290,9 +290,11 @@ def launch(share: bool = False, public_url: str | None = None) -> None:
         import gradio  # noqa: F401
     except ImportError as e:
         raise RuntimeError("The demo UI needs the 'ui' extra: uv sync --extra ui --extra voice") from e
+    from .llm import validate_models
     from .pipeline import index
     from .qr import make_qr
 
+    validate_models()
     index()  # load the corpus now, not on the first visitor's request
     demo = build()
     demo.queue(default_concurrency_limit=settings.concurrency, max_size=64)

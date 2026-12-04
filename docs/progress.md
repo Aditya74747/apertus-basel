@@ -28,6 +28,14 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 7. **Fill in `data/*.txt`** with exact dialect transcripts → real WER per dialect.
 8. **Deliverables:** `technical_report.md` + `TeamName_Report.pdf` (≤ 6 pages; models, versions, licences, data, external services, architecture, limitations), demo video ≤ 2 min, pitch deck ≤ 10 slides, public GitHub repo.
 
+## 2026-12-04: AI assistant — Apertus guardrail configuration and failure handling
+
+- Semantic scope API failures and malformed classifier labels now remain distinct from genuine off-topic classifications. Both fail closed, but technical failures receive a clear technical fallback instead of the generic off-topic response; logs omit prompts, user data and credentials.
+- Unset or blank guard/visual model overrides now use `LLM_NAME`. UI startup performs an optional, best-effort model-list check and continues when the endpoint does not support listing; no per-turn inference was added.
+- Added regression coverage for valid and invalid scope labels, endpoint errors, output-validation failure, model defaults and safe diagnostics. Added test-wide offline LLM isolation so the suite does not call a developer-configured endpoint; model behavior is mocked where needed.
+- **Measured:** full suite 260 passed. No dependencies installed; no commit, push or merge.
+- **Open:** the local `.env` was not read or modified because the file-access request was denied. The requested live end-to-end retest of both insurance questions, including latency and generated answer/source validation, was not run. Verify `GUARD_MODEL` and `VISUAL_MODEL` manually when access is available; local model-list checks are best-effort only.
+
 ## 2026-12-04 (later): AI assistant — targeted privacy and guardrail review fixes
 
 - Emergency, poisoning and self-harm verdicts now take precedence over personal-data handover in `pipeline.prepare`; synthetic mixed-input regressions assert fixed replies and no retrieval or LLM calls.

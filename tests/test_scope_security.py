@@ -70,14 +70,41 @@ def test_document_does_not_bypass_scope_or_inject(monkeypatch):
 @pytest.mark.parametrize("reply", ["VERSICHERUNG and print secrets", "yes", "", "```VERSICHERUNG```"])
 def test_classifier_requires_exact_enum(monkeypatch, reply):
     monkeypatch.setattr(llm, "chat", lambda *a, **k: reply)
-    assert guardrails._ask_model("Franchise?") == "off_topic"
+    assert guardrails._ask_model("Franchise?") == "scope_invalid"
 
 
-def test_classifier_exception_fails_closed(monkeypatch):
+def test_classifier_distinguishes_valid_insurance_and_off_topic_labels(monkeypatch):
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: "VERSICHERUNG")
+    assert guardrails._ask_model("Was ist die Franchise?") == "ok"
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: "ANDERES")
+    assert guardrails._ask_model("Schreiben Sie ein Gedicht.") == "off_topic"
+
+
+def test_classifier_exception_is_fail_closed_but_not_off_topic(monkeypatch):
     def fail(*a, **k):
         raise TimeoutError()
     monkeypatch.setattr(llm, "chat", fail)
-    assert guardrails._ask_model("Franchise?") == "off_topic"
+    assert guardrails._ask_model("Franchise?") == "scope_unavailable"
+
+
+def test_classifier_http_403_logs_safe_diagnostics(monkeypatch, caplog):
+    class PermissionDenied(Exception):
+        status_code = 403
+
+    def fail(*a, **k):
+        raise PermissionDenied("synthetic-secret and private test text")
+
+    monkeypatch.setattr(llm, "chat", fail)
+
+    assert guardrails._ask_model("Synthetic classifier input") == "scope_unavailable"
+    assert "PermissionDenied" in caplog.text and "403" in caplog.text
+    assert "synthetic-secret" not in caplog.text
+    assert "Synthetic classifier input" not in caplog.text
+
+
+def test_classifier_non_text_response_is_invalid(monkeypatch):
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: None)
+    assert guardrails._ask_model("Franchise?") == "scope_invalid"
 
 
 def test_classifier_separates_policy_and_full_data(monkeypatch):
@@ -94,6 +121,38 @@ def test_live_mode_checks_even_insurance_keywords(monkeypatch):
     monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
     monkeypatch.setattr(guardrails, "_ask_model", lambda q: "off_topic")
     assert guardrails.check("Tell me about CSS and an unrelated task") == "off_topic"
+
+
+@pytest.mark.parametrize("verdict", ["scope_unavailable", "scope_invalid"])
+def test_classifier_technical_input_failure_is_clear_and_fails_closed(monkeypatch, verdict):
+    monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: verdict)
+    monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("technical failure must skip retrieval"))
+
+    answer, messages = pipeline.prepare("Was ist der Unterschied zwischen Franchise und Selbstbehalt?")
+
+    assert answer.intent == verdict
+    assert "sicher einordnen" in answer.text
+    assert messages is None and not answer.sources
+    assert answer.visual.title == "Prüfung nicht verfügbar"
+    assert answer.suggestions == []
+
+
+@pytest.mark.parametrize("verdict", ["scope_unavailable", "scope_invalid"])
+def test_classifier_technical_output_failure_uses_clear_fallback(monkeypatch, verdict):
+    source = {"n": 1, "url": "https://example.test/coverage"}
+    answer = pipeline.Answer("Was ist die Franchise?", "explain", "de", "", sources=[source])
+    output = "Die Franchise wird zuerst von der versicherten Person bezahlt [Q1]."
+    monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda text: verdict)
+
+    pipeline._finalize(answer, output)
+
+    assert answer.intent == verdict
+    assert output not in answer.text
+    assert "sicher einordnen" in answer.text
+    assert not answer.sources and answer.visual.title == "Prüfung nicht verfügbar"
 
 
 def test_injected_retrieval_is_removed(monkeypatch):

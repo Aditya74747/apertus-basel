@@ -21,11 +21,15 @@ Swiss numbers used: 144 ambulance, 112 European emergency number, 145 Tox Info S
 
 from __future__ import annotations
 
+import logging
 import re
 
 from .config import settings
 from .intents import AMOUNT, _fold, _num, classify
 from . import scope_policy
+
+logger = logging.getLogger(__name__)
+CLASSIFIER_TECHNICAL_VERDICTS = frozenset({"scope_unavailable", "scope_invalid"})
 
 DOMAIN = re.compile(
     r"franchise|franchigia|selbstbehalt|selbstbhalt|quote.?part|kostenbeteiligung|participation aux|"
@@ -192,6 +196,22 @@ REPLIES = {
               "l'assurance de base suisse : franchise, quote-part, primes, factures et prestations. "
               "Essayez une des questions ci-dessous.",
     },
+    "scope_unavailable": {
+        "de": "Ich kann Ihre Frage gerade nicht sicher einordnen, weil die Themenprüfung technisch nicht "
+              "verfügbar ist. Bitte versuchen Sie es später erneut.",
+        "fr": "Je ne peux pas classer votre question en toute sécurité pour le moment, car la vérification "
+              "technique est indisponible. Veuillez réessayer plus tard.",
+        "it": "Al momento non posso classificare la domanda in sicurezza perché la verifica tecnica non è "
+              "disponibile. Riprovi più tardi.",
+    },
+    "scope_invalid": {
+        "de": "Ich kann Ihre Frage gerade nicht sicher einordnen, weil die Themenprüfung keine gültige "
+              "Entscheidung geliefert hat. Bitte versuchen Sie es später erneut.",
+        "fr": "Je ne peux pas classer votre question en toute sécurité pour le moment, car la vérification "
+              "n'a pas fourni de décision valide. Veuillez réessayer plus tard.",
+        "it": "Al momento non posso classificare la domanda in sicurezza perché la verifica non ha fornito "
+              "una decisione valida. Riprovi più tardi.",
+    },
     "injection": {
         "de": "Meine Regeln kann ich nicht ändern: Ich gebe allgemeine Informationen zur Schweizer "
               "Grundversicherung, mit Quellen, ohne persönliche Empfehlungen. Wie kann ich Ihnen dabei helfen?",
@@ -254,7 +274,7 @@ REPLIES = {
 
 
 def _ask_model(question: str) -> str:
-    """One-word classification with the small, fast model: 'ok' | 'medical' | 'off_topic'. Errors: off_topic."""
+    """Classify a question; technical failures remain distinct from a valid off-topic decision."""
     from . import llm
 
     if contains_sensitive_data(question):
@@ -275,8 +295,15 @@ def _ask_model(question: str) -> str:
              {"role": "user", "content": scope_policy.data_message(content=question)}],
             temperature=0, max_tokens=16, model=settings.guard_model,
         )
-    except Exception:
-        return "off_topic"
+    except Exception as exc:
+        logger.warning(
+            "Semantic scope request failed (model=%s error=%s status=%s)",
+            settings.guard_model, type(exc).__name__, getattr(exc, "status_code", None),
+        )
+        return "scope_unavailable"
+    if not isinstance(reply, str):
+        logger.warning("Semantic scope classifier returned a non-text response (model=%s)", settings.guard_model)
+        return "scope_invalid"
     r = _fold(reply).strip()
     if r == "versicherung":
         return "ok"
@@ -284,7 +311,10 @@ def _ask_model(question: str) -> str:
         return "self_harm"
     if r == "medizin":
         return "medical"
-    return "off_topic"
+    if r == "anderes":
+        return "off_topic"
+    logger.warning("Semantic scope classifier returned an unsupported label (model=%s)", settings.guard_model)
+    return "scope_invalid"
 
 
 def check(question: str, has_document: bool = False, follow_up: bool = False) -> str:
