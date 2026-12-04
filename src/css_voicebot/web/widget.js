@@ -10,6 +10,12 @@
  *   data-contact-url="https://…"  where "contact centre" / "medical advice" link to
  *   data-open="true"             open the assistant right away (demo)
  *   data-mascot="2d"             keep the flat SVG penguin (no WebGL / three.js download)
+ *   data-hide-on="/login,/pay*"  the portal decides: no launcher on these paths (* = prefix)
+ *   data-start="tab"             start tucked away as a small side tab (e.g. on busy pages)
+ *
+ * Visitors can tuck the launcher away themselves (× on the button); it becomes a small "Franzi" tab at
+ * the right edge and stays tucked on the portal's other pages until they bring it back.
+ * JavaScript API for the portal: window.Franzi.hide() / .tuck() / .show() / .open()
  */
 (function () {
   "use strict";
@@ -19,13 +25,13 @@
   var contactUrl = script.dataset.contactUrl || "#";
 
   var TEXTS = {
-    de: { launchSub: "Franzi und unser Team helfen", tease: "Hoi! Ich bin <b>Franzi</b> 🐧 Fragen zu Franchise oder Selbstbehalt? Ich erkläre es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "Franzi fragen", botSub: "Ihr Pinguin für Franchise & Selbstbehalt · sprechen oder tippen", beta: "Beta",
+    de: { hide: "Ausblenden", back: "Franzi wieder anzeigen", launchSub: "Franzi und unser Team helfen", tease: "Hoi! Ich bin <b>Franzi</b> 🐧 Fragen zu Franchise oder Selbstbehalt? Ich erkläre es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "Franzi fragen", botSub: "Ihr Pinguin für Franchise & Selbstbehalt · sprechen oder tippen", beta: "Beta",
           contact: "Kundencenter", contactSub: "Telefon und Kontaktformular", med: "Medizinische Beratung 24 h", medSub: "Telefonische Gesundheitsberatung", close: "Schliessen" },
-    fr: { launchSub: "Franzi et notre équipe vous aident", tease: "Salut ! Je suis <b>Franzi</b> 🐧 Des questions sur la franchise ou la quote-part ? Je vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à Franzi", botSub: "Votre pingouin pour franchise et quote-part · parler ou écrire", beta: "Bêta",
+    fr: { hide: "Masquer", back: "Réafficher Franzi", launchSub: "Franzi et notre équipe vous aident", tease: "Salut ! Je suis <b>Franzi</b> 🐧 Des questions sur la franchise ou la quote-part ? Je vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à Franzi", botSub: "Votre pingouin pour franchise et quote-part · parler ou écrire", beta: "Bêta",
           contact: "Service clientèle", contactSub: "Téléphone et formulaire de contact", med: "Conseil médical 24 h/24", medSub: "Conseil santé par téléphone", close: "Fermer" },
-    it: { launchSub: "Franzi e il nostro team aiutano", tease: "Ciao! Sono <b>Franzi</b> 🐧 Domande su franchigia o aliquota? Le spiego io.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a Franzi", botSub: "Il suo pinguino per franchigia e aliquota · parlare o scrivere", beta: "Beta",
+    it: { hide: "Nascondi", back: "Mostra di nuovo Franzi", launchSub: "Franzi e il nostro team aiutano", tease: "Ciao! Sono <b>Franzi</b> 🐧 Domande su franchigia o aliquota? Le spiego io.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a Franzi", botSub: "Il suo pinguino per franchigia e aliquota · parlare o scrivere", beta: "Beta",
           contact: "Servizio clienti", contactSub: "Telefono e modulo di contatto", med: "Consulenza medica 24 h", medSub: "Consulenza sanitaria telefonica", close: "Chiudi" },
-    en: { launchSub: "Franzi and our team can help", tease: "Hi! I'm <b>Franzi</b> 🐧 Questions about your deductible or co-payment? I'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask Franzi", botSub: "Your penguin for deductible & co-payment · speak or type", beta: "Beta",
+    en: { hide: "Hide", back: "Show Franzi again", launchSub: "Franzi and our team can help", tease: "Hi! I'm <b>Franzi</b> 🐧 Questions about your deductible or co-payment? I'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask Franzi", botSub: "Your penguin for deductible & co-payment · speak or type", beta: "Beta",
           contact: "Contact centre", contactSub: "Phone and contact form", med: "24-hr medical advice", medSub: "Health advice by phone", close: "Close" }
   };
   if (!TEXTS[lang]) lang = "de";
@@ -53,7 +59,19 @@
     ".vb-tease.on{opacity:1;transform:none;pointer-events:auto;cursor:pointer}",
     ".vb-tease b{color:#0077b6}",
     ".vb-tease button{position:absolute;right:6px;top:6px;border:0;background:none;color:#5a6880;font-size:16px;cursor:pointer;width:24px;height:24px;border-radius:50%}",
-    "@media (prefers-reduced-motion:reduce){.vb-launch,.vb-tease{transition:none}.vb-face::before{animation:none;opacity:0}}",
+    ".vb-x{position:fixed;right:18px;bottom:74px;z-index:2147483001;width:26px;height:26px;border-radius:50%;border:0;cursor:pointer;",
+    "background:#fff;color:#0b2a5b;font:600 16px/26px system-ui,sans-serif;box-shadow:0 2px 8px rgba(11,42,91,.25);opacity:0;transform:scale(.8);",
+    "transition:opacity .15s,transform .15s}",
+    ".vb-x.on,.vb-x:focus-visible{opacity:1;transform:none}.vb-x:hover{background:#eef6fc}",
+    "@media (hover:none){.vb-x{opacity:1;transform:none}}",
+    ".vb-tab{position:fixed;right:0;bottom:120px;z-index:2147483000;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;cursor:pointer;",
+    "padding:8px 6px 10px 8px;border-radius:16px 0 0 16px;color:#fff;font:600 12px/1 system-ui,-apple-system,'Segoe UI',sans-serif;",
+    "background:linear-gradient(160deg,#00A5DF,#0077b6);box-shadow:0 6px 18px rgba(0,119,182,.35);transform:translateX(110%);transition:transform .25s ease}",
+    ".vb-tab.on{transform:none}.vb-tab:hover{padding-right:12px}",
+    ".vb-tab img{width:30px;height:30px;border-radius:50%;background:#fff}",
+    ".vb-launch.away{transform:translateX(140%);opacity:0;pointer-events:none}",
+    ".vb-launch{transition:transform .25s ease,opacity .25s ease,box-shadow .18s ease}",
+    "@media (prefers-reduced-motion:reduce){.vb-launch,.vb-tease,.vb-tab,.vb-x{transition:none}.vb-face::before{animation:none;opacity:0}}",
     ".vb-dim{position:fixed;inset:0;background:rgba(15,23,42,.28);z-index:2147482998;display:none}",
     ".vb-menu{position:fixed;right:28px;bottom:100px;z-index:2147482999;width:300px;background:#fff;border-radius:10px;",
     "box-shadow:0 12px 40px rgba(15,23,42,.22);font:15px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;color:#0b2a5b;overflow:hidden;display:none}",
@@ -99,6 +117,15 @@
     if (e.target.tagName !== "BUTTON") openBot();   // the bubble itself opens Franzi directly
   });
 
+  // Tuck away: a small × on the launcher; the side tab brings it back.
+  var hideBtn = document.createElement("button");
+  hideBtn.className = "vb-x"; hideBtn.type = "button"; hideBtn.textContent = "×";
+  hideBtn.setAttribute("aria-label", T.hide); hideBtn.title = T.hide;
+  var tab = document.createElement("button");
+  tab.className = "vb-tab"; tab.type = "button"; tab.setAttribute("aria-label", T.back); tab.title = T.back;
+  tab.innerHTML = mascot + "<span>Franzi</span>";
+  tab.tabIndex = -1;
+
   var menu = document.createElement("div");
   menu.className = "vb-menu";
   menu.setAttribute("role", "menu");
@@ -127,12 +154,47 @@
     if (!panel.src) panel.src = base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1";
     panel.style.display = "block";
     launch.style.display = "none";
+    hideBtn.style.display = "none";
     tease.classList.remove("on");
   }
   function closeBot() {
     panel.style.display = "none";
     launch.style.display = "";
-    launch.focus();
+    if (!launch.classList.contains("away")) { hideBtn.style.display = ""; launch.focus(); }
+  }
+
+  var KEY = "franzi-tucked";
+  function store(v) { try { v ? localStorage.setItem(KEY, "1") : localStorage.removeItem(KEY); } catch (e) {} }
+  function tucked() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
+  function tuck(remember) {
+    setMenu(false);
+    tease.classList.remove("on");
+    launch.classList.add("away"); launch.tabIndex = -1;
+    hideBtn.style.display = "none";
+    tab.classList.add("on"); tab.tabIndex = 0;
+    if (remember) store(true);
+  }
+  function untuck() {
+    launch.classList.remove("away"); launch.tabIndex = 0;
+    hideBtn.style.display = "";
+    tab.classList.remove("on"); tab.tabIndex = -1;
+    store(false);
+    if (penguin) penguin.wave();
+  }
+  var peek = 0;
+  function showX(on) { clearTimeout(peek); if (on) hideBtn.classList.add("on"); else peek = setTimeout(function () { hideBtn.classList.remove("on"); }, 400); }
+  launch.addEventListener("mouseenter", function () { showX(true); });
+  launch.addEventListener("mouseleave", function () { showX(false); });
+  hideBtn.addEventListener("mouseenter", function () { showX(true); });
+  hideBtn.addEventListener("mouseleave", function () { showX(false); });
+  hideBtn.addEventListener("click", function () { tuck(true); tab.focus(); });
+  tab.addEventListener("click", function () { untuck(); launch.focus(); });
+
+  // The portal decides per page: no launcher at all on matching paths.
+  function hiddenHere() {
+    var rules = (script.dataset.hideOn || "").split(",").map(function (r) { return r.trim(); }).filter(Boolean);
+    var path = location.pathname;
+    return rules.some(function (r) { return r.slice(-1) === "*" ? path.indexOf(r.slice(0, -1)) === 0 : path === r; });
   }
 
   launch.addEventListener("click", function () { setMenu(menu.style.display !== "block"); });
@@ -158,15 +220,34 @@
     }).catch(function (e) { console.warn("3D mascot not available", e); });
   }
 
+  var mounted = false;
   function mount() {
+    if (mounted || hiddenHere()) return;
+    mounted = true;
     document.body.appendChild(dim);
     document.body.appendChild(menu);
     document.body.appendChild(launch);
     document.body.appendChild(tease);
     document.body.appendChild(panel);
-    setTimeout(function () { if (menu.style.display !== "block" && panel.style.display !== "block") tease.classList.add("on"); }, 2500);
+    document.body.appendChild(hideBtn);
+    document.body.appendChild(tab);
+    if (tucked() || script.dataset.start === "tab") tuck(false);
+    setTimeout(function () {
+      if (menu.style.display !== "block" && panel.style.display !== "block" && !launch.classList.contains("away")) tease.classList.add("on");
+    }, 2500);
     if (script.dataset.open === "true") openBot();
     if (script.dataset.mascot !== "2d") (window.requestIdleCallback || setTimeout)(mount3d);
   }
+  function unmount() {
+    if (!mounted) return;
+    mounted = false;
+    [dim, menu, launch, tease, panel, hideBtn, tab].forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
+  }
+  window.Franzi = {
+    hide: unmount,                                    // remove from this page (e.g. checkout, login)
+    tuck: function () { if (mounted) tuck(false); }, // side tab only
+    show: function () { mount(); if (mounted) untuck(); },
+    open: function () { mount(); if (mounted) { untuck(); openBot(); } }
+  };
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
 })();
