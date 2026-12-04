@@ -9,9 +9,10 @@
  *   const p = mountPenguin(container, { interactive: true, scale: 1, variant: "claris" })   // null without WebGL
  *   variant: "claris" (bow on the head, lashes) or "claus" (bow tie, hair tuft); same CSS blue + white.
  *   p.setMood("idle" | "listening" | "thinking" | "talking" | "happy")
- *     idle: breathes, blinks; dozes off with floating "Z"s after 3.5 s
+ *     idle: breathes, blinks; after 3 quiet seconds it puts on a little show, one act at a time with
+ *       short pauses: sings (music notes), dances, twirls, looks around, or dozes off with floating "Z"s
  *     listening: puts on the headset (mic glows) · thinking: spiral eyes · talking: megaphone + sound waves
- *   p.wave();  p.hop();  p.dispose();
+ *   p.wave();  p.hop();  p.play("sing" | "dance" | "twirl" | "peek" | "sleep");  p.dispose();
  * Respects prefers-reduced-motion (one still frame, no loop) and pauses when off-screen.
  */
 import {
@@ -51,6 +52,12 @@ const zTexture = () => canvasTexture((g, n) => {
   g.textAlign = "center"; g.textBaseline = "middle";
   g.lineWidth = n * 0.08; g.strokeStyle = "#ffffff"; g.strokeText("Z", n / 2, n / 2);
   g.fillStyle = "#0B2A5B"; g.fillText("Z", n / 2, n / 2);
+});
+const noteTexture = (glyph) => canvasTexture((g, n) => {
+  g.font = `900 ${n * 0.78}px system-ui, "Apple Symbols", "Segoe UI Symbol", sans-serif`;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.lineWidth = n * 0.09; g.strokeStyle = "#ffffff"; g.strokeText(glyph, n / 2, n / 2);
+  g.fillStyle = "#0077B6"; g.fillText(glyph, n / 2, n / 2);
 });
 const spiralTexture = () => canvasTexture((g, n) => {
   g.fillStyle = "#ffffff"; g.beginPath(); g.arc(n / 2, n / 2, n * 0.48, 0, Math.PI * 2); g.fill();
@@ -193,6 +200,11 @@ function buildPenguin(variant = "claris") {
   // Sleeping Zs above the head.
   const zMat = () => new SpriteMaterial({ map: zTexture(), transparent: true, opacity: 0, depthWrite: false });
   const zs = [0, 1, 2].map(() => { const z = new Sprite(zMat()); root.add(z); return z; });
+  // Music notes for singing and dancing.
+  const notes = ["\u266A", "\u266B", "\u266A", "\u266B"].map(gl => {
+    const n = new Sprite(new SpriteMaterial({ map: noteTexture(gl), transparent: true, opacity: 0, depthWrite: false }));
+    root.add(n); return n;
+  });
 
   // Thinking eyes: spirals that replace the pupils and spin.
   const spirals = [];
@@ -249,8 +261,12 @@ function buildPenguin(variant = "claris") {
     }
   }
 
-  return { root, body, eyes, beak, flippers, micMat, headset, mega, waves, zs, spirals };
+  return { root, body, eyes, beak, flippers, micMat, headset, mega, waves, zs, spirals, notes };
 }
+
+// Quiet-time acts, in seconds. One plays at a time, never the same twice in a row, with a short pause between.
+const ACTS = { sing: 6, dance: 6.5, twirl: 2.8, peek: 4.2, sleep: 7 };
+const PAUSE = 2.2;
 
 export function mountPenguin(container, { interactive = true, scale = 1, variant = "claris" } = {}) {
   let renderer;
@@ -284,7 +300,8 @@ export function mountPenguin(container, { interactive = true, scale = 1, variant
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clock = new Timer();
   let mood = "idle", moodSince = 0, waveUntil = 0, hopUntil = 0, nextBlink = 1.5, blinkT = -1;
-  const state = { headset: 0, mega: 0, sleep: 0 };
+  const state = { headset: 0, mega: 0, sleep: 0, notes: 0 };
+  let act = null, actStart = 0, actEnd = 0, lastAct = "sleep";
   let look = { x: 0, y: 0 }, lookTarget = { x: 0, y: 0 };
   let visible = true, raf = 0, disposed = false;
 
@@ -307,7 +324,7 @@ export function mountPenguin(container, { interactive = true, scale = 1, variant
   if (interactive && !reduced) window.addEventListener("pointermove", onPointer, { passive: true });
 
   function pose(t) {
-    const { root, body, eyes, beak, flippers, micMat, headset, mega, waves, zs, spirals } = p;
+    const { root, body, eyes, beak, flippers, micMat, headset, mega, waves, zs, spirals, notes } = p;
     // Defaults (idle)
     let breathe = 1 + Math.sin(t * 2.2) * 0.018;
     let sway = Math.sin(t * 0.9) * 0.05;
@@ -316,10 +333,43 @@ export function mountPenguin(container, { interactive = true, scale = 1, variant
     let beakOpen = 1;
     let micGlow = 0;
 
-    let headsetOn = 0, megaOn = 0, sleepy = 0, swirl = false;
+    let headsetOn = 0, megaOn = 0, sleepy = 0, swirl = false, notesOn = 0, happyEyes = 0, stepX = 0;
     const busy = t < waveUntil || t < hopUntil;
-    if (mood === "idle" && !busy && t - moodSince > 3.5) {   // dozes off after a few quiet seconds
-      sleepy = 1; breathe = 1 + Math.sin(t * 1.3) * 0.03; sway = Math.sin(t * 0.6) * 0.07; lean = 0.08;
+    if (mood === "idle" && !busy && t - moodSince > 3) {   // quiet time: a little show
+      if (!act || t > actEnd + PAUSE) {
+        const pool = Object.keys(ACTS).filter(a => a !== lastAct);
+        act = lastAct = pool[Math.floor(Math.random() * pool.length)];
+        actStart = t; actEnd = t + ACTS[act];
+      }
+      const k = (t - actStart) / ACTS[act];
+      if (k < 1) {
+        const a = t - actStart;
+        if (act === "sing") {            // eyes closed, beak to the beat, one flipper out like a crooner
+          const phrase = Math.sin(a * 1.6) > -0.6;
+          beakOpen = 1 + (phrase ? Math.abs(Math.sin(a * 7)) * 0.6 : 0);
+          sway = Math.sin(a * 2.4) * 0.12; happyEyes = 1; notesOn = 1;
+          raiseL = 1.5 + Math.sin(a * 2.4) * 0.35; raiseR = 0.5 + Math.abs(Math.sin(a * 2.4)) * 0.4;
+          lean = -0.08;
+        } else if (act === "dance") {    // side steps, flippers alternate, a hop on the beat
+          const beat = a * 6;
+          bounce = Math.abs(Math.sin(beat)) * 0.16;
+          sway = Math.sin(beat / 2) * 0.16; yaw = Math.sin(beat / 2) * 0.35;
+          stepX = Math.sin(beat / 2) * 0.12;
+          raiseL = 1.2 + Math.sin(beat) * 0.9; raiseR = 1.2 - Math.sin(beat) * 0.9;
+          notesOn = 0.6; happyEyes = Math.sin(beat / 4) > 0.3 ? 1 : 0;
+        } else if (act === "twirl") {    // hop, full spin, small bow
+          const s = Math.min(1, a / 1.5), e = s * s * (3 - 2 * s);
+          yaw = e * Math.PI * 2; bounce = Math.sin(Math.PI * s) * 0.35;
+          raiseL = raiseR = 1.7;
+          if (a > 1.6) { const b = Math.sin(Math.PI * Math.min(1, (a - 1.6) / 1.1)); lean = b * 0.45; raiseL = raiseR = 0.4; happyEyes = b > 0.2 ? 1 : 0; }
+        } else if (act === "peek") {     // flipper over the eyes, looks left, then right, head tilt
+          raiseR = 2.35; yaw = Math.sin(a * 1.5) * 0.65; sway = Math.sin(a * 3) * 0.06 + 0.08; lean = -0.1;
+        } else {                         // dozes off with floating Zs
+          sleepy = 1; breathe = 1 + Math.sin(t * 1.3) * 0.03; sway = Math.sin(t * 0.6) * 0.07; lean = 0.08;
+        }
+      }
+    } else if (mood !== "idle" || busy) {
+      act = null;
     }
     if (mood === "listening") {          // puts the headset on, leans in, mic glows
       headsetOn = 1;
@@ -358,7 +408,8 @@ export function mountPenguin(container, { interactive = true, scale = 1, variant
     root.rotation.y = yaw + look.x * 0.45;
     body.rotation.x = lean + look.y * 0.18;
     root.position.y = 0.05 + bounce;
-    eyes.forEach(e => { e.scale.y = sleepy ? 0.09 : lid; e.visible = !swirl; });
+    root.position.x += (stepX - root.position.x) * 0.2;
+    eyes.forEach(e => { e.scale.y = sleepy ? 0.09 : happyEyes ? 0.3 : lid; e.visible = !swirl; });
     spirals.forEach((sp, i) => { sp.visible = swirl; sp.rotation.z = (i ? -1 : 1) * t * 5; });
 
     // Props ease in and out.
@@ -382,6 +433,14 @@ export function mountPenguin(container, { interactive = true, scale = 1, variant
       z.position.set(0.75 + k * 0.5, 1.25 + k * 0.9, 0.2);
       z.scale.setScalar(0.22 + k * 0.25);
       z.material.opacity = state.sleep * Math.sin(Math.PI * k);
+    });
+    state.notes += (notesOn - state.notes) * 0.12;
+    notes.forEach((n, i) => {
+      const k = ((t * 0.45 + i / 4) % 1), side = i % 2 ? -1 : 1;
+      n.position.set(side * (0.62 + k * 0.4) + Math.sin(t * 3 + i) * 0.08, 0.75 + k * 1.1, 0.4);
+      n.scale.setScalar(0.5 + k * 0.25);
+      n.material.rotation = Math.sin(t * 4 + i) * 0.3;
+      n.material.opacity = state.notes * Math.min(1, Math.sin(Math.PI * k) * 1.6);
     });
     beak.scale.set(1, beakOpen, 1);
     flippers[0].rotation.z += (-raiseL - flippers[0].rotation.z) * 0.2;
@@ -412,6 +471,11 @@ export function mountPenguin(container, { interactive = true, scale = 1, variant
     },
     wave() { clock.update(); waveUntil = clock.getElapsed() + 1.6; moodSince = waveUntil; kick(); },
     hop() { clock.update(); hopUntil = clock.getElapsed() + 0.6; moodSince = hopUntil; kick(); },
+    play(name) {   // start a quiet-time act now ("sing" | "dance" | "twirl" | "peek" | "sleep")
+      if (!ACTS[name]) return;
+      clock.update(); const t = clock.getElapsed();
+      mood = "idle"; moodSince = t - 3.01; act = lastAct = name; actStart = t; actEnd = t + ACTS[name]; kick();
+    },
     dispose() {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
