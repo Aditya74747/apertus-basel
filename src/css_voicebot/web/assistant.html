@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<title>Digitaler Assistent · Franchise & Selbstbehalt</title>
+<title>Franzi · Franchise & Selbstbehalt einfach erklärt</title>
 <style>
   :root { --ink:#0b2a5b; --muted:#5a6880; --line:#e3e8ef; --soft:#f4f7fb; --accent:#1d5fbf; --accent-ink:#fff;
           --franchise:#3f6fd1; --sb:#e39b2d; --insurer:#3aa38a; --warn:#fff6e0; }
@@ -96,22 +96,22 @@
 const params = new URLSearchParams(location.search);
 let lang = (params.get("lang") || "de").slice(0, 2);
 const TXT = {
-  de: { title:"Digitaler Assistent", subtitle:"Franchise & Selbstbehalt einfach erklärt", newChat:"Neues Gespräch", close:"Schliessen",
+  de: { title:"Franzi", subtitle:"Ihr Pinguin für Franchise & Selbstbehalt", newChat:"Neues Gespräch", close:"Schliessen",
         notice:"Allgemeine Informationen mit Quellen, keine persönliche Beratung. Bitte keine Versichertennummer und keine Gesundheitsdaten nennen. Das Gespräch wird nicht gespeichert.",
         placeholder:"Frage tippen oder 🎤 drücken…", mic:"Sprechen (nochmals drücken zum Beenden)", send:"Senden",
         human:"Mit einer Person sprechen", powered:"Antworten von Apertus v1.5 · können Fehler enthalten",
-        hello:"Grüezi! Ich erkläre Ihnen, wie Franchise und Selbstbehalt funktionieren, auch an einem Rechenbeispiel. Sie können sprechen (auch Mundart) oder tippen.",
+        hello:"Grüezi, ich bin **Franzi**! Ich erkläre Ihnen, wie Franchise und Selbstbehalt funktionieren, auch an einem Rechenbeispiel. Sie können sprechen (auch Mundart) oder tippen.",
         chips:["Was ist der Unterschied zwischen Franchise und Selbstbehalt?","Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?","Ich habe eine Rechnung bekommen. Muss ich die selber bezahlen?","Welche Franchise soll ich wählen?"],
         listening:"Ich höre zu… nochmals 🎤 drücken zum Beenden.", transcribing:"Transkribiere…", checkTranscript:"Bitte prüfen und bei Bedarf korrigieren, dann senden.",
         noMic:"Kein Mikrofon verfügbar. Bitte tippen Sie Ihre Frage.", thinking:"Suche in den Quellen…", error:"Das hat nicht geklappt. Bitte nochmals versuchen oder mit einer Person sprechen.",
         remembered:"Gemerkt:", bill:"Rechnung", franchise:"Franchise", used:"schon bezahlt", exhausted:"ausgeschöpft", child:"Kind", forget:"Vergessen",
         youPay:"Sie zahlen", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Versicherung", steps:"Rechenweg anzeigen", sources:"Quellen",
         external:"Spracherkennung über einen externen Dienst (ElevenLabs).", local:"Spracherkennung lokal (Whisper).", offline:"Demo-Modus ohne Sprachmodell: Antworten zeigen nur Berechnung und Quellen." },
-  fr: { title:"Assistant numérique", subtitle:"Franchise et quote-part expliquées simplement", newChat:"Nouvelle conversation", close:"Fermer",
+  fr: { title:"Franzi", subtitle:"Votre pingouin pour franchise et quote-part", newChat:"Nouvelle conversation", close:"Fermer",
         notice:"Informations générales avec sources, pas de conseil personnel. Ne communiquez ni numéro d'assuré ni données de santé. La conversation n'est pas enregistrée.",
         placeholder:"Écrire une question ou appuyer sur 🎤…", mic:"Parler (appuyer à nouveau pour terminer)", send:"Envoyer",
         human:"Parler à une personne", powered:"Réponses d'Apertus v1.5 · peuvent contenir des erreurs",
-        hello:"Bonjour ! Je vous explique comment fonctionnent la franchise et la quote-part, aussi avec un exemple chiffré. Vous pouvez parler ou écrire.",
+        hello:"Bonjour, je suis **Franzi** ! Je vous explique comment fonctionnent la franchise et la quote-part, aussi avec un exemple chiffré. Vous pouvez parler ou écrire.",
         chips:["Quelle est la différence entre franchise et quote-part ?","Ma franchise est de 300 francs, la facture de 1000 francs. Combien dois-je payer ?","J'ai reçu une facture. Dois-je tout payer moi-même ?","Quelle franchise dois-je choisir ?"],
         listening:"J'écoute… appuyez à nouveau sur 🎤 pour terminer.", transcribing:"Transcription…", checkTranscript:"Vérifiez et corrigez si nécessaire, puis envoyez.",
         noMic:"Pas de microphone disponible. Veuillez écrire votre question.", thinking:"Recherche dans les sources…", error:"Cela n'a pas fonctionné. Réessayez ou parlez à une personne.",

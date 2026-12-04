@@ -19,13 +19,13 @@
   var contactUrl = script.dataset.contactUrl || "#";
 
   var TEXTS = {
-    de: { assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "Digitaler Assistent", botSub: "Franchise & Selbstbehalt einfach erklärt · sprechen oder tippen", beta: "Beta",
+    de: { assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "Franzi fragen", botSub: "Ihr Pinguin für Franchise & Selbstbehalt · sprechen oder tippen", beta: "Beta",
           contact: "Kundencenter", contactSub: "Telefon und Kontaktformular", med: "Medizinische Beratung 24 h", medSub: "Telefonische Gesundheitsberatung", close: "Schliessen" },
-    fr: { assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Assistant numérique", botSub: "Franchise et quote-part expliquées simplement · parler ou écrire", beta: "Bêta",
+    fr: { assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à Franzi", botSub: "Votre pingouin pour franchise et quote-part · parler ou écrire", beta: "Bêta",
           contact: "Service clientèle", contactSub: "Téléphone et formulaire de contact", med: "Conseil médical 24 h/24", medSub: "Conseil santé par téléphone", close: "Fermer" },
-    it: { assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Assistente digitale", botSub: "Franchigia e aliquota spiegate semplicemente · parlare o scrivere", beta: "Beta",
+    it: { assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a Franzi", botSub: "Il suo pinguino per franchigia e aliquota · parlare o scrivere", beta: "Beta",
           contact: "Servizio clienti", contactSub: "Telefono e modulo di contatto", med: "Consulenza medica 24 h", medSub: "Consulenza sanitaria telefonica", close: "Chiudi" },
-    en: { assist: "Do you need assistance?", help: "Get help", bot: "Digital assistant", botSub: "Deductible & co-payment explained · speak or type", beta: "Beta",
+    en: { assist: "Do you need assistance?", help: "Get help", bot: "Ask Franzi", botSub: "Your penguin for deductible & co-payment · speak or type", beta: "Beta",
           contact: "Contact centre", contactSub: "Phone and contact form", med: "24-hr medical advice", medSub: "Health advice by phone", close: "Close" }
   };
   if (!TEXTS[lang]) lang = "de";
