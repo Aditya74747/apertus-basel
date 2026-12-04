@@ -216,6 +216,11 @@ def test_markdown_is_escaped_and_citations_become_links():
     assert "<script>" not in html and "<strong>fett</strong>" in html and 'href="#src-2"' in html
 
 
+def test_round_bracket_citations_become_links():
+    html = md("Franchise (Q1, Q3) und Selbstbehalt (Q2).")
+    assert 'href="#src-1"' in html and 'href="#src-3"' in html and 'href="#src-2"' in html and "(Q" not in html
+
+
 def test_answer_card_renders():
     from css_voicebot.pipeline import Answer
 

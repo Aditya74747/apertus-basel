@@ -54,7 +54,8 @@ def md(text: str) -> str:
     """Tiny Markdown subset -> HTML: **bold**, lists, paragraphs, [Q1] citation chips. Escapes everything else."""
     t = html.escape(text)
     t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
-    t = re.sub(r"\[((?:Q\d+(?:,\s*)?)+)\]", lambda m: "".join(
+    # Citations as [Q1], [Q1, Q2] or (Q1, Q3): the model uses both bracket styles.
+    t = re.sub(r"[\[(]((?:Q\d+(?:,\s*)?)+)[\])]", lambda m: "".join(
         f'<a class="cite" href="#src-{n}">{n}</a>' for n in re.findall(r"Q(\d+)", m.group(1))), t)
     t = re.sub(r"(</a>)\s*(?=<a class=\"cite\")", r"\1", t)
     out, items = [], []
