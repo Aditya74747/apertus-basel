@@ -205,3 +205,8 @@ when CUDA DLLs are missing.
 
 - Jiaqi decided the names: **Claris** (female, bow + lashes) and **Claus** (male, bow tie + tuft), replacing Franzi / Luca. Both start with C-S like CSS. JS API is `window.Claris` (`window.Franzi` stays as an alias); storage keys renamed (`claris-*`).
 - The pair is called **CSTwin**. The help-menu entry is now "CSTwin fragen / Ask CSTwin" as a gradient card with both penguin faces (new `penguin-claris.svg`, `penguin-claus.svg`) that say "Hoi! / Grüezi!" on hover; the launcher and greeting bubble mention CSTwin. de/fr/it/en. Tests 148 passed.
+
+### 2026-12-04 · Jiaqi + Claude · quiet-time show for the penguins
+
+- Asked by Jiaqi: when nobody talks to it, the 3D penguin no longer only dozes off. After 3 quiet seconds it plays one act at a time with short pauses, never the same twice in a row: **sing** (eyes closed, beak to the beat, floating music notes), **dance** (side steps, alternating flippers, hops), **twirl** (hop, full spin, little bow), **peek** (looks around), **sleep** (Zzz). `p.play(name)` starts an act directly. Reduced motion still shows one still frame.
+- Launcher: the 3D stage is larger (same penguin size) so the notes fit; the wave repeats every 30 s instead of 15 s, the acts fill the time in between.
