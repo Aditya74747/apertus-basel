@@ -125,7 +125,7 @@ STATIC = {
         "refer_personal_data": Visual("Ihre Daten bleiben bei Ihnen", "🔒", "Kein Zugriff auf Konten", [
             Branch("🛑", "Bitte nicht nennen", ["Versichertennummer", "Rechnungsdetails"]),
             Branch("📄", "Ihre Abrechnungen", ["sicher im Portal myCSS"]),
-            Branch("📞", "Persönliche Fragen", ["CSS-Kundencenter"]),
+            Branch("📞", "Persönliche Fragen", ["CSS-Kundencenter", "0844 277 277"]),
             Branch("💡", "Was ich kann", ["allgemein erklären", "Beispiele rechnen"])]),
         "off_topic": Visual("Dazu kann ich helfen", "🇨🇭", "Grundversicherung", [
             Branch("💰", "Franchise", ["Höhe, Wechsel, Wirkung"]),
@@ -134,9 +134,22 @@ STATIC = {
             Branch("📞", "Weitere Hilfe", ["Ombudsstelle", "priminfo.admin.ch"])]),
         "medical": Visual("Keine medizinische Beratung", "🩺", "Ihre Gesundheit", [
             Branch("👤", "Hausarzt / Hausärztin", ["erste Anlaufstelle"]),
-            Branch("📞", "Telemedizin", ["telefonische Beratung"]),
+            Branch("📞", "Medizinische Beratung", ["CSS 24/7:", "+41 58 277 77 77"]),
             Branch("💊", "Apotheke", ["Fragen zu Medikamenten"]),
-            Branch("⚠️", "Notfall", ["Telefon 144"])]),
+            Branch("🚨", "Notfall: 144", ["Sanität", "oder 112"])]),
+        "emergency": Visual("Notfall: sofort anrufen", "🚨", "Hilfe holen", [
+            Branch("🚑", "144", ["Sanität / Ambulanz", "rund um die Uhr"]),
+            Branch("🆘", "112", ["Europäischer Notruf"]),
+            Branch("☠️", "145", ["Tox Info Suisse", "bei Vergiftungen"]),
+            Branch("💬", "143", ["Die Dargebotene Hand", "Reden hilft"])]),
+        "poison": Visual("Vergiftung: sofort anrufen", "☠️", "Tox Info Suisse", [
+            Branch("📞", "145", ["Tox Info Suisse", "rund um die Uhr"]),
+            Branch("🚑", "144", ["bei Bewusstlosigkeit", "oder Atemnot"]),
+            Branch("🆘", "112", ["Europäischer Notruf"])]),
+        "self_harm": Visual("Sie sind nicht allein", "💬", "Reden hilft", [
+            Branch("📞", "143", ["Die Dargebotene Hand", "rund um die Uhr, anonym"]),
+            Branch("🧒", "147", ["Pro Juventute", "Kinder und Jugendliche"]),
+            Branch("🚑", "144", ["bei akuter Gefahr"])]),
     },
     "fr": {
         "explain": Visual("Franchise et quote-part", "🏛️", "Assurance de base", [
@@ -147,7 +160,7 @@ STATIC = {
         "refer_personal_data": Visual("Vos données restent chez vous", "🔒", "Pas d'accès aux comptes", [
             Branch("🛑", "Ne pas communiquer", ["numéro d'assuré", "détails de facture"]),
             Branch("📄", "Vos décomptes", ["portail myCSS"]),
-            Branch("📞", "Questions personnelles", ["service clientèle CSS"]),
+            Branch("📞", "Questions personnelles", ["service clientèle CSS", "0844 277 277"]),
             Branch("💡", "Ce que je fais", ["expliquer", "calculer des exemples"])]),
         "off_topic": Visual("Je peux vous aider pour", "🇨🇭", "Assurance de base", [
             Branch("💰", "Franchise", ["montant, changement"]),
@@ -156,9 +169,22 @@ STATIC = {
             Branch("📞", "Autre aide", ["médiateur", "priminfo.admin.ch"])]),
         "medical": Visual("Pas de conseil médical", "🩺", "Votre santé", [
             Branch("👤", "Médecin de famille", ["premier contact"]),
-            Branch("📞", "Télémédecine", ["conseil par téléphone"]),
+            Branch("📞", "Conseil médical", ["CSS 24 h/24 :", "+41 58 277 77 77"]),
             Branch("💊", "Pharmacie", ["questions sur les médicaments"]),
-            Branch("⚠️", "Urgence", ["téléphone 144"])]),
+            Branch("🚨", "Urgence : 144", ["ambulance", "ou 112"])]),
+        "emergency": Visual("Urgence : appelez maintenant", "🚨", "Obtenir de l'aide", [
+            Branch("🚑", "144", ["ambulance", "24 h/24"]),
+            Branch("🆘", "112", ["numéro d'urgence européen"]),
+            Branch("☠️", "145", ["Tox Info Suisse", "intoxications"]),
+            Branch("💬", "143", ["La Main Tendue", "parler aide"])]),
+        "poison": Visual("Intoxication : appelez", "☠️", "Tox Info Suisse", [
+            Branch("📞", "145", ["Tox Info Suisse", "24 h/24"]),
+            Branch("🚑", "144", ["perte de connaissance", "difficultés à respirer"]),
+            Branch("🆘", "112", ["numéro d'urgence européen"])]),
+        "self_harm": Visual("Vous n'êtes pas seul·e", "💬", "Parler aide", [
+            Branch("📞", "143", ["La Main Tendue", "24 h/24, anonyme"]),
+            Branch("🧒", "147", ["Pro Juventute", "enfants et jeunes"]),
+            Branch("🚑", "144", ["danger immédiat"])]),
     },
 }
 

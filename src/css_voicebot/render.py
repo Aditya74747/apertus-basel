@@ -39,8 +39,11 @@ INTENT_BADGE = {
     "off_topic": ("🚫", "Nicht mein Thema", "Hors sujet", "slate"),
     "injection": ("🛡️", "Regeln bleiben", "Règles maintenues", "slate"),
     "medical": ("🩺", "Keine medizinische Beratung", "Pas de conseil médical", "red"),
+    "emergency": ("🚨", "Notfall: 144", "Urgence : 144", "red"),
+    "poison": ("☠️", "Vergiftung: 145", "Intoxication : 145", "red"),
+    "self_harm": ("💬", "Hilfe: 143", "Aide : 143", "red"),
 }
-METHOD = {"pdf-text": "PDF-Text", "pdf-ocr": "Texterkennung (OCR)", "image-ocr": "Texterkennung (OCR)"}
+METHOD = {"pdf-text": "PDF-Text"}
 
 
 def _l(lang: str) -> dict:

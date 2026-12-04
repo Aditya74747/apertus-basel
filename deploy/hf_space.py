@@ -79,12 +79,15 @@ def build() -> Path:
     for f in ("__init__.py", "retrieve.py"):
         shutil.copy(ROOT / "scraper" / "src" / "bag_scraper" / f, STAGE / "src" / "bag_scraper" / f)
     shutil.copy(ROOT / "knowledge" / VARIABLES["RAG_FILE"], STAGE / "knowledge" / VARIABLES["RAG_FILE"])
+    (STAGE / "data").mkdir()  # the synthetic sample bills behind the "Beispielrechnung" buttons
+    for pdf in ("synthetic_leistungsabrechnung.pdf", "synthetic_leistungsabrechnung_v2.pdf"):
+        shutil.copy(ROOT / "data" / pdf, STAGE / "data" / pdf)
     (STAGE / "app.py").write_text(APP_PY, encoding="utf-8")
     (STAGE / "README.md").write_text(README.format(gradio=gradio.__version__), encoding="utf-8")
     (STAGE / "requirements.txt").write_text(
         "openai>=1.50\npython-dotenv>=1.0\nhttpx>=0.27\nqrcode[pil]>=8.0\n"
-        # documents: PDF text, scanned-PDF rendering, local OCR for photos (CPU only, no system packages)
-        "pypdf>=5.0\npypdfium2>=4.30\nrapidocr-onnxruntime>=1.4\nnumpy\npillow\n", encoding="utf-8"
+        # text PDFs only (no images, no OCR: data protection)
+        "pypdf>=5.0\n", encoding="utf-8"
     )
     return STAGE
 

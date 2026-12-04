@@ -12,7 +12,9 @@ Legend: impact on judging (H/M/L) · effort (S ≈ hours, M ≈ half a day, L �
 | 1 | [Conversation memory within a session (chat history)](#1-conversation-memory-chat-history) | H | M | proposed (Aditya) |
 | 1b | Infographic above each answer, follow-up buttons, "Selbst rechnen" calculator | H | M | **built** (branch `aditya/multimodal-ui`) |
 | 1c | Topic guardrails (off-topic, prompt injection, medical advice) | H | S | **built** (branch `aditya/multimodal-ui`) |
-| 2 | [Camera: photograph a bill or letter and ask about it](#2-camera-photograph-a-bill-or-letter) | M | L | **built** (branch `aditya/multimodal-ui`): photo/PDF, local OCR, redaction, bill check. Was out of scope in the handoff: team to confirm in issue #1 |
+| 2 | [Camera: photograph a bill or letter and ask about it](#2-camera-photograph-a-bill-or-letter) | M | L | **removed** (Aditya, 2026-12-04): photos of real bills are personal health data. Replaced by one-tap synthetic sample bills + text-PDF upload |
+| 2b | App-style UI: help sheet with "KI-Assistent" row, chat bubbles, phone frame on desktop | H | M | **built** (branch `aditya/privacy-medical-safety`) |
+| 2c | Emergency and medical safety (144/112/145/143/147, CSS 24/7 medical line) | H | S | **built** (branch `aditya/privacy-medical-safety`) |
 | 3 | [Apertus-based intent classifier](#3-apertus-based-intent-classifier) | H | M | open task |
 | 4 | [Bill view: explain a synthetic bill line by line](#4-bill-view-explain-a-synthetic-bill-line-by-line) | H | M | proposed by Sooraj/Codex |
 | 5 | [Read answers aloud (TTS)](#5-read-answers-aloud-tts) | M | S | stretch goal of the challenge |

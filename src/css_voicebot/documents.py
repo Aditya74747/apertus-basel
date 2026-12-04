@@ -1,23 +1,22 @@
-"""Read uploaded or photographed documents (PDF, image), remove personal data, recognise bills.
+"""Read text PDFs (e.g. the synthetic sample bills), remove personal data, recognise and check bills.
 
-Everything runs locally: PDF text with pypdf, scanned PDFs rendered with pypdfium2, OCR with RapidOCR
-(open weights, ONNX on CPU). Nothing is stored; the caller deletes files after use.
+**No photos, no images, no OCR.** Photos of real bills or letters are personal health data, which the
+challenge rules (and Swiss data protection) do not allow the prototype to process. Only PDFs with
+embedded text are accepted, checked by content (not file name); scanned PDFs are refused.
+The UI offers the synthetic sample bills with one tap, so the demo needs no upload at all.
 
-Challenge rules: real bills contain personal health data, which the prototype must not process.
-The UI says to use the synthetic sample bills only, and `redact()` strips names, insurance numbers,
-addresses and dates of birth before any text reaches the language model.
+Text is read locally with pypdf. `redact()` still strips names, insurance numbers and addresses
+before any text reaches the language model, and nothing is stored.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from functools import lru_cache
 from pathlib import Path
 
 from .calculator import CostSplit, split_bill
 
-IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".heic"}
 MAX_PDF_PAGES = 5
 MAX_CHARS_FOR_MODEL = 3500
 
@@ -26,7 +25,7 @@ MAX_CHARS_FOR_MODEL = 3500
 class Document:
     name: str
     text: str                  # redacted text (safe to send to the model)
-    method: str                # pdf-text | pdf-ocr | image-ocr
+    method: str                # pdf-text (images and scans are not accepted)
     removed: list[str] = field(default_factory=list)  # what kind of personal data was removed
     bill: "Bill | None" = None
 
@@ -37,83 +36,38 @@ class Document:
 
 # --------------------------------------------------------------------------- text extraction
 
-@lru_cache(maxsize=1)
-def _ocr_engine():
-    try:
-        from rapidocr_onnxruntime import RapidOCR
-    except ImportError as e:
-        raise RuntimeError("Image reading needs the 'ui' extra: uv sync --extra ui") from e
-    return RapidOCR()
-
-
-def _ocr_lines(image) -> str:
-    """OCR an image (path or PIL image) and rebuild reading-order lines from the text boxes.
-
-    RapidOCR returns one box per table cell; boxes whose vertical centres are close form one line,
-    sorted left to right. That turns a bill table back into rows like 'Konsultation 180.00 180.00 0.00 0.00'.
-    """
-    import numpy as np
-
-    if not isinstance(image, (str, Path)):
-        image = np.array(image.convert("RGB"))
-    import math
-
-    result, _ = _ocr_engine()(image if not isinstance(image, Path) else str(image))
-    result = result or []
-    # Phone photos are tilted: estimate the skew from the boxes' top edges (median angle of wide boxes)
-    # and straighten the coordinates, otherwise cells of one table row land on different lines.
-    angles = sorted(math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) for p, _, _ in result
-                    if p[1][0] - p[0][0] > 40)
-    tilt = angles[len(angles) // 2] if angles else 0.0
-    boxes = []
-    for pts, text, _score in result:
-        xs = [p[0] for p in pts]
-        ys = [p[1] - p[0] * math.tan(tilt) for p in pts]  # y in the straightened frame
-        boxes.append(((min(ys) + max(ys)) / 2, max(ys) - min(ys), min(xs), text))
-    boxes.sort()
-    lines: list[list] = []
-    for y, h, x, text in boxes:
-        if lines and abs(y - lines[-1][0]) < 0.6 * max(h, lines[-1][1]):
-            lines[-1][2].append((x, text))
-        else:
-            lines.append([y, h, [(x, text)]])
-    return "\n".join(" ".join(t for _, t in sorted(cells)) for _, _, cells in lines)
+class DocumentRejected(ValueError):
+    """The file may not be processed (image, scan, not a PDF). The message is shown to the user."""
 
 
 def extract_text(path: str | Path) -> tuple[str, str]:
-    """(raw text, method). PDFs: embedded text, else OCR of the rendered pages. Images: OCR."""
+    """(text, method) of a text PDF. Images and scanned PDFs are rejected on purpose (data protection)."""
     path = Path(path)
-    if path.suffix.lower() == ".pdf":
-        import pypdf
+    with open(path, "rb") as f:
+        head = f.read(5)
+    if head != b"%PDF-":  # check the content, so a renamed photo is refused too
+        raise DocumentRejected("not_pdf")
+    import pypdf
 
-        reader = pypdf.PdfReader(str(path))
-        text = "\n".join((p.extract_text() or "") for p in reader.pages[:MAX_PDF_PAGES])
-        if len(re.sub(r"\W", "", text)) >= 50:
-            return text, "pdf-text"
-        import pypdfium2 as pdfium  # scanned PDF: render and OCR
-
-        pdf = pdfium.PdfDocument(str(path))
-        pages = [_ocr_lines(pdf[i].render(scale=2).to_pil()) for i in range(min(len(pdf), MAX_PDF_PAGES))]
-        return "\n".join(pages), "pdf-ocr"
-    if path.suffix.lower() in IMAGE_SUFFIXES:
-        from PIL import Image, ImageOps
-
-        img = ImageOps.exif_transpose(Image.open(path))  # phone photos carry their rotation in EXIF
-        img.thumbnail((2000, 2000))
-        return _ocr_lines(img), "image-ocr"
-    raise ValueError(f"Unsupported file type: {path.suffix} (PDF or image)")
+    reader = pypdf.PdfReader(str(path))
+    if len(reader.pages) > MAX_PDF_PAGES:
+        raise DocumentRejected("too_long")
+    text = "\n".join((p.extract_text() or "") for p in reader.pages)
+    if len(re.sub(r"\W", "", text)) < 50:
+        raise DocumentRejected("scan")  # a scan is a photo inside a PDF: not processed
+    return text, "pdf-text"
 
 
 # --------------------------------------------------------------------------- personal data
 
-# Labels whose value is personal data; spaces optional because OCR drops them ("VersichertePerson:").
+# Labels whose value is personal data; spaces optional (PDF text extraction sometimes drops them).
 NAME_LABELS = r"(versicherte\s*person|patient(?:in)?|name|nom|assure(?:e)?|personne\s*assuree|cognome)"
 ID_LABELS = (r"(versicherten\s*-?\s*nr\.?|versichertennummer|versicherten\s*-?\s*nummer|ahv\s*-?\s*nr\.?|avs|"
              r"n[o°]\s*d.assure|numero\s*d.assure|kundennummer|policen\s*-?\s*nr\.?|police|geburtsdatum|"
              r"date\s*de\s*naissance|data\s*di\s*nascita|adresse|address)")
 STREET = re.compile(r"^.*\b\w+(strasse|str\.|gasse|weg|platz|allee|rue|chemin|avenue|via)\s*\d+\w?\b.*$",
                     re.IGNORECASE | re.MULTILINE)
-# Swiss postcode + town, also glued together by OCR ("4000Musterstadt"); not "1200 Franken".
+# Swiss postcode + town, also without a space ("4000Musterstadt"); not "1200 Franken".
 POSTCODE_LINE = re.compile(
     r"\b(?:CH-)?[1-9]\d{3}\s?(?!Franken|Franke|Francs?\b|Franchise|Fr\b|CHF|Total|Konsultation)"
     r"[A-ZÄÖÜ][a-zäöüéè]{2,}(?:[ -][A-ZÄÖÜ][a-zäöüéè]+)?"
@@ -131,7 +85,7 @@ def redact(text: str) -> tuple[str, list[str]]:
         removed.append("Name")
         for n in sorted(names, key=len, reverse=True):
             text = re.sub(re.escape(n), "[Name entfernt]", text)
-            text = re.sub(re.escape(n.replace(" ", "")), "[Name entfernt]", text)  # OCR without spaces
+            text = re.sub(re.escape(n.replace(" ", "")), "[Name entfernt]", text)  # written without spaces
     text, k = re.subn(ID_LABELS + r"\s*:?\s*[^\n]*", r"\1: [entfernt]", text, flags=re.IGNORECASE)
     if k:
         removed.append("Versicherten-/Personennummer")

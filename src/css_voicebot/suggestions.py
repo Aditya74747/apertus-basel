@@ -82,8 +82,13 @@ for _k in ("injection", "medical"):
     BANK["fr"][_k] = BANK["fr"]["off_topic"]
 
 
+NO_SUGGESTIONS = {"emergency", "poison", "self_harm"}  # nothing should distract from the phone number
+
+
 def suggest(intent: str, lang: str, question: str = "", franchise: float | None = None,
             bill: float | None = None, n: int = 3) -> list[str]:
+    if intent in NO_SUGGESTIONS:
+        return []
     bank = BANK.get(lang, BANK["de"])
     out: list[str] = []
     if intent == "calculate" and franchise is not None and bill is not None:
