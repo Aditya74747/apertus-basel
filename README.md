@@ -1,5 +1,10 @@
 # Hack Apertus Basel — Challenge Partner: CSS
 
+> **Mirror note (css_basel):** Jiaqi's copy of the team project. Same code as branch `yu` of
+> https://github.com/Aditya74747/apertus-basel (team baseline by Aditya, `main` @ `992d30e`, plus
+> Jiaqi/Claude's work). Coordination entry: [JIAQI_CLAUDE.md](JIAQI_CLAUDE.md).
+
+
 `team name`
 
 Template repository for [Hack Apertus](https://hackapertus.ch/) submissions.
