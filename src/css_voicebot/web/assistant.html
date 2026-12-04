@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Digitaler Assistent · Franchise & Selbstbehalt</title>
+<style>
+  :root { --ink:#0b2a5b; --muted:#5a6880; --line:#e3e8ef; --soft:#f4f7fb; --accent:#1d5fbf; --accent-ink:#fff;
+          --franchise:#3f6fd1; --sb:#e39b2d; --insurer:#3aa38a; --warn:#fff6e0; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; }
+  body { font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#fff; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); }
+  .avatar { width:36px; height:36px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; flex:none; }
+  .avatar svg { width:18px; height:18px; }
+  header h1 { font-size:16px; margin:0; font-weight:600; line-height:1.2; }
+  header p { margin:0; font-size:12px; color:var(--muted); }
+  .hbtn { margin-left:auto; display:flex; gap:4px; }
+  .icon { border:0; background:none; color:var(--ink); width:36px; height:36px; border-radius:8px; cursor:pointer; display:grid; place-items:center; }
+  .icon:hover { background:var(--soft); }
+  .icon svg { width:20px; height:20px; }
+  .notice { margin:0; padding:8px 14px; font-size:12.5px; color:#5c4300; background:var(--warn); border-bottom:1px solid #f0dfa8; }
+  #log { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px; scroll-behavior:smooth; }
+  .msg { max-width:88%; padding:10px 13px; border-radius:14px; white-space:normal; word-wrap:break-word; }
+  .user { align-self:flex-end; background:var(--accent); color:var(--accent-ink); border-bottom-right-radius:4px; }
+  .bot { align-self:flex-start; background:var(--soft); border-bottom-left-radius:4px; }
+  .bot a { color:var(--accent); }
+  .bot p { margin:0 0 8px; } .bot p:last-child { margin:0; }
+  .typing { color:var(--muted); font-style:italic; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
+  .calc { margin:10px 0 4px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .bar { display:flex; height:14px; border-radius:7px; overflow:hidden; background:#eef1f5; }
+  .bar span { display:block; height:100%; }
+  .legend { display:grid; grid-template-columns:auto 1fr auto; gap:3px 8px; margin-top:8px; font-size:13px; font-variant-numeric:tabular-nums; align-items:center; }
+  .legend i { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .legend .r { text-align:right; }
+  .legend .tot { font-weight:600; border-top:1px solid var(--line); padding-top:4px; }
+  details { margin-top:8px; font-size:13px; } summary { cursor:pointer; color:var(--accent); }
+  details ol { margin:6px 0 0; padding-left:18px; } details li { margin:2px 0; }
+  .sources { margin-top:8px; font-size:12.5px; color:var(--muted); }
+  .sources a { display:block; color:var(--accent); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .actions a { font-size:13.5px; padding:7px 11px; border-radius:18px; background:var(--accent); color:#fff; text-decoration:none; }
+  .actions a.ghost { background:#fff; color:var(--accent); border:1px solid #c9d8f0; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border:1px solid #c9d8f0; background:#fff; color:var(--ink); font:inherit; font-size:13.5px; padding:7px 11px; border-radius:18px; cursor:pointer; text-align:left; }
+  .chip:hover { background:var(--soft); }
+  #memory { display:none; align-items:center; gap:6px; flex-wrap:wrap; padding:6px 14px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); background:#fbfcfe; }
+  #memory b { color:var(--ink); font-weight:600; }
+  #memory button { margin-left:auto; border:0; background:none; color:var(--accent); font:inherit; cursor:pointer; }
+  form { display:flex; align-items:flex-end; gap:8px; padding:10px 12px 8px; border-top:1px solid var(--line); }
+  textarea { flex:1; resize:none; border:1px solid #cdd6e3; border-radius:12px; padding:10px 12px; font:inherit; color:var(--ink); max-height:130px; min-height:44px; }
+  textarea:focus { outline:2px solid #9cbcf0; border-color:transparent; }
+  .round { width:44px; height:44px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; flex:none; }
+  .round svg { width:20px; height:20px; }
+  #mic { background:var(--soft); color:var(--ink); }
+  #mic.rec { background:#d93a3a; color:#fff; animation:pulse 1.2s infinite; }
+  #send { background:var(--accent); color:#fff; }
+  #send:disabled { opacity:.45; cursor:default; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(217,58,58,.45);} 50% { box-shadow:0 0 0 8px rgba(217,58,58,0);} }
+  .status { min-height:18px; padding:0 14px 8px; font-size:12px; color:var(--muted); }
+  .foot { display:flex; justify-content:space-between; padding:0 14px 10px; font-size:12px; }
+  .foot a { color:var(--accent); text-decoration:none; }
+  .foot span { color:var(--muted); }
+  @media (prefers-reduced-motion:reduce) { #mic.rec { animation:none; } #log { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+  <div><h1 data-t="title"></h1><p data-t="subtitle"></p></div>
+  <div class="hbtn">
+    <button class="icon" id="new" type="button" data-title="newChat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
+    <button class="icon" id="close" type="button" data-title="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</header>
+<p class="notice" data-t="notice"></p>
+<div id="log" aria-live="polite"></div>
+<div id="memory"></div>
+<form id="f" autocomplete="off">
+  <button class="round" id="mic" type="button" data-title="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <textarea id="q" rows="1" maxlength="1000" data-ph="placeholder"></textarea>
+  <button class="round" id="send" type="submit" data-title="send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+</form>
+<div class="status" id="status" role="status"></div>
+<div class="foot"><a id="human" target="_blank" rel="noopener" data-t="human"></a><span data-t="powered"></span></div>
+
+<script>
+"use strict";
+const params = new URLSearchParams(location.search);
+let lang = (params.get("lang") || "de").slice(0, 2);
+const TXT = {
+  de: { title:"Digitaler Assistent", subtitle:"Franchise & Selbstbehalt einfach erklärt", newChat:"Neues Gespräch", close:"Schliessen",
+        notice:"Allgemeine Informationen mit Quellen, keine persönliche Beratung. Bitte keine Versichertennummer und keine Gesundheitsdaten nennen. Das Gespräch wird nicht gespeichert.",
+        placeholder:"Frage tippen oder 🎤 drücken…", mic:"Sprechen (nochmals drücken zum Beenden)", send:"Senden",
+        human:"Mit einer Person sprechen", powered:"Antworten von Apertus v1.5 · können Fehler enthalten",
+        hello:"Grüezi! Ich erkläre Ihnen, wie Franchise und Selbstbehalt funktionieren, auch an einem Rechenbeispiel. Sie können sprechen (auch Mundart) oder tippen.",
+        chips:["Was ist der Unterschied zwischen Franchise und Selbstbehalt?","Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?","Ich habe eine Rechnung bekommen. Muss ich die selber bezahlen?","Welche Franchise soll ich wählen?"],
+        listening:"Ich höre zu… nochmals 🎤 drücken zum Beenden.", transcribing:"Transkribiere…", checkTranscript:"Bitte prüfen und bei Bedarf korrigieren, dann senden.",
+        noMic:"Kein Mikrofon verfügbar. Bitte tippen Sie Ihre Frage.", thinking:"Suche in den Quellen…", error:"Das hat nicht geklappt. Bitte nochmals versuchen oder mit einer Person sprechen.",
+        remembered:"Gemerkt:", bill:"Rechnung", franchise:"Franchise", used:"schon bezahlt", exhausted:"ausgeschöpft", child:"Kind", forget:"Vergessen",
+        youPay:"Sie zahlen", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Versicherung", steps:"Rechenweg anzeigen", sources:"Quellen",
+        external:"Spracherkennung über einen externen Dienst (ElevenLabs).", local:"Spracherkennung lokal (Whisper).", offline:"Demo-Modus ohne Sprachmodell: Antworten zeigen nur Berechnung und Quellen." },
+  fr: { title:"Assistant numérique", subtitle:"Franchise et quote-part expliquées simplement", newChat:"Nouvelle conversation", close:"Fermer",
+        notice:"Informations générales avec sources, pas de conseil personnel. Ne communiquez ni numéro d'assuré ni données de santé. La conversation n'est pas enregistrée.",
+        placeholder:"Écrire une question ou appuyer sur 🎤…", mic:"Parler (appuyer à nouveau pour terminer)", send:"Envoyer",
+        human:"Parler à une personne", powered:"Réponses d'Apertus v1.5 · peuvent contenir des erreurs",
+        hello:"Bonjour ! Je vous explique comment fonctionnent la franchise et la quote-part, aussi avec un exemple chiffré. Vous pouvez parler ou écrire.",
+        chips:["Quelle est la différence entre franchise et quote-part ?","Ma franchise est de 300 francs, la facture de 1000 francs. Combien dois-je payer ?","J'ai reçu une facture. Dois-je tout payer moi-même ?","Quelle franchise dois-je choisir ?"],
+        listening:"J'écoute… appuyez à nouveau sur 🎤 pour terminer.", transcribing:"Transcription…", checkTranscript:"Vérifiez et corrigez si nécessaire, puis envoyez.",
+        noMic:"Pas de microphone disponible. Veuillez écrire votre question.", thinking:"Recherche dans les sources…", error:"Cela n'a pas fonctionné. Réessayez ou parlez à une personne.",
+        remembered:"Retenu :", bill:"Facture", franchise:"Franchise", used:"déjà payé", exhausted:"atteinte", child:"Enfant", forget:"Oublier",
+        youPay:"Vous payez", franchisePart:"Franchise", sbPart:"Quote-part (10 %)", insurerPart:"Assurance", steps:"Afficher le calcul", sources:"Sources",
+        external:"Reconnaissance vocale par un service externe (ElevenLabs).", local:"Reconnaissance vocale locale (Whisper).", offline:"Mode démo sans modèle de langue : calcul et sources uniquement." }
+};
+TXT.it = TXT.de; TXT.en = TXT.de;  // Italian/English UI strings: not yet translated (answers follow the question's language)
+const T = TXT[lang] || TXT.de;
+document.documentElement.lang = lang;
+document.querySelectorAll("[data-t]").forEach(el => el.textContent = T[el.dataset.t]);
+document.querySelectorAll("[data-title]").forEach(el => { el.title = T[el.dataset.title]; el.setAttribute("aria-label", T[el.dataset.title]); });
+document.querySelectorAll("[data-ph]").forEach(el => el.placeholder = T[el.dataset.ph]);
+
+const $ = id => document.getElementById(id);
+const log = $("log"), q = $("q"), send = $("send"), mic = $("mic"), statusEl = $("status"), memory = $("memory");
+let session = null, links = {}, busy = false;
+if (params.get("embedded") !== "1") $("close").style.display = "none";
+
+function esc(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+// Small, safe Markdown subset for model answers: escape first, then bold, links, lists, paragraphs.
+function md(text) {
+  let h = esc(text || "");
+  h = h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  h = h.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  return h.split(/\n{2,}/).map(p => "<p>" + p.replace(/\n/g, "<br>") + "</p>").join("");
+}
+const chf = x => Number(x).toLocaleString("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function scroll() { log.scrollTop = log.scrollHeight; }
+function bubble(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; log.appendChild(d); scroll(); return d; }
+function setStatus(t) { statusEl.textContent = t || ""; }
+
+function greet() {
+  log.innerHTML = "";
+  const b = bubble("bot", md(T.hello));
+  const chips = document.createElement("div"); chips.className = "chips"; chips.style.marginTop = "10px";
+  T.chips.forEach(c => { const x = document.createElement("button"); x.type = "button"; x.className = "chip"; x.textContent = c; x.onclick = () => ask(c); chips.appendChild(x); });
+  b.appendChild(chips);
+  renderMemory(null);
+}
+
+function calcBlock(c) {
+  const total = c.bill || 1, w = x => (100 * x / total).toFixed(2) + "%";
+  return `<div class="calc" role="img" aria-label="${esc(T.youPay)} CHF ${chf(c.patient_total)}">
+    <div class="bar"><span style="width:${w(c.franchise_part)};background:var(--franchise)"></span><span style="width:${w(c.selbstbehalt_part)};background:var(--sb)"></span><span style="width:${w(c.insurer_total)};background:var(--insurer)"></span></div>
+    <div class="legend">
+      <i style="background:var(--franchise)"></i><span>${T.franchisePart}</span><span class="r">CHF ${chf(c.franchise_part)}</span>
+      <i style="background:var(--sb)"></i><span>${T.sbPart}</span><span class="r">CHF ${chf(c.selbstbehalt_part)}</span>
+      <i style="background:var(--insurer)"></i><span>${T.insurerPart}</span><span class="r">CHF ${chf(c.insurer_total)}</span>
+      <span></span><span class="tot">${T.youPay}</span><span class="r tot">CHF ${chf(c.patient_total)}</span>
+    </div>
+    <details><summary>${T.steps}</summary><ol>${c.steps.map(s => "<li>" + esc(s) + "</li>").join("")}</ol></details></div>`;
+}
+
+function extras(meta) {
+  let h = "";
+  if (meta.sources && meta.sources.length) {
+    h += `<div class="sources"><b>${T.sources}</b>` + meta.sources.slice(0, 4).map(s =>
+      `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.citation)}">[Q${s.n}] ${esc(s.title)}</a>`).join("") + "</div>";
+  }
+  if (meta.actions && meta.actions.length) {
+    h += '<div class="actions">' + meta.actions.map((a, i) =>
+      `<a class="${i ? "ghost" : ""}" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.label)} ↗</a>`).join("") + "</div>";
+  }
+  return h;
+}
+
+function renderMemory(s) {
+  if (!s || (s.bill == null && s.franchise == null && s.franchise_used_before == null)) { memory.style.display = "none"; return; }
+  const parts = [];
+  if (s.bill != null) parts.push(`${T.bill} <b>CHF ${chf(s.bill)}</b>`);
+  if (s.franchise != null) parts.push(`${T.franchise} <b>CHF ${chf(s.franchise)}</b>`);
+  if (s.franchise_used_before != null) parts.push(`${T.used} <b>${s.franchise_used_before === "exhausted" ? T.exhausted : "CHF " + chf(s.franchise_used_before)}</b>`);
+  if (s.person === "child") parts.push(`<b>${T.child}</b>`);
+  memory.innerHTML = `<span>${T.remembered}</span> ${parts.join(" · ")} <button type="button" id="forget">${T.forget}</button>`;
+  memory.style.display = "flex";
+  $("forget").onclick = reset;
+}
+
+async function ask(text) {
+  text = (text || "").trim();
+  if (!text || busy) return;
+  busy = true; send.disabled = true; q.value = ""; autosize(); setStatus("");
+  bubble("user", esc(text));
+  const b = bubble("bot", `<span class="typing">${T.thinking}</span>`);
+  let meta = null, answer = "";
+  try {
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, text }) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    const paint = () => { b.innerHTML = md(answer) + (meta && meta.calc ? calcBlock(meta.calc) : "") + (meta ? extras(meta) : ""); scroll(); };
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "meta") { meta = ev; answer = ev.text || ""; if (answer) paint(); }
+        else if (ev.type === "delta") { answer += ev.text; paint(); }
+        else if (ev.type === "done") { answer = ev.text || answer; paint(); renderMemory(ev.slots); }
+        else if (ev.type === "error") { throw new Error(ev.message); }
+      }
+    }
+  } catch (e) {
+    console.error(e);
+    b.innerHTML = md(T.error) + `<div class="actions"><a href="${esc(links.contact || "#")}" target="_blank" rel="noopener">${T.human} ↗</a></div>`;
+  } finally {
+    busy = false; send.disabled = !q.value.trim(); q.focus();
+  }
+}
+
+async function reset() {
+  if (session) fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session }) });
+  session = crypto.getRandomValues(new Uint32Array(4)).join("-");
+  greet();
+}
+
+// Push-to-talk: press to start, press again to stop. The transcript goes into the text box so the
+// user can correct it before sending (no turn is sent twice, nothing is sent without confirmation).
+let rec = null, chunks = [];
+mic.addEventListener("click", async () => {
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { setStatus(T.noMic); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    rec = new MediaRecorder(stream); chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      mic.classList.remove("rec"); setStatus(T.transcribing);
+      const fd = new FormData();
+      fd.append("audio", new Blob(chunks, { type: rec.mimeType || "audio/webm" }), "question." + ((rec.mimeType || "").includes("mp4") ? "m4a" : "webm"));
+      try {
+        const r = await fetch("/api/transcribe", { method: "POST", body: fd });
+        const j = await r.json();
+        if (!r.ok || j.error) throw new Error(j.error || r.status);
+        q.value = j.text; autosize(); send.disabled = !q.value.trim(); q.focus(); setStatus(T.checkTranscript);
+      } catch (e) { console.error(e); setStatus(T.error); }
+    };
+    rec.start(); mic.classList.add("rec"); setStatus(T.listening);
+  } catch (e) { console.error(e); setStatus(T.noMic); }
+});
+
+function autosize() { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 130) + "px"; }
+q.addEventListener("input", () => { autosize(); send.disabled = !q.value.trim() || busy; });
+q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
+$("f").addEventListener("submit", e => { e.preventDefault(); ask(q.value); });
+$("new").addEventListener("click", reset);
+$("close").addEventListener("click", () => parent.postMessage({ type: "vb-close" }, "*"));
+
+(async () => {
+  try {
+    const c = await (await fetch("/api/config")).json();
+    links = c.links || {};
+    $("human").href = links.contact || "#";
+    session = c.session;  // a fresh conversation per page load; the server forgets old ones after 30 min
+    $("q").title = c.external_asr ? T.external : T.local;
+    if (!c.llm) setStatus(T.offline);
+  } catch (e) { console.error(e); }
+  if (!session) session = crypto.getRandomValues(new Uint32Array(4)).join("-");
+  greet();
+})();
+</script>
+</body>
+</html>

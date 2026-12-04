@@ -1,0 +1,249 @@
+"""Embeddable web assistant: a help launcher for a customer portal (e.g. myCSS) that opens the voicebot.
+
+How it fits into a portal: the portal adds ONE script tag,
+
+    <script src="https://<bot-host>/widget.js" defer></script>
+
+which puts an "assistance" launcher at the bottom right. Its help menu lists the existing contact
+channels plus the voice assistant; the assistant opens as a panel (an iframe of /assistant), or full
+screen on phones. The bot is a *redirect bot*: it explains general rules with sources, and sends
+anything personal (own bills, insurance numbers) to the logged-in portal or a human advisor.
+
+Run:  uv run css-voicebot web      ->  http://localhost:7860/  (demo portal page with the widget)
+
+Endpoints
+    GET  /                 demo portal page (a neutral mockup, not the real myCSS)
+    GET  /assistant        the assistant panel (what the widget's iframe loads)
+    GET  /widget.js        the embed script
+    GET  /api/config       what the UI needs to know (ASR mode, hand-over links)
+    POST /api/chat         {"session", "text"} -> NDJSON stream: meta, delta*, done
+    POST /api/transcribe   multipart "audio" -> {"text", "language"}  (the user edits it before sending)
+    POST /api/reset        {"session"}
+
+Privacy: conversations are kept in memory per browser tab (random session id), expire after
+SESSION_TTL seconds, and are never written to disk. Uploaded audio is deleted right after transcription.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+from pydantic import BaseModel, Field  # installed with openai
+
+from .config import settings
+
+STATIC = Path(__file__).parent / "web"
+SESSION_TTL = 30 * 60
+MAX_SESSIONS = 500
+MAX_TEXT = 1000          # characters per question
+MAX_AUDIO = 15 * 2**20   # bytes per recording
+
+# Where the redirect bot sends people. Configurable, because the portal decides its own URLs.
+LINKS = {
+    "portal": os.getenv("PORTAL_URL", "https://www.css.ch/de/privatkunden/schnell-erledigt/mycss-kundenportal.html"),
+    "contact": os.getenv("CONTACT_URL", "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html"),
+    "priminfo": "https://www.priminfo.admin.ch/",
+}
+
+_sessions: dict[str, tuple[object, float]] = {}
+
+
+# Request bodies (module level: FastAPI resolves the annotations by name).
+class ChatIn(BaseModel):
+    session: str = Field(min_length=8, max_length=64)
+    text: str = Field(min_length=1, max_length=MAX_TEXT)
+
+
+class ResetIn(BaseModel):
+    session: str = Field(min_length=8, max_length=64)
+
+_lock = threading.Lock()
+
+
+def _conversation(session: str):
+    """The Conversation of one browser tab (created on first use, dropped after SESSION_TTL)."""
+    from .conversation import Conversation
+
+    now = time.time()
+    with _lock:
+        for key in [k for k, (_, t) in _sessions.items() if now - t > SESSION_TTL]:
+            del _sessions[key]
+        if session not in _sessions and len(_sessions) >= MAX_SESSIONS:
+            oldest = min(_sessions, key=lambda k: _sessions[k][1])
+            del _sessions[oldest]
+        conv = _sessions.get(session, (None, 0))[0] or Conversation()
+        _sessions[session] = (conv, now)
+        return conv
+
+
+def _calc_json(calc) -> dict | None:
+    if calc is None:
+        return None
+    return {
+        "bill": calc.bill, "franchise": calc.franchise, "franchise_used_before": calc.franchise_used_before,
+        "franchise_part": calc.franchise_part, "selbstbehalt_part": calc.selbstbehalt_part,
+        "patient_total": calc.patient_total, "insurer_total": calc.insurer_total, "cap": calc.cap,
+        "steps": calc.steps(),
+    }
+
+
+def _slots_json(conv) -> dict:
+    s = conv.slots
+    used = s.franchise_used_before
+    return {"bill": s.bill, "franchise": s.franchise, "person": s.person,
+            "franchise_used_before": "exhausted" if used == float("inf") else used, "pending": conv.pending}
+
+
+# Buttons under an answer: the "redirect" part of the bot.
+OFFLINE = {
+    "calculate": {"de": "Demo-Modus ohne Sprachmodell. So teilt sich die Rechnung auf:",
+                  "fr": "Mode démo sans modèle de langue. Voici la répartition de la facture :"},
+    "explain": {"de": "Demo-Modus ohne Sprachmodell. Diese offiziellen Quellen beantworten Ihre Frage:",
+                "fr": "Mode démo sans modèle de langue. Ces sources officielles répondent à votre question :"},
+    "clarify": {"de": "Damit ich rechnen kann, brauche ich noch eine Angabe.",
+                "fr": "Pour calculer, il me manque encore une information."},
+}
+
+
+def _display_text(a, turn_ask: str | None) -> str:
+    """Without an LLM key the pipeline returns a debug text; the web UI shows a short, honest version
+    (the calculation and sources are rendered as their own blocks)."""
+    if a.used_llm or a.intent not in OFFLINE:
+        return a.text
+    lead = OFFLINE[a.intent].get(a.lang, OFFLINE[a.intent]["de"])
+    return f"{lead}\n\n**{turn_ask}**" if a.intent == "clarify" and turn_ask else lead
+
+
+def _actions(intent: str, lang: str) -> list[dict]:
+    fr = lang == "fr"
+    if intent == "refer_personal_data":
+        return [
+            {"label": "Ouvrir myCSS" if fr else "In myCSS ansehen", "url": LINKS["portal"]},
+            {"label": "Contacter le service clientèle" if fr else "Kundencenter kontaktieren", "url": LINKS["contact"]},
+        ]
+    if intent == "guardrail_recommendation":
+        return [
+            {"label": "Calculateur de primes (OFSP)" if fr else "Prämienrechner des BAG", "url": LINKS["priminfo"]},
+            {"label": "Conseil personnel" if fr else "Persönliche Beratung", "url": LINKS["contact"]},
+        ]
+    return []
+
+
+def create_app():
+    from fastapi import FastAPI, File, HTTPException, UploadFile
+    from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+
+    app = FastAPI(title="CSS voicebot web assistant", docs_url=None, redoc_url=None)
+
+    @app.get("/")
+    def portal():
+        return FileResponse(STATIC / "portal.html")
+
+    @app.get("/assistant")
+    def assistant():
+        return FileResponse(STATIC / "assistant.html")
+
+    @app.get("/favicon.ico")
+    def favicon():
+        from fastapi import Response
+
+        return Response(status_code=204)
+
+    @app.get("/widget.js")
+    def widget():
+        return FileResponse(STATIC / "widget.js", media_type="text/javascript")
+
+    @app.get("/static/{name}")
+    def static(name: str):
+        path = (STATIC / name).resolve()
+        if path.parent != STATIC.resolve() or not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path)
+
+    @app.get("/api/config")
+    def config():
+        return {
+            "asr_backend": settings.asr_backend,
+            "external_asr": settings.asr_backend == "elevenlabs",
+            "llm": settings.llm_name if settings.llm_configured else None,
+            "links": LINKS,
+            "session": secrets.token_urlsafe(16),
+        }
+
+    @app.post("/api/chat")
+    def chat(body: ChatIn):
+        from .conversation import respond_stream
+
+        conv = _conversation(body.session)
+
+        def events():
+            sent_meta = False
+            last = a = None
+            try:
+                for a in respond_stream(conv, body.text):
+                    if not sent_meta:
+                        sent_meta = True
+                        yield json.dumps({
+                            "type": "meta", "intent": a.intent, "lang": a.lang, "lang2": a.lang2,
+                            "sources": a.sources, "calc": _calc_json(a.calculation),
+                            "actions": _actions(a.intent, a.lang), "llm": a.used_llm,
+                            "text": _display_text(a, conv.last_ask),
+                        }, ensure_ascii=False) + "\n"
+                    elif a.used_llm:
+                        yield json.dumps({"type": "delta", "text": a.text[len(last):]}, ensure_ascii=False) + "\n"
+                    last = a.text
+                # Slots after the turn: what the bot now remembers (shown so the user can correct it).
+                final = _display_text(a, conv.last_ask) if a is not None else ""
+                yield json.dumps({"type": "done", "text": final, "slots": _slots_json(conv)},
+                                 ensure_ascii=False) + "\n"
+            except Exception as e:  # endpoint down, timeout ...: say so instead of a broken stream
+                yield json.dumps({"type": "error", "message": f"{type(e).__name__}: {e}"[:300]}) + "\n"
+
+        return StreamingResponse(events(), media_type="application/x-ndjson")
+
+    @app.post("/api/reset")
+    def reset(body: ResetIn):
+        with _lock:
+            _sessions.pop(body.session, None)
+        return {"ok": True}
+
+    @app.post("/api/transcribe")
+    async def transcribe(audio: UploadFile = File(...)):
+        data = await audio.read()
+        if not data or len(data) > MAX_AUDIO:
+            raise HTTPException(413, "Recording missing or too long.")
+        suffix = Path(audio.filename or "rec.webm").suffix or ".webm"
+        fd, tmp = tempfile.mkstemp(suffix=suffix)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            from .asr import transcribe as run_asr
+
+            try:
+                t = run_asr(tmp)
+            except Exception as e:
+                return JSONResponse({"error": f"Spracherkennung nicht verfügbar: {e}"[:300]}, status_code=503)
+            return {"text": t.text, "language": t.language}
+        finally:
+            os.unlink(tmp)  # never keep recordings
+
+    return app
+
+
+def launch(host: str | None = None, port: int | None = None) -> None:
+    try:
+        import uvicorn
+    except ImportError as e:
+        raise RuntimeError("The web assistant needs the 'ui' extra: uv sync --extra ui --extra voice") from e
+    from .pipeline import index
+
+    index()  # load the corpus before the first visitor
+    host, port = host or settings.host, port or settings.port
+    print(f"Demo portal with the assistant: http://localhost:{port}/   (assistant alone: /assistant)")
+    uvicorn.run(create_app(), host=host, port=port, log_level="warning")

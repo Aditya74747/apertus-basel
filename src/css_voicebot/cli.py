@@ -57,6 +57,12 @@ def cmd_chat(args) -> None:
               f"Person={s.person} | offen: {conv.pending}]\n")
 
 
+def cmd_web(args) -> None:
+    from .web import launch
+
+    launch(port=args.port)
+
+
 def cmd_calc(args) -> None:
     from .calculator import split_bill
 
@@ -154,6 +160,10 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("question")
     a.add_argument("-k", type=int, default=None)
     a.set_defaults(func=cmd_ask)
+
+    w = sub.add_parser("web", help="portal demo page with the embeddable assistant widget (needs: --extra ui)")
+    w.add_argument("--port", type=int, default=None)
+    w.set_defaults(func=cmd_web)
 
     ch = sub.add_parser("chat", help="multi-turn conversation that remembers amounts between questions")
     ch.set_defaults(func=cmd_chat)

@@ -32,6 +32,8 @@ cp .env.example .env                      # fill in LLM_NAME, LLM_BASE_URL, LLM_
 #      cd ..
 
 # 2. Use it
+# Portal demo with the embeddable assistant (needs: uv sync --extra ui --extra voice):
+#   uv run css-voicebot web               -> http://localhost:7860/  (help menu bottom right)
 uv run css-voicebot ask "Was ist der Unterschied zwischen Franchise und Selbstbehalt?"
 uv run css-voicebot calc --bill 1000 --franchise 300
 uv run css-voicebot eval                  # the 10 challenge test cases

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kundenportal (Demo) · Voicebot-Integration</title>
+<style>
+  :root { --ink:#0b2a5b; --muted:#51607a; --line:#e3e8ef; --bg:#fafbfc; --accent:#1d5fbf; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); min-height:100vh; display:flex; flex-direction:column; }
+  .demo { background:#fff4d6; color:#5c4300; font-size:14px; padding:8px 24px; text-align:center; border-bottom:1px solid #f0dfa8; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:22px 30px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:600; font-size:19px; }
+  .brand i { width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg,#5b6fb3,#3f8fd0); display:inline-block; }
+  .langs { display:flex; gap:6px; }
+  .langs a { color:var(--ink); text-decoration:none; font-size:14px; padding:8px 10px; border-radius:50%; }
+  .langs a[aria-current] { background:#e7ecf3; }
+  main { flex:1; width:min(880px,92vw); margin:10px auto 120px; }
+  h1 { font-weight:400; font-size:clamp(30px,5vw,46px); margin:10px 0 6px; text-align:center; }
+  .lead { text-align:center; color:var(--muted); margin:0 0 34px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .card h2 { font-size:17px; font-weight:600; margin:0 0 6px; }
+  .card p { margin:0; color:var(--muted); font-size:14px; }
+  .card .k { font-variant-numeric:tabular-nums; font-size:26px; font-weight:500; color:var(--ink); margin-top:10px; }
+  .bill { margin-top:16px; overflow-x:auto; }
+  table { width:100%; min-width:520px; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+  th,td { text-align:right; padding:8px 6px; border-bottom:1px solid var(--line); }
+  th:first-child,td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:500; }
+  .hint { margin-top:14px; font-size:14px; color:var(--muted); }
+  .hint b { color:var(--ink); }
+  footer { display:flex; gap:24px; align-items:center; padding:16px 30px; font-size:14px; color:var(--muted); }
+  footer a { color:var(--ink); text-decoration:none; }
+  footer span { margin:0 auto; font-size:12px; }
+</style>
+</head>
+<body>
+  <div class="demo" role="note"><b>Prototyp, Hack Apertus Basel:</b> nachgebaute Demo-Seite zur Integration des Voicebots.
+    Nicht das echte myCSS, kein Login, alle Daten sind synthetisch.</div>
+  <header>
+    <div class="brand"><i aria-hidden="true"></i> Kundenportal <small style="font-weight:400;color:var(--muted)">(Demo)</small></div>
+    <nav class="langs" aria-label="Sprache"><a href="?lang=de" data-l="de">De</a><a href="?lang=fr" data-l="fr">Fr</a><a href="?lang=it" data-l="it">It</a><a href="?lang=en" data-l="en">En</a></nav>
+  </header>
+  <main>
+    <h1>Guten Tag, Anna Muster</h1>
+    <p class="lead">Synthetische Beispielperson. So könnte der Assistent im eingeloggten Kundenportal erscheinen.</p>
+    <div class="grid">
+      <section class="card"><h2>Franchise 2026</h2><p>Bereits angerechnet</p><div class="k">CHF 300 / 300</div></section>
+      <section class="card"><h2>Selbstbehalt 2026</h2><p>Bereits bezahlt, Maximum CHF 700</p><div class="k">CHF 70 / 700</div></section>
+      <section class="card"><h2>Rechnungen</h2><p>Rückforderungsbelege einreichen</p><div class="k">0 offen</div></section>
+    </div>
+    <section class="card bill">
+      <h2>Letzte Leistungsabrechnung (synthetisch)</h2>
+      <table>
+        <thead><tr><th>Leistung</th><th>Betrag</th><th>Franchise</th><th>Selbstbehalt</th><th>Vergütung</th></tr></thead>
+        <tbody>
+          <tr><td>Hausarztpraxis, Konsultation</td><td>1'000.00</td><td>300.00</td><td>70.00</td><td>630.00</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">Fragen zu Franchise und Selbstbehalt? Unten rechts <b>«Brauchen Sie Hilfe?»</b> → <b>Digitaler Assistent</b>.
+        Der Assistent sieht diese Seite nicht: er kennt nur, was Sie ihm sagen oder schreiben.</p>
+    </section>
+  </main>
+  <footer><a href="#">Datenschutz</a><a href="#">Cookie-Richtlinie</a><span>Demo v0.1</span></footer>
+  <script>
+    // Language from ?lang=, passed on to the widget.
+    var l = (new URLSearchParams(location.search).get("lang") || "de").slice(0, 2);
+    document.documentElement.lang = l;
+    var cur = document.querySelector('[data-l="' + l + '"]'); if (cur) cur.setAttribute("aria-current", "true");
+    var s = document.createElement("script");
+    s.src = "/widget.js"; s.defer = true; s.dataset.lang = l;
+    s.dataset.contactUrl = "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html";
+    if (new URLSearchParams(location.search).get("open") === "1") s.dataset.open = "true";
+    document.body.appendChild(s);
+  </script>
+</body>
+</html>
