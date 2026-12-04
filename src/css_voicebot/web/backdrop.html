@@ -12,11 +12,18 @@
   #bg { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; object-position:top left; user-select:none; pointer-events:none; }
   .badge { position:fixed; left:50%; top:8px; transform:translateX(-50%); font:12px system-ui,sans-serif; color:#5c4300; background:#fff4d6cc;
            border:1px solid #f0dfa8; border-radius:12px; padding:2px 10px; z-index:5; }
+  /* Live language switch laid over the screenshot's own De/Fr/It/En buttons (which are only pixels). */
+  #langs { position:fixed; z-index:6; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:999px; }
+  #langs button { border:0; background:none; cursor:pointer; border-radius:50%; color:#5b6fa3; font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+                  font-weight:500; padding:0; display:grid; place-items:center; transition:background .15s; }
+  #langs button:hover { background:#f2f4f8; }
+  #langs button[aria-pressed=true] { background:#e6e9f2; color:#1d3577; }
 </style>
 </head>
 <body>
   <img id="bg" src="/local/backdrop.png" alt="">
   <div class="badge">Demo · Hintergrund ist ein Screenshot (nur lokal)</div>
+  <div id="langs" role="group" aria-label="Language"></div>
   <script>
     var q = new URLSearchParams(location.search);
     var s = document.createElement("script");
@@ -25,6 +32,46 @@
     s.dataset.bottom = q.get("bottom") || "92";   // above the portal's own "Do you need assistance?" button
     s.dataset.contactUrl = "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html";
     document.body.appendChild(s);
+
+    // Where the screenshot's language buttons are, as fractions of the image (centre x of De…En, centre y,
+    // button size as a fraction of the image width). Tune with ?langpos=x1,x2,x3,x4,y,size if a new
+    // screenshot puts them elsewhere; ?langpos=off hides the switch.
+    var pos = (q.get("langpos") || "0.8558,0.8935,0.9312,0.9689,0.0575,0.0377").split(",").map(Number);
+    var LANGS = ["de", "fr", "it", "en"], bg = document.getElementById("bg"), box = document.getElementById("langs");
+    var cur = s.dataset.lang;
+    try { cur = localStorage.getItem("claris-lang") || cur; } catch (e) {}
+    box.innerHTML = LANGS.map(function (l) {
+      return '<button type="button" lang="' + l + '" data-l="' + l + '">' + l.charAt(0).toUpperCase() + l.charAt(1) + "</button>";
+    }).join("");
+    function mark(l) {
+      cur = l; document.documentElement.lang = l;
+      [].forEach.call(box.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.l === l)); });
+    }
+    function place() {
+      if (q.get("langpos") === "off" || pos.length < 6 || !bg.naturalWidth) { box.style.display = "none"; return; }
+      // #bg uses object-fit:cover anchored top-left: same scale on both axes, cropped right/bottom.
+      var k = Math.max(innerWidth / bg.naturalWidth, innerHeight / bg.naturalHeight);
+      var W = bg.naturalWidth * k, H = bg.naturalHeight * k, d = pos[5] * W, pad = d * 0.25;
+      box.style.display = "flex";
+      box.style.left = (pos[0] * W - d / 2 - pad) + "px";
+      box.style.width = ((pos[3] - pos[0]) * W + d + 2 * pad) + "px";
+      box.style.top = (pos[4] * H - d / 2 - pad) + "px";
+      box.style.height = (d + 2 * pad) + "px";
+      box.style.padding = "0 " + pad + "px";
+      [].forEach.call(box.children, function (b) {
+        b.style.width = b.style.height = d + "px"; b.style.fontSize = (d * 0.3) + "px";
+      });
+    }
+    box.addEventListener("click", function (e) {
+      var l = e.target.dataset && e.target.dataset.l;
+      if (!l || l === cur) return;
+      mark(l);
+      if (window.Claris && window.Claris.setLang) window.Claris.setLang(l);
+    });
+    document.addEventListener("claris-lang", function (e) { mark(e.detail); });   // switched inside the widget menu
+    mark(cur);
+    if (bg.complete) place(); else bg.addEventListener("load", place);
+    addEventListener("resize", place);
   </script>
 </body>
 </html>

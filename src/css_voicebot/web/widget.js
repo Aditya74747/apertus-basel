@@ -16,13 +16,16 @@
  *
  * Visitors can tuck the launcher away themselves (× on the button); it becomes a small "Claris" tab at
  * the right edge and stays tucked on the portal's other pages until they bring it back.
- * JavaScript API for the portal: window.Claris.hide() / .tuck() / .show() / .open()
+ * JavaScript API for the portal: window.Claris.hide() / .tuck() / .show() / .open() / .setLang("fr")
+ * Visitors can also switch the language in the help menu (De · Fr · It · En); the choice is remembered.
  */
 (function () {
   "use strict";
   var script = document.currentScript;
   var base = new URL(script.src).origin;
-  var lang = (script.dataset.lang || document.documentElement.lang || "de").slice(0, 2);
+  var LANG_KEY = "claris-lang", chosen = null;
+  try { chosen = localStorage.getItem(LANG_KEY); } catch (e) {}
+  var lang = (chosen || script.dataset.lang || document.documentElement.lang || "de").slice(0, 2);
   var contactUrl = script.dataset.contactUrl || "#";
 
   var TEXTS = {
@@ -76,7 +79,9 @@
     ".vb-dim{position:fixed;inset:0;background:rgba(15,23,42,.28);z-index:2147482998;display:none}",
     ".vb-menu{position:fixed;right:28px;bottom:calc(var(--vb-b,24px) + 76px);z-index:2147482999;width:300px;background:#fff;border-radius:10px;",
     "box-shadow:0 12px 40px rgba(15,23,42,.22);font:15px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;color:#0b2a5b;overflow:hidden;display:none}",
-    ".vb-menu h2{font-size:18px;font-weight:500;margin:0;padding:18px 18px 14px;border-bottom:1px solid #e6eaf0}",
+    ".vb-menu h2{font-size:18px;font-weight:500;margin:0;padding:18px 18px 14px;border-bottom:1px solid #e6eaf0;display:flex;align-items:center;gap:8px}",
+    ".vb-langs{margin-left:auto;display:flex;gap:2px}.vb-langs button{border:0;background:none;cursor:pointer;font:500 13px/1 system-ui,sans-serif;color:#51607a;",
+    "width:30px;height:30px;border-radius:50%}.vb-langs button:hover{background:#f0f3f8}.vb-langs button[aria-pressed=true]{background:#e6eaf2;color:#0b2a5b;font-weight:700}",
     ".vb-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 18px;border:0;border-bottom:1px solid #e6eaf0;",
     "background:#fff;color:inherit;font:inherit;text-decoration:none;cursor:pointer}",
     ".vb-item:last-child{border-bottom:0}.vb-item:hover{background:#f5f7fb}",
@@ -155,7 +160,10 @@
   menu.className = "vb-menu";
   menu.setAttribute("role", "menu");
   menu.innerHTML =
-    "<h2>" + T.help + "</h2>" +
+    "<h2>" + T.help + '<span class="vb-langs" role="group" aria-label="Sprache · Langue · Lingua · Language">' +
+    ["de", "fr", "it", "en"].map(function (l) {
+      return '<button type="button" data-lang="' + l + '" aria-pressed="' + (l === lang) + '" lang="' + l + '">' + l.charAt(0).toUpperCase() + l.charAt(1) + "</button>";
+    }).join("") + "</span></h2>" +
     '<button class="vb-item vb-bot" role="menuitem" data-open-bot><span class="vb-duo" aria-hidden="true">' + duo + "</span><span><b>" + wordmark(T.bot) +
     '<span class="vb-tag">' + T.beta + "</span></b><small>" + T.botSub + '</small></span><span class="vb-chev">›</span></button>' +
     '<button class="vb-item" role="menuitem" data-open-voice><span class="vb-ico vb-ico-v">' + phone + "</span><span><b>" + T.voice + "</b><small>" + T.voiceSub +
@@ -229,6 +237,9 @@
   dim.addEventListener("click", function () { setMenu(false); });
   menu.querySelector("[data-open-bot]").addEventListener("click", function () { openBot(false); });
   menu.querySelector("[data-open-voice]").addEventListener("click", function () { openBot(true); });
+  [].forEach.call(menu.querySelectorAll(".vb-langs button"), function (b) {
+    b.addEventListener("click", function (e) { e.stopPropagation(); setLang(b.dataset.lang, true); });
+  });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
   window.addEventListener("message", function (e) {
     if (e.origin !== base || !e.data) return;
@@ -237,7 +248,7 @@
   });
 
   // 3D penguin on the launcher (loaded after the page; the SVG stays if WebGL is missing).
-  var penguin = null;
+  var penguin = null, waveTimer = 0;
   function mount3d() {
     import(base + "/static/penguin3d.js").then(function (mod) {
       var face = launch.querySelector(".vb-face"), stage = document.createElement("span");
@@ -246,7 +257,7 @@
       if (!penguin) { stage.remove(); return; }
       face.classList.add("has3d"); face.querySelector("img").style.visibility = "hidden";
       setTimeout(function () { penguin.wave(); }, 800);
-      setInterval(function () { if (menu.style.display !== "block" && panel.style.display !== "block") penguin.wave(); }, 30000);   // in between it sings, dances, twirls …
+      waveTimer = setInterval(function () { if (menu.style.display !== "block" && panel.style.display !== "block") penguin.wave(); }, 30000);   // in between it sings, dances, twirls …
       launch.addEventListener("mouseenter", function () { penguin.hop(); });
     }).catch(function (e) { console.warn("3D mascot not available", e); });
   }
@@ -267,7 +278,25 @@
       if (menu.style.display !== "block" && panel.style.display !== "block" && !launch.classList.contains("away")) tease.classList.add("on");
     }, 2500);
     if (script.dataset.open === "true") openBot();
+    if (script.dataset.menu === "open") { tease.classList.remove("on"); setMenu(true); }
     if (script.dataset.mascot !== "2d") (window.requestIdleCallback || setTimeout)(mount3d);
+  }
+  // Language switch: rebuild the widget in the new language (simplest way to change every text).
+  function setLang(l, reopen) {
+    l = String(l || "").slice(0, 2);
+    if (!TEXTS[l] || (l === lang && !reopen)) return;
+    try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+    if (l === lang) return;
+    unmount();
+    clearInterval(waveTimer);
+    var s2 = document.createElement("script");
+    for (var k in script.dataset) s2.dataset[k] = script.dataset[k];
+    s2.dataset.lang = l;
+    if (reopen) s2.dataset.menu = "open";
+    delete s2.dataset.open;
+    s2.src = script.src;
+    document.body.appendChild(s2);
+    try { document.dispatchEvent(new CustomEvent("claris-lang", { detail: l })); } catch (e) {}
   }
   function unmount() {
     if (!mounted) return;
@@ -279,7 +308,9 @@
     tuck: function () { if (mounted) tuck(false); }, // side tab only
     show: function () { mount(); if (mounted) untuck(); },
     open: function () { mount(); if (mounted) { untuck(); openBot(false); } },
-    talk: function () { mount(); if (mounted) { untuck(); openBot(true); } }   // full-screen voice picker
+    talk: function () { mount(); if (mounted) { untuck(); openBot(true); } },  // full-screen voice picker
+    setLang: function (l) { setLang(l, false); },
+    lang: lang
   };
   window.Franzi = window.Claris;  // old name, kept for pages that already call it
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
