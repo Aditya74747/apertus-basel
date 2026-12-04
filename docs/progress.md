@@ -39,6 +39,15 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 ---
 
+## 2026-12-04 (night): Aditya, with Claude Code: photos/PDFs, guardrails, infographic answers (branch `aditya/multimodal-ui`)
+
+- **Documents:** camera photo, image or PDF upload. Text via pypdf; scanned PDFs rendered (pypdfium2) and OCR'd; photos OCR'd locally with RapidOCR (pip-only, CPU, open weights; installing Tesseract system-wide was not allowed). Tilt correction rebuilds table rows. Bills are parsed and **re-calculated**: both sample bills and a tilted, blurred photo match to the centime.
+- **Privacy:** names (incl. unlabelled), insurance numbers, addresses, AHV numbers removed before the model; UI asks for synthetic bills only; nothing stored. Needs team confirmation (camera/OCR was out of scope in the handoff).
+- **Guardrails:** off-topic (keywords, then an 8B yes/no check), prompt injection, medical advice → polite refusal + on-topic suggestions; unrelated documents (e.g. a restaurant receipt) refused.
+- **Graphical answers:** sketchnote infographic on top (Apertus 8B designs the JSON in ~1.3 s in parallel with the 70B text; calculations/bills drawn from the calculator), then a card with intent badge, cost-split bar, numbered steps, Selbstbehalt cap meter, bill table with ✓ check, source cards; 3 follow-up buttons (self-contained questions); "Selbst rechnen" sliders with a live infographic.
+- **Measured in Edge at phone size:** calculation 4.1 s, explanation 4.9 s, photo of a bill 14.8 s (OCR + answer). Tests 91 passed, intents 10/10.
+- **Open:** no conversation memory yet (follow-ups are full questions); OCR quality on real phone photos untested; deploy to the Space after review.
+
 ## 2026-12-04 (evening): Aditya, with Claude Code: Apertus 70B, mixed languages, spoken numbers
 
 - **Model:** switched to `apertus-v1-5-70b` (config, `.env.example`, Space deploy). Measured on the same prompt: 8B first token 0.1–0.3 s / total 0.8–1.0 s; 70B first token 0.1–0.2 s / total 7.5 s for ~5× longer answers. Added a ~120-word limit: 70B now 1.7–5 s total.

@@ -1,0 +1,228 @@
+"""Read uploaded or photographed documents (PDF, image), remove personal data, recognise bills.
+
+Everything runs locally: PDF text with pypdf, scanned PDFs rendered with pypdfium2, OCR with RapidOCR
+(open weights, ONNX on CPU). Nothing is stored; the caller deletes files after use.
+
+Challenge rules: real bills contain personal health data, which the prototype must not process.
+The UI says to use the synthetic sample bills only, and `redact()` strips names, insurance numbers,
+addresses and dates of birth before any text reaches the language model.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+from .calculator import CostSplit, split_bill
+
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".heic"}
+MAX_PDF_PAGES = 5
+MAX_CHARS_FOR_MODEL = 3500
+
+
+@dataclass
+class Document:
+    name: str
+    text: str                  # redacted text (safe to send to the model)
+    method: str                # pdf-text | pdf-ocr | image-ocr
+    removed: list[str] = field(default_factory=list)  # what kind of personal data was removed
+    bill: "Bill | None" = None
+
+    @property
+    def is_empty(self) -> bool:
+        return len(re.sub(r"\W", "", self.text)) < 20
+
+
+# --------------------------------------------------------------------------- text extraction
+
+@lru_cache(maxsize=1)
+def _ocr_engine():
+    try:
+        from rapidocr_onnxruntime import RapidOCR
+    except ImportError as e:
+        raise RuntimeError("Image reading needs the 'ui' extra: uv sync --extra ui") from e
+    return RapidOCR()
+
+
+def _ocr_lines(image) -> str:
+    """OCR an image (path or PIL image) and rebuild reading-order lines from the text boxes.
+
+    RapidOCR returns one box per table cell; boxes whose vertical centres are close form one line,
+    sorted left to right. That turns a bill table back into rows like 'Konsultation 180.00 180.00 0.00 0.00'.
+    """
+    import numpy as np
+
+    if not isinstance(image, (str, Path)):
+        image = np.array(image.convert("RGB"))
+    import math
+
+    result, _ = _ocr_engine()(image if not isinstance(image, Path) else str(image))
+    result = result or []
+    # Phone photos are tilted: estimate the skew from the boxes' top edges (median angle of wide boxes)
+    # and straighten the coordinates, otherwise cells of one table row land on different lines.
+    angles = sorted(math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) for p, _, _ in result
+                    if p[1][0] - p[0][0] > 40)
+    tilt = angles[len(angles) // 2] if angles else 0.0
+    boxes = []
+    for pts, text, _score in result:
+        xs = [p[0] for p in pts]
+        ys = [p[1] - p[0] * math.tan(tilt) for p in pts]  # y in the straightened frame
+        boxes.append(((min(ys) + max(ys)) / 2, max(ys) - min(ys), min(xs), text))
+    boxes.sort()
+    lines: list[list] = []
+    for y, h, x, text in boxes:
+        if lines and abs(y - lines[-1][0]) < 0.6 * max(h, lines[-1][1]):
+            lines[-1][2].append((x, text))
+        else:
+            lines.append([y, h, [(x, text)]])
+    return "\n".join(" ".join(t for _, t in sorted(cells)) for _, _, cells in lines)
+
+
+def extract_text(path: str | Path) -> tuple[str, str]:
+    """(raw text, method). PDFs: embedded text, else OCR of the rendered pages. Images: OCR."""
+    path = Path(path)
+    if path.suffix.lower() == ".pdf":
+        import pypdf
+
+        reader = pypdf.PdfReader(str(path))
+        text = "\n".join((p.extract_text() or "") for p in reader.pages[:MAX_PDF_PAGES])
+        if len(re.sub(r"\W", "", text)) >= 50:
+            return text, "pdf-text"
+        import pypdfium2 as pdfium  # scanned PDF: render and OCR
+
+        pdf = pdfium.PdfDocument(str(path))
+        pages = [_ocr_lines(pdf[i].render(scale=2).to_pil()) for i in range(min(len(pdf), MAX_PDF_PAGES))]
+        return "\n".join(pages), "pdf-ocr"
+    if path.suffix.lower() in IMAGE_SUFFIXES:
+        from PIL import Image, ImageOps
+
+        img = ImageOps.exif_transpose(Image.open(path))  # phone photos carry their rotation in EXIF
+        img.thumbnail((2000, 2000))
+        return _ocr_lines(img), "image-ocr"
+    raise ValueError(f"Unsupported file type: {path.suffix} (PDF or image)")
+
+
+# --------------------------------------------------------------------------- personal data
+
+# Labels whose value is personal data; spaces optional because OCR drops them ("VersichertePerson:").
+NAME_LABELS = r"(versicherte\s*person|patient(?:in)?|name|nom|assure(?:e)?|personne\s*assuree|cognome)"
+ID_LABELS = (r"(versicherten\s*-?\s*nr\.?|versichertennummer|versicherten\s*-?\s*nummer|ahv\s*-?\s*nr\.?|avs|"
+             r"n[o°]\s*d.assure|numero\s*d.assure|kundennummer|policen\s*-?\s*nr\.?|police|geburtsdatum|"
+             r"date\s*de\s*naissance|data\s*di\s*nascita|adresse|address)")
+STREET = re.compile(r"^.*\b\w+(strasse|str\.|gasse|weg|platz|allee|rue|chemin|avenue|via)\s*\d+\w?\b.*$",
+                    re.IGNORECASE | re.MULTILINE)
+# Swiss postcode + town, also glued together by OCR ("4000Musterstadt"); not "1200 Franken".
+POSTCODE_LINE = re.compile(
+    r"\b(?:CH-)?[1-9]\d{3}\s?(?!Franken|Franke|Francs?\b|Franchise|Fr\b|CHF|Total|Konsultation)"
+    r"[A-ZÄÖÜ][a-zäöüéè]{2,}(?:[ -][A-ZÄÖÜ][a-zäöüéè]+)?"
+)
+AHV_NUMBER = re.compile(r"\b756[.\s]?\d{4}[.\s]?\d{4}[.\s]?\d{2}\b")
+
+
+def redact(text: str) -> tuple[str, list[str]]:
+    """Remove personal data. Returns (clean text, kinds removed)."""
+    removed = []
+    names = set()
+    for m in re.finditer(NAME_LABELS + r"\s*:\s*([^\n]{2,60})", text, re.IGNORECASE):
+        names.add(m.group(2).strip())
+    if names:
+        removed.append("Name")
+        for n in sorted(names, key=len, reverse=True):
+            text = re.sub(re.escape(n), "[Name entfernt]", text)
+            text = re.sub(re.escape(n.replace(" ", "")), "[Name entfernt]", text)  # OCR without spaces
+    text, k = re.subn(ID_LABELS + r"\s*:?\s*[^\n]*", r"\1: [entfernt]", text, flags=re.IGNORECASE)
+    if k:
+        removed.append("Versicherten-/Personennummer")
+    text, k1 = STREET.subn("[Adresse entfernt]", text)
+    text, k2 = POSTCODE_LINE.subn("[Adresse entfernt]", text)
+    if k1 or k2:
+        removed.append("Adresse")
+    text, k = AHV_NUMBER.subn("[AHV-Nr. entfernt]", text)
+    if k:
+        removed.append("AHV-Nummer")
+    return text, removed
+
+
+# --------------------------------------------------------------------------- bills
+
+AMT = r"(\d{1,3}(?:['’`]\d{3})*[.,]\d{2})"
+
+
+def _chf(s: str) -> float:
+    return float(re.sub(r"['’`]", "", s).replace(",", "."))
+
+
+@dataclass
+class BillLine:
+    label: str
+    amount: float
+    franchise: float
+    selbstbehalt: float
+    insurer: float
+
+
+@dataclass
+class Bill:
+    lines: list[BillLine]
+    franchise: float | None = None              # yearly franchise (e.g. "von CHF 500.00")
+    franchise_used_after: float | None = None   # franchise used in the year incl. this bill
+    sb_used_after: float | None = None
+    sb_cap: float | None = None
+
+    @property
+    def total(self) -> float:
+        return round(sum(l.amount for l in self.lines), 2)
+
+    def printed(self) -> tuple[float, float, float]:
+        return (round(sum(l.franchise for l in self.lines), 2), round(sum(l.selbstbehalt for l in self.lines), 2),
+                round(sum(l.insurer for l in self.lines), 2))
+
+    def recompute(self) -> CostSplit | None:
+        """Our calculator on the same lines, starting from what was already paid before this bill."""
+        if self.franchise is None:
+            return None
+        f_printed, sb_printed, _ = self.printed()
+        used_before = max(0.0, (self.franchise_used_after or f_printed) - f_printed)
+        sb_before = max(0.0, (self.sb_used_after or sb_printed) - sb_printed)
+        person = "child" if self.sb_cap and self.sb_cap <= 350 else "adult"
+        return split_bill([(l.label, l.amount) for l in self.lines], self.franchise, used_before, sb_before, person)
+
+    def matches(self) -> bool | None:
+        """Does the printed split equal our calculation (to the centime)?"""
+        calc = self.recompute()
+        if calc is None:
+            return None
+        return all(abs(a.franchise - b.franchise) < 0.01 and abs(a.selbstbehalt - b.selbstbehalt) < 0.01
+                   and abs(a.insurer - b.insurer) < 0.01 for a, b in zip(calc.lines, self.lines))
+
+
+def parse_bill(text: str) -> Bill | None:
+    """Find 'Leistung | Betrag | Franchise | Selbstbehalt | Vergütung' rows in extracted text."""
+    rows = []
+    for line in text.splitlines():
+        m = re.match(r"^\s*([A-Za-zÄÖÜäöüéèàç][^\d\n]{2,60}?)\s*" + r"\s*".join([AMT] * 4) + r"\s*$", line.strip())
+        if m and not re.match(r"(?i)total|summe|gesamt", m.group(1).strip()):
+            rows.append(BillLine(m.group(1).strip(), *(_chf(m.group(i)) for i in range(2, 6))))
+    if not rows:
+        return None
+    bill = Bill(rows)
+    flat = re.sub(r"\s+", " ", text)
+    m = re.search(r"Franchise\s*im\s*Kalenderjahr\s*\d{4}\s*:?\s*CHF\s*" + AMT + r"\s*von\s*CHF\s*" + AMT, flat, re.I)
+    if m:
+        bill.franchise_used_after, bill.franchise = _chf(m.group(1)), _chf(m.group(2))
+    m = re.search(r"Selbstbehalt\s*im\s*Kalenderjahr\s*\d{4}\s*:?\s*CHF\s*" + AMT + r"\s*von\s*max\.?\s*CHF\s*" + AMT,
+                  flat, re.I)
+    if m:
+        bill.sb_used_after, bill.sb_cap = _chf(m.group(1)), _chf(m.group(2))
+    return bill
+
+
+# --------------------------------------------------------------------------- entry point
+
+def read_document(path: str | Path) -> Document:
+    raw, method = extract_text(path)
+    bill = parse_bill(raw)
+    text, removed = redact(raw)
+    return Document(Path(path).name, text[:MAX_CHARS_FOR_MODEL], method, removed, bill)

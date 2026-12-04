@@ -17,9 +17,9 @@ def _client() -> OpenAI:
     return OpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key or "none", timeout=60)
 
 
-def chat(messages: list[dict], temperature: float = 0.2, max_tokens: int = 700) -> str:
+def chat(messages: list[dict], temperature: float = 0.2, max_tokens: int = 700, model: str | None = None) -> str:
     resp = _client().chat.completions.create(
-        model=settings.llm_name, messages=messages, temperature=temperature, max_tokens=max_tokens
+        model=model or settings.llm_name, messages=messages, temperature=temperature, max_tokens=max_tokens
     )
     return (resp.choices[0].message.content or "").strip()
 
