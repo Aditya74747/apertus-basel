@@ -155,3 +155,10 @@ def test_fixed_replies_follow_the_ui_language(client):
         ev = [json.loads(line) for line in r.text.splitlines() if line.strip()]
         text = "".join(e.get("text", "") for e in ev if e["type"] in ("meta", "delta"))
         assert text.startswith(starts[lang]), (lang, text[:80])
+
+
+def test_sketchnote_footer_follows_the_language():
+    from css_voicebot.infographic import static_visual, to_svg
+
+    assert "Numbers from the calculator" in to_svg(static_visual("explain", "en"), lang="en")
+    assert "Zahlen vom Rechner" in to_svg(static_visual("explain", "de"))

@@ -275,7 +275,7 @@ def create_app():
                         from .infographic import to_svg
                         from .pipeline import make_visual
 
-                        yield json.dumps({"type": "visual", "svg": to_svg(make_visual(a))}, ensure_ascii=False) + "\n"
+                        yield json.dumps({"type": "visual", "svg": to_svg(make_visual(a), lang=a.lang)}, ensure_ascii=False) + "\n"
                     except Exception:
                         pass
             except Exception as e:  # endpoint down, timeout ...: say so instead of a broken stream

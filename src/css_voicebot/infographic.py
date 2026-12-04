@@ -338,7 +338,15 @@ def _block_height(b: Branch) -> int:
     return head + pts
 
 
-def to_svg(v: Visual, seed: int = 7) -> str:
+CREDIT = {
+    "de": "Zahlen vom Rechner, Inhalte aus den Quellen",
+    "fr": "Chiffres du calculateur, contenu tiré des sources",
+    "it": "Cifre dal calcolatore, contenuti dalle fonti",
+    "en": "Numbers from the calculator, content from the sources",
+}
+
+
+def to_svg(v: Visual, seed: int = 7, lang: str = "de") -> str:
     rnd = random.Random(seed)
     n = min(max(len(v.branches), 2), 4)  # 5 branches crowd a phone screen
     W = 760
@@ -412,7 +420,7 @@ def to_svg(v: Visual, seed: int = 7) -> str:
         out.append(f'<text x="{W / 2}" y="{H - 86}" text-anchor="middle" font-family="{POINT_FONT}" font-size="29" '
                    f'font-weight="800" fill="{INK}">{escape(v.footer)}</text>')
     out.append(f'<text x="28" y="{H - 24}" font-family="{TITLE_FONT}" font-size="17" fill="#6b7280">'
-               'Apertus v1.5 · Hack Apertus Basel · Zahlen vom Rechner, Inhalte aus den Quellen</text>')
+               f'Apertus v1.5 · Hack Apertus Basel · {CREDIT.get(lang, CREDIT["de"])}</text>')
     out.append("</svg>")
     return "".join(out)
 
