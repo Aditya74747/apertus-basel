@@ -19,9 +19,9 @@ src/css_voicebot/                      the voicebot (uv package, CLI: css-voiceb
   calculator.py  Franchise -> 10 % Selbstbehalt -> annual cap (700 adults / 350 children), exact in code
   pipeline.py    question -> intent -> BM25 retrieval (+ calculation) -> Apertus -> answer + sources
   llm.py         OpenAI-compatible client for Apertus
-  asr.py         local Whisper (faster-whisper), optional extra "voice"
+  asr.py         speech-to-text: ElevenLabs Scribe (API) or local Whisper (faster-whisper, extra "voice")
   app.py         Gradio demo with microphone, optional extra "ui"
-  cli.py         ask | voice | calc | eval | ui
+  cli.py         ask | voice | calc | eval | asr-eval | ui | qr | check
 scraper/                               bag-scraper (uv workspace member): builds the RAG corpus
   src/bag_scraper/curation.py          rules for what enters the corpus
   curated/                             hand-written answers (Markdown + sources), merged as tier core
@@ -33,7 +33,7 @@ docs/                                  diagrams and notes for the technical repo
 ## Request flow
 
 ```
-audio ──► ASR (Whisper, local) ──► text ──► intent router
+audio ──► ASR (Scribe / Whisper) ──► text ──► intent router
                                               │
             refer_personal_data ◄─────────────┤  fixed hand-over text, no retrieval, no LLM, nothing stored
                                               │
