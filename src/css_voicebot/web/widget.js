@@ -29,13 +29,13 @@
   var contactUrl = script.dataset.contactUrl || "#";
 
   var TEXTS = {
-    de: { voice: "Vollbild-Gespräch", voiceSub: "Mit Claris oder Claus sprechen · grosse Ansicht", hide: "Ausblenden", back: "Claris wieder anzeigen", launchSub: "CSTwin & unser Team helfen", tease: "Hoi! Wir sind <b>Claris &amp; Claus</b>, die <b>CSTwin</b> 🐧🐧 Fragen zu Franchise oder Selbstbehalt? Wir erklären es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "CSTwin fragen", botSub: "Claris & Claus erklären Franchise & Selbstbehalt · sprechen oder tippen", twinHi: "Hoi!", twinHi2: "Grüezi!", beta: "Beta",
+    de: { voice: "Vollbild-Gespräch", voiceSub: "Mit Claris oder Claus sprechen · grosse Ansicht", hide: "Ausblenden", back: "Claris wieder anzeigen", launchSub: "CSTwin & unser Team helfen", tease: "Hoi! Wir sind <b>Claris &amp; Claus</b>, die <b>CSTwin</b> 🐧🐧 Fragen zu Franchise oder Selbstbehalt? Wir erklären es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "CSTwin fragen", botSub: "Claris oder Claus antippen · Franchise & Selbstbehalt erklärt", with: "Mit %s sprechen", twinHi: "Hoi!", twinHi2: "Grüezi!", beta: "Beta",
           contact: "Kundencenter", contactSub: "Telefon und Kontaktformular", med: "Medizinische Beratung 24 h", medSub: "Telefonische Gesundheitsberatung", close: "Schliessen" },
-    fr: { voice: "Conversation plein écran", voiceSub: "Parler avec Claris ou Claus · grand affichage", hide: "Masquer", back: "Réafficher Claris", launchSub: "CSTwin & notre équipe vous aident", tease: "Salut ! Nous sommes <b>Claris &amp; Claus</b>, les <b>CSTwin</b> 🐧🐧 Des questions sur la franchise ou la quote-part ? On vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à CSTwin", botSub: "Claris & Claus expliquent franchise et quote-part · parler ou écrire", twinHi: "Salut !", twinHi2: "Bonjour !", beta: "Bêta",
+    fr: { voice: "Conversation plein écran", voiceSub: "Parler avec Claris ou Claus · grand affichage", hide: "Masquer", back: "Réafficher Claris", launchSub: "CSTwin & notre équipe vous aident", tease: "Salut ! Nous sommes <b>Claris &amp; Claus</b>, les <b>CSTwin</b> 🐧🐧 Des questions sur la franchise ou la quote-part ? On vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à CSTwin", botSub: "Touchez Claris ou Claus · franchise et quote-part expliquées", with: "Parler avec %s", twinHi: "Salut !", twinHi2: "Bonjour !", beta: "Bêta",
           contact: "Service clientèle", contactSub: "Téléphone et formulaire de contact", med: "Conseil médical 24 h/24", medSub: "Conseil santé par téléphone", close: "Fermer" },
-    it: { voice: "Conversazione a schermo intero", voiceSub: "Parlare con Claris o Claus · vista grande", hide: "Nascondi", back: "Mostra di nuovo Claris", launchSub: "CSTwin & il nostro team aiutano", tease: "Ciao! Siamo <b>Claris &amp; Claus</b>, i <b>CSTwin</b> 🐧🐧 Domande su franchigia o aliquota? Le spieghiamo noi.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a CSTwin", botSub: "Claris & Claus spiegano franchigia e aliquota · parlare o scrivere", twinHi: "Ciao!", twinHi2: "Salve!", beta: "Beta",
+    it: { voice: "Conversazione a schermo intero", voiceSub: "Parlare con Claris o Claus · vista grande", hide: "Nascondi", back: "Mostra di nuovo Claris", launchSub: "CSTwin & il nostro team aiutano", tease: "Ciao! Siamo <b>Claris &amp; Claus</b>, i <b>CSTwin</b> 🐧🐧 Domande su franchigia o aliquota? Le spieghiamo noi.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a CSTwin", botSub: "Tocca Claris o Claus · franchigia e aliquota spiegate", with: "Parlare con %s", twinHi: "Ciao!", twinHi2: "Salve!", beta: "Beta",
           contact: "Servizio clienti", contactSub: "Telefono e modulo di contatto", med: "Consulenza medica 24 h", medSub: "Consulenza sanitaria telefonica", close: "Chiudi" },
-    en: { voice: "Full-screen conversation", voiceSub: "Talk to Claris or Claus · big view", hide: "Hide", back: "Show Claris again", launchSub: "CSTwin & our team can help", tease: "Hi! We're <b>Claris &amp; Claus</b>, the <b>CSTwin</b> 🐧🐧 Questions about your deductible or co-payment? We'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask CSTwin", botSub: "Claris & Claus explain deductible & co-payment · speak or type", twinHi: "Hi!", twinHi2: "Hello!", beta: "Beta",
+    en: { voice: "Full-screen conversation", voiceSub: "Talk to Claris or Claus · big view", hide: "Hide", back: "Show Claris again", launchSub: "CSTwin & our team can help", tease: "Hi! We're <b>Claris &amp; Claus</b>, the <b>CSTwin</b> 🐧🐧 Questions about your deductible or co-payment? We'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask CSTwin", botSub: "Tap Claris or Claus · deductible & co-payment explained", with: "Talk to %s", twinHi: "Hi!", twinHi2: "Hello!", beta: "Beta",
           contact: "Contact centre", contactSub: "Phone and contact form", med: "24-hr medical advice", medSub: "Health advice by phone", close: "Close" }
   };
   if (!TEXTS[lang]) lang = "de";
@@ -92,18 +92,16 @@
     ".vb-item.vb-bot:hover{background:linear-gradient(120deg,#12b3ea 0%,#0a82c2 55%,#123a75 100%);transform:translateY(-1px);box-shadow:0 12px 28px rgba(0,119,182,.45)}",
     ".vb-item.vb-bot::before{content:'';position:absolute;right:-30px;top:-40px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.10)}",
     ".vb-item.vb-bot::after{content:'';position:absolute;right:40px;bottom:-50px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.07)}",
-    ".vb-item.vb-bot small{color:rgba(255,255,255,.88)}.vb-item.vb-bot .vb-chev{color:#fff;font-size:20px}",
+    ".vb-item.vb-bot b{white-space:nowrap}.vb-item.vb-bot small{font-size:12px;line-height:1.3;display:block;margin-top:2px}.vb-item.vb-bot small{color:rgba(255,255,255,.88)}.vb-item.vb-bot .vb-chev{color:#fff;font-size:20px}",
     ".vb-item.vb-bot .vb-tag{background:rgba(255,255,255,.22);color:#fff}",
     ".vb-wm{font-weight:800;letter-spacing:.2px}.vb-wm i{font-style:normal;font-weight:800;background:#fff;color:#0077b6;border-radius:5px;padding:0 3px;margin-right:1px}",
-    ".vb-duo{position:relative;flex:none;width:62px;height:44px}",
-    ".vb-duo img{position:absolute;bottom:0;width:38px;height:38px;border-radius:50%;background:#fff;border:2px solid #fff;box-shadow:0 2px 6px rgba(11,42,91,.3);transition:transform .25s}",
-    ".vb-duo img:nth-of-type(1){left:0;z-index:1;transform:rotate(-8deg)}.vb-duo img:nth-of-type(2){right:0;transform:rotate(8deg)}",
-    ".vb-bot:hover .vb-duo img:nth-of-type(1){transform:rotate(-14deg) translateY(-3px)}.vb-bot:hover .vb-duo img:nth-of-type(2){transform:rotate(14deg) translateY(-3px)}",
-    ".vb-duo s{position:absolute;top:-9px;text-decoration:none;font:700 9px/1 system-ui,sans-serif;color:#0b2a5b;background:#fff;border-radius:7px;padding:3px 5px;",
-    "opacity:0;transform:translateY(4px) scale(.8);transition:opacity .2s,transform .2s;white-space:nowrap;z-index:2}",
-    ".vb-duo s:nth-of-type(1){left:-6px}.vb-duo s:nth-of-type(2){right:-8px;transition-delay:.12s}",
-    ".vb-bot:hover .vb-duo s,.vb-bot:focus-visible .vb-duo s{opacity:1;transform:none}",
-    "@media (prefers-reduced-motion:reduce){.vb-item.vb-bot,.vb-duo img,.vb-duo s{transition:none}}",
+    ".vb-duo{position:relative;flex:none;display:flex;gap:4px;margin:-4px 0}",
+    ".vb-pick{display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px;border-radius:12px;cursor:pointer;transition:transform .2s,background .2s}",
+    ".vb-pick img{width:36px;height:36px;border-radius:50%;background:#fff;border:2px solid #fff;box-shadow:0 2px 6px rgba(11,42,91,.3);display:block}",
+    ".vb-pick em{font:700 10px/1 system-ui,sans-serif;font-style:normal;color:#fff;letter-spacing:.2px}",
+    ".vb-pick:hover{background:rgba(255,255,255,.18);transform:translateY(-3px) rotate(-4deg)}.vb-pick+.vb-pick:hover{transform:translateY(-3px) rotate(4deg)}",
+    ".vb-pick:hover img{border-color:#ffd166}",
+    "@media (prefers-reduced-motion:reduce){.vb-item.vb-bot,.vb-pick{transition:none}}",
     ".vb-ico{flex:none;width:34px;height:34px;border-radius:50%;background:#1d5fbf;color:#fff;display:grid;place-items:center}",
     ".vb-ico svg{width:18px;height:18px}",
     ".vb-ico-v{background:linear-gradient(135deg,#00A5DF,#0b2a5b)}",
@@ -122,8 +120,12 @@
 
   var mascot = '<img src="' + base + '/static/penguin-head.svg" alt="" width="40" height="40">';
   // The pair Claris & Claus ("CSTwin": C-S like CSS). Speech bubbles pop up on hover.
-  var duo = '<img src="' + base + '/static/penguin-claris.svg" alt="" width="38" height="38">' +
-    '<img src="' + base + '/static/penguin-claus.svg" alt="" width="38" height="38"><s>' + T.twinHi + "</s><s>" + T.twinHi2 + "</s>";
+  // Each face is its own choice: tap Claris or Claus to talk to that penguin.
+  var duo = ["claris", "claus"].map(function (p) {
+    var n = p === "claris" ? "Claris" : "Claus";
+    return '<span class="vb-pick" data-pal="' + p + '" title="' + T.with.replace("%s", n) + '"><img src="' + base + "/static/penguin-" + p +
+      '.svg" alt="" width="40" height="40"><em>' + n + "</em></span>";
+  }).join("");
   function wordmark(t) { return t.replace("CSTwin", '<span class="vb-wm"><i>CS</i>Twin</span>'); }
   var phone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
   var mic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
@@ -164,7 +166,7 @@
     ["de", "fr", "it", "en"].map(function (l) {
       return '<button type="button" data-lang="' + l + '" aria-pressed="' + (l === lang) + '" lang="' + l + '">' + l.charAt(0).toUpperCase() + l.charAt(1) + "</button>";
     }).join("") + "</span></h2>" +
-    '<button class="vb-item vb-bot" role="menuitem" data-open-bot><span class="vb-duo" aria-hidden="true">' + duo + "</span><span><b>" + wordmark(T.bot) +
+    '<button class="vb-item vb-bot" role="menuitem" data-open-bot><span class="vb-duo">' + duo + "</span><span><b>" + wordmark(T.bot) +
     '<span class="vb-tag">' + T.beta + "</span></b><small>" + T.botSub + '</small></span><span class="vb-chev">›</span></button>' +
     '<button class="vb-item" role="menuitem" data-open-voice><span class="vb-ico vb-ico-v">' + phone + "</span><span><b>" + T.voice + "</b><small>" + T.voiceSub +
     '</small></span><span class="vb-chev">›</span></button>' +
@@ -184,13 +186,14 @@
     dim.style.display = open ? "block" : "none";
     launch.setAttribute("aria-expanded", String(open));
   }
-  var VER = "5";
-  function assistantUrl(voice) {
-    return base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "");
+  var VER = "6";
+  function assistantUrl(voice, pal) {
+    return base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "") + (pal ? "&pal=" + pal : "");
   }
-  function openBot(voice) {
+  function openBot(voice, pal) {
     setMenu(false);
-    var url = assistantUrl(voice === true);
+    var url = assistantUrl(voice === true, pal);
+    if (pal && panel.src && panel.src.indexOf("v=" + VER) !== -1 && panel.contentWindow) panel.contentWindow.postMessage({ type: "vb-pal", pal: pal }, base);
     // An already-open panel keeps its old page until the address changes, so a new version reloads once.
     if (!panel.src || panel.src.indexOf("v=" + VER) === -1) panel.src = url;
     else if (voice === true && panel.contentWindow) panel.contentWindow.postMessage({ type: "vb-voice" }, base);
@@ -241,7 +244,10 @@
 
   launch.addEventListener("click", function () { setMenu(menu.style.display !== "block"); });
   dim.addEventListener("click", function () { setMenu(false); });
-  menu.querySelector("[data-open-bot]").addEventListener("click", function () { openBot(false); });
+  menu.querySelector("[data-open-bot]").addEventListener("click", function (e) {
+    var pick = e.target.closest && e.target.closest(".vb-pick");
+    openBot(false, pick ? pick.dataset.pal : null);
+  });
   menu.querySelector("[data-open-voice]").addEventListener("click", function () { openBot(true); });
   [].forEach.call(menu.querySelectorAll(".vb-langs button"), function (b) {
     b.addEventListener("click", function (e) { e.stopPropagation(); setLang(b.dataset.lang, true); });
