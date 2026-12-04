@@ -18,6 +18,7 @@ Endpoints
     GET  /api/config       what the UI needs to know (ASR mode, hand-over links)
     POST /api/chat         {"session", "text"} -> NDJSON stream: meta, delta*, done
     POST /api/transcribe   multipart "audio" -> {"text", "language"}  (the user edits it before sending)
+    POST /api/speak        {"text", "lang", "pal"} -> audio/mpeg  (answer text only; Claris female, Claus male)
     POST /api/reset        {"session"}
 
 Privacy: conversations are kept in memory per browser tab (random session id), expire after
@@ -70,6 +71,12 @@ class ChatIn(BaseModel):
 
 class ResetIn(BaseModel):
     session: str = Field(min_length=8, max_length=64)
+
+
+class SpeakIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2500)
+    lang: str = Field(default="de", pattern="^(de|fr|it|en)$")
+    pal: str = Field(default="claris", pattern="^(claris|claus)$")  # Claris female, Claus male
 
 _lock = threading.Lock()
 
@@ -305,6 +312,19 @@ def create_app():
             return {"text": t.text, "language": t.language}
         finally:
             os.unlink(tmp)  # never keep recordings
+
+    @app.post("/api/speak")
+    async def speak(body: SpeakIn):
+        from starlette.concurrency import run_in_threadpool
+        from fastapi.responses import Response
+
+        from .tts import synthesize
+
+        try:
+            audio = await run_in_threadpool(synthesize, body.text, body.lang, body.pal)
+        except Exception as e:
+            return JSONResponse({"error": f"Vorlesen nicht verfügbar: {e}"[:300]}, status_code=503)
+        return Response(content=audio, media_type="audio/mpeg")
 
     return app
 
