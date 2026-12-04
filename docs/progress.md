@@ -228,6 +228,6 @@ when CUDA DLLs are missing.
 - Help menu header has De · Fr · It · En; switching rebuilds the widget in that language (menu stays open) and the assistant panel opens in it. The choice is remembered (`localStorage claris-lang`). API: `window.Claris.setLang("fr")`.
 - `/backdrop`: the screenshot's own language buttons were only pixels. A live switch now sits exactly on top of them. It finds them in the screenshot itself (the grey disc of the active language plus the four labels on its row), so any screenshot size works; fallback positions as fractions of the image, mapped through `object-fit:cover`; tune with `?langpos=x1,x2,x3,x4,y,size`, hide with `?langpos=off`). Clicking it switches the widget; the screenshot itself stays as it is.
 
-### 2026-12-04 · Jiaqi + Claude · mic button as an animated penguin beak
+### 2026-12-04 · Jiaqi + Claude · mic button: penguin face that talks
 
-- Asked by Jiaqi: the composer's mic button shows only a penguin beak (side view, warm yellow on CSS blue), no face. While Claris/Claus talks (streamed answer or read aloud) the lower beak opens and closes and the mouth shows; while recording the button turns red and the beak stays a little open; while thinking it tilts; on hover it opens slightly. Driven by `mood()`. Reduced motion stops the animations.
+- Asked by Jiaqi: the composer's mic button is the mascot's face (Claris with bow and lashes, Claus with tuft and bow tie). Only the mouth moves: while Claris/Claus talks it switches between closed, "O", "A" and "E" shapes in a speech-like rhythm (`talkMouth()`, JS-driven so it works the same in Safari); it also says a short "hello" when the chat opens and on hover. Eyes blink; recording shows a red ring. Reduced motion keeps the mouth still.
