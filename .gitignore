@@ -36,4 +36,4 @@ build/
 .vscode/
 
 # Demo artefacts
-demo_qr.png
+/demo_qr.png
