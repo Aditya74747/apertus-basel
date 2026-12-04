@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Franzi auf einer echten Seite zeigen (Demo)</title>
+<style>
+  body { font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:#0b2a5b; max-width:680px; margin:40px auto; padding:0 20px; }
+  .bm { display:inline-flex; align-items:center; gap:10px; padding:12px 20px; border-radius:30px; color:#fff; text-decoration:none; font-weight:600;
+        background:linear-gradient(135deg,#00A5DF,#0077b6); box-shadow:0 8px 20px rgba(0,119,182,.3); cursor:grab; }
+  .bm img { width:28px; height:28px; border-radius:50%; background:#fff; }
+  ol li { margin:6px 0; } .note { background:#fff6e0; border-radius:10px; padding:12px 14px; font-size:14px; color:#5c4300; }
+  code { background:#f1f4f8; padding:2px 6px; border-radius:6px; font-size:14px; }
+</style>
+</head>
+<body>
+  <h1>Franzi auf der echten Kundenportal-Seite zeigen</h1>
+  <p>Für die Live-Demo: Franzi wird <b>nur in Ihrem eigenen Browser</b> auf eine geöffnete Seite gelegt, so wie es ein Script-Tag des Portals später täte.
+     An der echten Seite ändert sich nichts, und nichts wird kopiert oder veröffentlicht.</p>
+  <ol>
+    <li>Ziehen Sie diesen Knopf in die Lesezeichenleiste: <a class="bm" id="bm"><img src="/static/penguin-head.svg" alt=""> Franzi einblenden</a></li>
+    <li>Öffnen Sie die Seite, auf der Franzi erscheinen soll (z. B. die Login-Seite des Kundenportals).</li>
+    <li>Klicken Sie auf das Lesezeichen. Unten rechts erscheint Franzi.</li>
+  </ol>
+  <p class="note">Läuft nur, solange <code>css-voicebot web</code> auf diesem Computer läuft. Manche Seiten verbieten fremde Scripts (Content-Security-Policy);
+     dann erscheint nichts. In dem Fall für die Demo die Startseite <a href="/">localhost</a> zeigen.
+     Am besten in Chrome; Safari blockiert Inhalte von <code>http://localhost</code> auf https-Seiten eher.</p>
+  <script>
+    var origin = location.origin;
+    var code = "(function(){if(window.Franzi){Franzi.show();return;}var s=document.createElement('script');s.src='" + origin +
+      "/widget.js';s.dataset.lang=((document.documentElement.lang||'de').slice(0,2));document.body.appendChild(s);})()";
+    document.getElementById("bm").href = "javascript:" + code;
+  </script>
+</body>
+</html>
