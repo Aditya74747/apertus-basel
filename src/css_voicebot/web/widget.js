@@ -190,7 +190,7 @@
     dim.style.display = open ? "block" : "none";
     launch.setAttribute("aria-expanded", String(open));
   }
-  var VER = "7";
+  var VER = "8";
   function assistantUrl(voice, pal) {
     return base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "") + (pal ? "&pal=" + pal : "");
   }
@@ -256,7 +256,12 @@
   [].forEach.call(menu.querySelectorAll(".vb-langs button"), function (b) {
     b.addEventListener("click", function (e) { e.stopPropagation(); setLang(b.dataset.lang, true); });
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    setMenu(false);
+    // Esc pressed on the page (not inside the panel) also leaves full screen.
+    if (panel.classList.contains("vb-full") && panel.contentWindow) panel.contentWindow.postMessage({ type: "vb-exitfull" }, base);
+  });
   window.addEventListener("message", function (e) {
     if (e.origin !== base || !e.data) return;
     if (e.data.type === "vb-close") closeBot();

@@ -76,6 +76,14 @@
   #voice .pill { font:inherit; font-size:14px; border:1px solid #cfe3ef; background:rgba(255,255,255,.75); color:var(--ink);
                  padding:8px 14px; border-radius:20px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
   #voice .pill:hover { background:#fff; }
+  /* One obvious way out of full screen: a solid button with a label (plus Esc). */
+  #voice #minVoice { background:#0B3C5D; color:#fff; border-color:#0B3C5D; font-weight:600; padding:10px 16px; font-size:15px; }
+  #voice #minVoice:hover { background:#124e78; }
+  #voice #minVoice span { color:#fff; font-size:15px; }
+  #voice #endVoice { display:none; }
+  #full .lbl { display:none; }
+  body.full #full { width:auto; padding:0 14px 0 10px; gap:6px; background:#0B3C5D; color:#fff; border-radius:18px; display:inline-flex; align-items:center; }
+  body.full #full .lbl { display:inline; font-size:13px; font-weight:600; white-space:nowrap; }
   #voice h2 { font-size:clamp(24px,3.4vw,34px); font-weight:600; letter-spacing:-.01em; margin:4vh 0 4px; text-align:center; }
   #voice .vsub { color:var(--muted); margin:0 0 3vh; text-align:center; }
   /* Picker: two big call blocks stacked in one rounded card (Claris on top, Claus below). */
@@ -209,7 +217,7 @@
       <button type="button" data-p="claus" title="Claus"><img src="/static/penguin-claus.svg" alt="Claus" width="26" height="26"></button>
     </div>
     <button class="icon" id="more" type="button" data-title="more" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
-    <button class="icon" id="full" type="button" data-title="full" aria-pressed="false"><svg class="i-grow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg class="i-shrink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg></button>
+    <button class="icon" id="full" type="button" data-title="full" aria-pressed="false"><svg class="i-grow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg class="i-shrink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg><span class="lbl" data-t="shrink"></span></button>
     <button class="icon" id="close" type="button" data-title="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 </header>
@@ -954,7 +962,14 @@ const menuEl = $("menu"), moreBtn = $("more");
 function closeMenu() { menuEl.classList.remove("on"); moreBtn.setAttribute("aria-expanded", "false"); }
 moreBtn.addEventListener("click", e => { e.stopPropagation(); const on = !menuEl.classList.contains("on"); menuEl.classList.toggle("on", on); moreBtn.setAttribute("aria-expanded", String(on)); });
 document.addEventListener("click", e => { if (!menuEl.contains(e.target)) closeMenu(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+// Esc always steps back: voice mode → chat, full screen → panel, menu → closed.
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (document.body.classList.contains("voice")) minimizeVoice();
+  else if (document.body.classList.contains("full")) setFull(false);
+  else closeMenu();
+});
+window.addEventListener("message", e => { if (e.data && e.data.type === "vb-exitfull") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
 const ar = $("autoread");
 ar.setAttribute("aria-checked", String(autoRead));
 ar.addEventListener("click", () => { autoRead = !autoRead; sessionStorage.setItem("claris-autoread", autoRead ? "1" : "0"); ar.setAttribute("aria-checked", String(autoRead)); if (!autoRead) stopSpeak(); });
