@@ -325,7 +325,7 @@ const TXT = {
         introTitle:"Hoi! Ich bin <em>Claris</em>.", introSub:"Kurz vorab, dann erkläre ich Ihnen Franchise & Selbstbehalt.",
         askName:"Wie darf ich Sie nennen? (optional)", nameHint:"Nur ein Vorname. Er bleibt in diesem Browser-Tab und wird nicht an den Server geschickt.",
         askFor:"Für wen fragen Sie?", forMe:"Für mich (ab 19 Jahren)", forChild:"Für ein Kind (0–18 Jahre)", askLang:"Sprache", go:"Los geht's",
-        helloName:"Grüezi {name}, ich bin **Claris**!", copy:"Kopieren", read:"Vorlesen", good:"Hilfreich", bad:"Nicht hilfreich", copied:"Kopiert.",
+        helloName:"Grüezi {name}, ich bin **Claris**!", hi:{claris:"Grüezi{name}, ich bin Claris! Fragen Sie mich alles zu Franchise und Selbstbehalt.", claus:"Hoi{name}, ich bin Claus! Ich rechne Ihnen gern vor, was Sie bei einer Rechnung selber zahlen."}, copy:"Kopieren", read:"Vorlesen", good:"Hilfreich", bad:"Nicht hilfreich", copied:"Kopiert.",
         remembered:"Gemerkt:", bill:"Rechnung", franchise:"Franchise", used:"schon bezahlt", exhausted:"ausgeschöpft", child:"Kind", forget:"Vergessen",
         youPay:"Sie zahlen", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Versicherung", steps:"Rechenweg anzeigen", sources:"Quellen",
         external:"Spracherkennung über einen externen Dienst (ElevenLabs).", local:"Spracherkennung lokal (Whisper).", offline:"Demo-Modus ohne Sprachmodell: Antworten zeigen nur Berechnung und Quellen." },
@@ -342,7 +342,7 @@ const TXT = {
         introTitle:"Salut ! Je suis <em>Claris</em>.", introSub:"Deux petites choses, puis je vous explique franchise et quote-part.",
         askName:"Comment puis-je vous appeler ? (facultatif)", nameHint:"Seulement un prénom. Il reste dans cet onglet et n'est pas envoyé au serveur.",
         askFor:"Pour qui posez-vous la question ?", forMe:"Pour moi (dès 19 ans)", forChild:"Pour un enfant (0–18 ans)", askLang:"Langue", go:"C'est parti",
-        helloName:"Bonjour {name}, je suis **Claris** !", copy:"Copier", read:"Lire à voix haute", good:"Utile", bad:"Pas utile", copied:"Copié.",
+        helloName:"Bonjour {name}, je suis **Claris** !", hi:{claris:"Bonjour{name}, je suis Claris ! Posez-moi toutes vos questions sur la franchise et la quote-part.", claus:"Salut{name}, moi c'est Claus ! Je vous montre volontiers ce que vous payez vous-même sur une facture."}, copy:"Copier", read:"Lire à voix haute", good:"Utile", bad:"Pas utile", copied:"Copié.",
         remembered:"Retenu :", bill:"Facture", franchise:"Franchise", used:"déjà payé", exhausted:"atteinte", child:"Enfant", forget:"Oublier",
         youPay:"Vous payez", franchisePart:"Franchise", sbPart:"Quote-part (10 %)", insurerPart:"Assurance", steps:"Afficher le calcul", sources:"Sources",
         external:"Reconnaissance vocale par un service externe (ElevenLabs).", local:"Reconnaissance vocale locale (Whisper).", offline:"Mode démo sans modèle de langue : calcul et sources uniquement." }
@@ -360,7 +360,7 @@ TXT.it = { title:"Claris", subtitle:"Il suo pinguino per franchigia e aliquota p
         introTitle:"Ciao! Sono <em>Claris</em>.", introSub:"Due cose veloci, poi le spiego franchigia e aliquota percentuale.",
         askName:"Come posso chiamarla? (facoltativo)", nameHint:"Solo un nome. Resta in questa scheda del browser e non viene inviato al server.",
         askFor:"Per chi chiede?", forMe:"Per me (dai 19 anni)", forChild:"Per un bambino (0–18 anni)", askLang:"Lingua", go:"Iniziamo",
-        helloName:"Buongiorno {name}, sono **Claris**!", copy:"Copia", read:"Leggi ad alta voce", good:"Utile", bad:"Non utile", copied:"Copiato.",
+        helloName:"Buongiorno {name}, sono **Claris**!", hi:{claris:"Buongiorno{name}, sono Claris! Mi chieda tutto su franchigia e aliquota percentuale.", claus:"Ciao{name}, sono Claus! Le mostro volentieri quanto paga di tasca sua su una fattura."}, copy:"Copia", read:"Leggi ad alta voce", good:"Utile", bad:"Non utile", copied:"Copiato.",
         remembered:"Ricordato:", bill:"Fattura", franchise:"Franchigia", used:"già pagato", exhausted:"esaurita", child:"Bambino", forget:"Dimentica",
         youPay:"Lei paga", franchisePart:"Franchigia", sbPart:"Aliquota percentuale (10 %)", insurerPart:"Assicurazione", steps:"Mostra il calcolo", sources:"Fonti",
         external:"Riconoscimento vocale tramite un servizio esterno (ElevenLabs).", local:"Riconoscimento vocale locale (Whisper).", offline:"Modalità demo senza modello linguistico: solo calcolo e fonti." };
@@ -377,7 +377,7 @@ TXT.en = { title:"Claris", subtitle:"Your penguin for Franchise & Selbstbehalt",
         introTitle:"Hi! I'm <em>Claris</em>.", introSub:"Two quick things, then I'll explain Franchise & Selbstbehalt.",
         askName:"What should I call you? (optional)", nameHint:"First name only. It stays in this browser tab and is not sent to the server.",
         askFor:"Who are you asking for?", forMe:"For me (19 or older)", forChild:"For a child (0–18)", askLang:"Language", go:"Let's go",
-        helloName:"Hi {name}, I'm **Claris**!", copy:"Copy", read:"Read aloud", good:"Helpful", bad:"Not helpful", copied:"Copied.",
+        helloName:"Hi {name}, I'm **Claris**!", hi:{claris:"Hi{name}, I'm Claris! Ask me anything about the deductible and the co-payment.", claus:"Hello{name}, I'm Claus! I'm happy to work out what you pay yourself on a bill."}, copy:"Copy", read:"Read aloud", good:"Helpful", bad:"Not helpful", copied:"Copied.",
         remembered:"Remembered:", bill:"Bill", franchise:"Franchise", used:"already paid", exhausted:"used up", child:"Child", forget:"Forget",
         youPay:"You pay", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Insurance", steps:"Show the calculation", sources:"Sources",
         external:"Speech recognition by an external service (ElevenLabs).", local:"Speech recognition on the server (Whisper).", offline:"Demo mode without a language model: calculation and sources only." };
@@ -447,19 +447,25 @@ function browserSpeak(plain) {
   u.onend = () => mood("idle");
   speechSynthesis.speak(u);
 }
-async function speak(text, answerLang) {
+const ttsCache = new Map();   // greetings are spoken often: fetch each voice + language once
+async function speak(text, answerLang, cacheKey) {
   const plainText = String(text || "").replace(/[*#_`>\[\]]/g, "").replace(/https?:\/\/\S+/g, "").trim();
   if (!plainText) return;
   stopSpeak();
   const gen = speakGen;
   const useLang = String(answerLang || lang || "de").slice(0, 2);
   try {
-    const r = await fetch("/api/speak", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: plainText.slice(0, 2500), lang: useLang, pal })
-    });
-    if (!r.ok || gen !== speakGen) throw new Error("tts");
-    const audio = new Audio(URL.createObjectURL(await r.blob()));
+    let url = cacheKey && ttsCache.get(cacheKey);
+    if (!url) {
+      const r = await fetch("/api/speak", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: plainText.slice(0, 2500), lang: useLang, pal })
+      });
+      if (!r.ok || gen !== speakGen) throw new Error("tts");
+      url = URL.createObjectURL(await r.blob());
+      if (cacheKey) ttsCache.set(cacheKey, url);
+    }
+    const audio = new Audio(url);
     if (gen !== speakGen) return;
     ttsAudio = audio;
     audio.onplay = () => mood("talking");
@@ -499,6 +505,14 @@ function addActions(el, getText, answerLang) {
   el.appendChild(row);
 }
 
+// Claris and Claus say hello in their own voice. Browsers only play sound after a click, so this runs from
+// the click that picks or switches the penguin (or opens the panel); if the browser still blocks it, the
+// greeting stays silent and the play button under the greeting bubble says it.
+function helloText(p) {
+  const nick = sessionStorage.getItem("claris-name");
+  return (T.hi || TXT.de.hi)[p || pal].replace("{name}", nick ? " " + nick : "");
+}
+function sayHello() { speak(helloText(), lang, `${lang}|${pal}|${sessionStorage.getItem("claris-name") || ""}`); }
 function greet() {
   log.innerHTML = "";
   const nick = sessionStorage.getItem("claris-name");
@@ -508,6 +522,9 @@ function greet() {
   const chips = document.createElement("div"); chips.className = "chips"; chips.style.marginTop = "10px";
   T.chips.forEach(c => { const x = document.createElement("button"); x.type = "button"; x.className = "chip"; x.textContent = c; x.onclick = () => ask(c); chips.appendChild(x); });
   b.appendChild(chips);
+  const row = document.createElement("div"); row.className = "acts";
+  const play = document.createElement("button"); play.type = "button"; play.title = T.read; play.setAttribute("aria-label", T.read); play.innerHTML = ICON.read;
+  play.onclick = sayHello; row.appendChild(play); b.appendChild(row);
   renderMemory(null);
 }
 
@@ -655,6 +672,7 @@ function watchPause(stream, onEnd) {
 let rec = null, chunks = [], recAuto = false, recSkip = false, stopWatch = null;
 mic.addEventListener("click", async () => {
   if (rec && rec.state === "recording") { recAuto = false; rec.stop(); return; }   // manual stop: transcript goes to the box
+  stopSpeak();   // never record the penguin's own voice
   if (!navigator.mediaDevices || !window.MediaRecorder) { setStatus(T.noMic); return; }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -758,11 +776,15 @@ function names() {
   document.querySelectorAll("#palsw button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === pal)));
 }
 document.querySelectorAll("#palsw button").forEach(b => b.addEventListener("click", () => setPal(b.dataset.p)));
-function setPal(p) {
-  if (p === pal) return;
-  pal = p; sessionStorage.setItem("claris-pal", p);
-  names(); mountStage();
-  if (document.body.classList.contains("voice")) startCall();
+function setPal(p, hello = true) {
+  const voice = document.body.classList.contains("voice");
+  if (p !== pal) {
+    pal = p; sessionStorage.setItem("claris-pal", p);
+    names(); mountStage();
+    if (!log.querySelector(".msg.user")) greet();   // the greeting bubble names the new penguin
+    if (voice) return startCall();
+  }
+  if (hello && !voice && !$("intro").classList.contains("on")) sayHello();   // the new penguin introduces itself
 }
 // On the picker ("dial") the two penguins take turns calling out with the megaphone, like a ringing phone;
 // hovering a card makes that penguin talk. In the call, the penguin talks while it says hello.
@@ -804,11 +826,11 @@ function startCall() {
     bigPen = pg;
     if (!pg) return;
     pg.wave();
-    setTimeout(() => { if (bigPen === pg && !(vrec && vrec.state === "recording")) pg.setMood("talking"); }, 900);   // says hello
-    setTimeout(() => { if (bigPen === pg && !(vrec && vrec.state === "recording") && !speakingNow()) pg.setMood("idle"); }, 3300);
+    if (speakingNow()) pg.setMood("talking");
   });
   $("vstate").textContent = T.tapTalk;
-  if (!$("caption").querySelector(".you")) $("caption").innerHTML = md(nm(T.hello).split(/(?<=[.!?])\s/)[0]);
+  if (!$("caption").querySelector(".you")) $("caption").textContent = helloText();
+  sayHello();   // from the click that picked the penguin, so the browser lets it play
 }
 function enterVoice() {
   document.body.classList.add("voice");
@@ -973,12 +995,13 @@ $("go").addEventListener("click", () => {
   const changed = who !== (sessionStorage.getItem("claris-person") || "adult");
   sessionStorage.setItem("claris-name", nick);
   sessionStorage.setItem("claris-person", who);
-  setPal((($("intro").querySelector("input[name=pal]:checked")) || {}).value || "claris");
+  setPal((($("intro").querySelector("input[name=pal]:checked")) || {}).value || "claris", false);
   sessionStorage.setItem("claris-intro", "done");
   $("intro").classList.remove("on");
   unmountIntroPenguin();
   if (changed) reset(); else greet();
   if (penguin) penguin.wave();
+  sayHello();
   q.focus();
 });
 function closePanel() {
@@ -1005,6 +1028,7 @@ $("introClose").addEventListener("click", closePanel);
   if (!session) session = crypto.getRandomValues(new Uint32Array(4)).join("-");
   greet();
   if (sessionStorage.getItem("claris-intro") !== "done" || params.get("intro") === "1") showIntro();
+  else if ((params.get("pal") || params.get("embedded") === "1") && params.get("voice") !== "1") sayHello();   // opened from the widget
 })();
 </script>
 </body>
