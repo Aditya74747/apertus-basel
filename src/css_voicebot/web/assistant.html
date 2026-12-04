@@ -58,7 +58,7 @@
   /* First-run card: a few things first (name stays in this tab, never sent). */
   #intro { position:absolute; inset:0; z-index:30; background:linear-gradient(180deg,#f3fbfe 0%,#ffffff 45%); display:none; flex-direction:column; padding:22px 22px 18px; overflow:auto; }
   #intro.on { display:flex; }
-  #intro .ipen { width:150px; height:150px; align-self:center; position:relative; }
+  #intro .ipen { width:170px; height:170px; align-self:center; position:relative; }
   #intro .ipen img { width:120px; height:120px; position:absolute; left:15px; top:15px; }
   #intro h2 { font-size:26px; font-weight:600; margin:6px 0 2px; letter-spacing:-.01em; }
   #intro h2 em { font-style:normal; color:#0077b6; }
@@ -446,6 +446,31 @@ function showIntro() {
   $("langs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l === lang)));
   intro.classList.add("on");
   $("nick").focus();
+  mountIntroPenguin();
+}
+// The 3D Franzi also greets on the first-run card: waves, puts on the headset while you type your name.
+let introPen = null;
+function mountIntroPenguin() {
+  if (introPen) return;
+  import("/static/penguin3d.js").then(mod => {
+    const box = $("ipen"), holder = document.createElement("div");
+    holder.style.cssText = "position:absolute;inset:0";
+    box.appendChild(holder);
+    introPen = mod.mountPenguin(holder, { scale: 1.0 });
+    if (!introPen) { holder.remove(); return; }
+    box.querySelector("img").style.display = "none";
+    setTimeout(() => introPen && introPen.wave(), 300);
+    setTimeout(() => { if (introPen && document.activeElement === $("nick")) introPen.setMood("listening"); }, 1600);
+    $("nick").addEventListener("focus", () => introPen && introPen.setMood("listening"));
+    $("nick").addEventListener("blur", () => introPen && introPen.setMood("idle"));
+    $("intro").querySelectorAll("input[name=who], #langs button").forEach(x => x.addEventListener("click", () => introPen && introPen.hop()));
+  }).catch(() => {});
+}
+function unmountIntroPenguin() {
+  if (!introPen) return;
+  introPen.dispose(); introPen = null;
+  const box = $("ipen"); box.querySelectorAll("div").forEach(d => d.remove());
+  box.querySelector("img").style.display = "";
 }
 $("langs").addEventListener("click", e => {
   const l = e.target.dataset && e.target.dataset.l;
@@ -461,6 +486,7 @@ $("go").addEventListener("click", () => {
   sessionStorage.setItem("franzi-person", who);
   sessionStorage.setItem("franzi-intro", "done");
   $("intro").classList.remove("on");
+  unmountIntroPenguin();
   if (changed) reset(); else greet();
   if (penguin) penguin.wave();
   q.focus();
