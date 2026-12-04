@@ -194,3 +194,9 @@ when CUDA DLLs are missing.
 - Full screen always opens a picker with two big call blocks (Franzi light blue, Luca deep blue, 3D penguins, phone icon); the launcher menu has a "Vollbild-Gespräch" entry (`Franzi.talk()`, `/assistant?voice=1`).
 - Checked the real myCSS pages (public response headers, no login): the login (id.css.ch) allows scripts only from itself (+nonce, cookiebot, Azure monitor), frames only from itself, blocks mixed content and sets `Permissions-Policy: microphone=()`; my.css.ch is similar and sends `X-Frame-Options: SAMEORIGIN`. So the widget cannot be injected there, not even by bookmarklet. Real integration needs CSS to add the script tag and allow our origin (script-src, frame-src, microphone for the iframe).
 - For the pitch: `/backdrop` shows a screenshot of the portal (git-ignored `local/backdrop.png`, served to localhost only, never via a share link) with the live widget on top, lifted above the portal's own help button (`data-bottom`).
+
+### 2026-12-04 · Jiaqi + Claude · blank panel fixed; team main merged again; web UI shows the team pipeline's extras
+
+- Blank panel on Jiaqi's Mac: the first voice question started the first-time Whisper model download (~1.6 GB) inside `async def /api/transcribe`, which blocked the event loop, so every page and asset hung. ASR now runs in a worker thread. Tip: pre-download the model or use `ASR_BACKEND=elevenlabs` for demos.
+- Merged team `main` (photos back with local OCR + redaction, "not from CSS" outro) into `yu`, no conflicts.
+- The web assistant drives the same team pipeline and now also shows its follow-up questions (`suggestions.py`), the outro, and the sketchnote infographic (`infographic.py`, sent as a `visual` event after the answer). Tests 148 passed, eval intents 10/10.
