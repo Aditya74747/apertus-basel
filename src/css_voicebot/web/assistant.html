@@ -172,29 +172,19 @@
   textarea:focus { outline:none; }
   .round { width:38px; height:38px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; flex:none; }
   .round svg { width:18px; height:18px; }
-  /* The mic is a penguin beak: it opens and closes while Claris/Claus talks, opens a little while listening. */
-  #mic { width:46px; height:46px; margin:-4px 0; background:radial-gradient(circle at 40% 30%,#3cc4f0,#00A5DF 60%,#0083bf);
-         box-shadow:0 3px 10px rgba(0,119,182,.28); transition:transform .2s, box-shadow .2s; overflow:visible; position:relative; }
-  #mic svg { width:40px; height:40px; overflow:visible; margin:2px 0 0 -1px; }
-  #mic:hover { transform:translateY(-2px) scale(1.04); box-shadow:0 6px 16px rgba(0,119,182,.38); }
-  #mic:hover .pf-low { transform:rotate(12deg); }
-  #mic:hover .pf-in { transform:scaleY(.5); }
+  /* The mic is the mascot's face. Only the mouth moves while Claris/Claus talks (closed, O, A, E shapes). */
+  #mic { width:46px; height:46px; margin:-4px 0; background:radial-gradient(circle at 50% 45%,#ffffff,#e6f6fd);
+         box-shadow:inset 0 0 0 1.5px #c5e6f6, 0 3px 10px rgba(0,119,182,.18); transition:box-shadow .2s; overflow:visible; }
+  #mic svg { width:42px; height:42px; overflow:visible; }
+  #mic:hover { box-shadow:inset 0 0 0 1.5px #9bd8f1, 0 5px 14px rgba(0,119,182,.28); }
+  .pf-m { display:none; }
+  #mic[data-m="0"] .m0, #mic[data-m="O"] .mO, #mic[data-m="A"] .mA, #mic[data-m="E"] .mE { display:inline; }
   .pface * { transform-box:fill-box; }
-  .pf-low { transform-origin:0% 0%; transition:transform .15s; }
-  .pf-up { transform-origin:0% 100%; transition:transform .15s; }
-  .pf-in { transform-origin:0% 0%; transform:scaleY(0); transition:transform .15s; }
-  #mic.talk .pf-low { animation:pfjaw .24s ease-in-out infinite alternate; }
-  #mic.talk .pf-up { animation:pfbeak .24s ease-in-out infinite alternate; }
-  #mic.talk .pf-in { animation:pfin .24s ease-in-out infinite alternate; }
-  #mic.talk { box-shadow:0 0 0 4px rgba(0,165,223,.2), 0 3px 10px rgba(0,119,182,.28); }
-  #mic.think .pf-mouth { transform-origin:center; animation:pftilt 1.2s ease-in-out infinite alternate; }
-  #mic.rec { background:radial-gradient(circle at 40% 30%,#ff7a7a,#d93a3a 65%,#b02525); animation:pulse 1.2s infinite; }
-  #mic.rec .pf-low { transform:rotate(10deg); }
-  #mic.rec .pf-in { transform:scaleY(.4); }
-  @keyframes pfjaw { 0% { transform:rotate(0); } 55% { transform:rotate(24deg); } 100% { transform:rotate(8deg); } }
-  @keyframes pfin { 0% { transform:scaleY(0); } 55% { transform:scaleY(1); } 100% { transform:scaleY(.35); } }
-  @keyframes pfbeak { from { transform:rotate(0); } to { transform:rotate(-5deg); } }
-  @keyframes pftilt { from { transform:rotate(-8deg); } to { transform:rotate(8deg); } }
+  .pf-eyes { transform-origin:center; animation:pfblink 4.6s infinite; }
+  #mic[data-pal=claris] .pf-tuft, #mic[data-pal=claris] .pf-tie, #mic[data-pal=claus] .pf-bow, #mic[data-pal=claus] .pf-lash { display:none; }
+  #mic.talk { box-shadow:inset 0 0 0 1.5px #00A5DF, 0 0 0 4px rgba(0,165,223,.15); }
+  #mic.rec { background:radial-gradient(circle at 50% 45%,#ffffff,#ffe9ec); box-shadow:inset 0 0 0 2px #d93a3a; animation:pulse 1.2s infinite; }
+  @keyframes pfblink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.1); } }
   #send { background:linear-gradient(135deg,#00A5DF,#0068a8); color:#fff; }
   #send:disabled { background:#d5e3ec; cursor:default; }
   @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(217,58,58,.45);} 50% { box-shadow:0 0 0 8px rgba(217,58,58,0);} }
@@ -202,7 +192,7 @@
   .foot { display:flex; justify-content:space-between; padding:0 14px 10px; font-size:12px; }
   .foot a { color:var(--accent); text-decoration:none; }
   .foot span { color:var(--muted); }
-  @media (prefers-reduced-motion:reduce) { #mic.rec, #mic .pf-low, #mic .pf-up, #mic .pf-in, #mic .pf-mouth { animation:none !important; } #log { scroll-behavior:auto; } }
+  @media (prefers-reduced-motion:reduce) { #mic.rec, #mic .pf-eyes { animation:none !important; } #log { scroll-behavior:auto; } }
 </style>
 </head>
 <body>
@@ -278,18 +268,29 @@
 <div id="log" aria-live="polite"></div>
 <div id="memory"></div>
 <form id="f" autocomplete="off">
-  <button class="round" id="mic" type="button" data-title="mic" data-pal="claris"><svg viewBox="0 0 48 48" aria-hidden="true" class="pface">
+  <button class="round" id="mic" type="button" data-title="mic" data-pal="claris" data-m="0"><svg viewBox="0 0 48 48" aria-hidden="true" class="pface">
     <defs>
+      <radialGradient id="pfHead" cx="38%" cy="28%" r="75%"><stop offset="0" stop-color="#3cc4f0"/><stop offset=".65" stop-color="#00A5DF"/><stop offset="1" stop-color="#0083bf"/></radialGradient>
       <linearGradient id="pfBeak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#f4a62a"/></linearGradient>
-      <linearGradient id="pfLow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4a62a"/><stop offset="1" stop-color="#e08a14"/></linearGradient>
     </defs>
-    <g class="pf-mouth">
-      <path class="pf-in" d="M9 24.6L37 24.6L9 37Z" fill="#6e1f33"/>
-      <path class="pf-in" d="M10 31.5c4-2.2 9-2.4 13-1.2L10 35.5Z" fill="#ff8fa3"/>
-      <path class="pf-low" d="M9 24.6C18 24.9 28 25 37 25.3C31 30.2 20 31.8 9 30.4Z" fill="url(#pfLow)" stroke="#c97a0c" stroke-width="1" stroke-linejoin="round"/>
-      <path class="pf-up" d="M8 17.2C18 11.6 32 13.4 41.5 23.6C33 25.6 20 25.8 8 25Z" fill="url(#pfBeak)" stroke="#c97a0c" stroke-width="1" stroke-linejoin="round"/>
-      <path d="M13 16.4c5-2.4 11-2.6 16-.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
-      <ellipse cx="17" cy="20.6" rx="1.3" ry=".8" fill="#c97a0c" opacity=".6"/>
+    <g class="pf-bob">
+      <circle cx="24" cy="25" r="21" fill="url(#pfHead)"/>
+      <path class="pf-tuft" d="M21 5.5c-1-4 2-5 3.2-1.4C24.6.5 28 .8 27.2 5c2-2.6 4.4-1.3 2.2 2.2Z" fill="#0083bf"/>
+      <path d="M24 15c3-3.4 10.5-3.6 12 2.6 1.3 5.6-1.4 7.6.5 12.4C38.3 36.4 32.6 43 24 43s-14.3-6.6-12.5-13c1.9-4.8-.8-6.8.5-12.4C13.5 11.4 21 11.6 24 15Z" fill="#fff"/>
+      <ellipse cx="14.6" cy="28.4" rx="2.8" ry="1.7" fill="#bfeaf9"/><ellipse cx="33.4" cy="28.4" rx="2.8" ry="1.7" fill="#bfeaf9"/>
+      <g class="pf-eyes">
+        <ellipse cx="18.6" cy="22" rx="2.7" ry="3.3" fill="#0B2A5B"/><ellipse cx="29.4" cy="22" rx="2.7" ry="3.3" fill="#0B2A5B"/>
+        <circle cx="19.6" cy="20.6" r="1" fill="#fff"/><circle cx="30.4" cy="20.6" r="1" fill="#fff"/>
+      </g>
+      <g class="pf-lash" stroke="#0B2A5B" stroke-width="1" stroke-linecap="round"><path d="M16 19.6l-1.8-1.2M16.4 21.4l-2-.3M32 19.6l1.8-1.2M31.6 21.4l2-.3"/></g>
+      <g class="pf-mouth">
+        <g class="pf-m m0"><path d="M20.6 28.2Q24 26.6 27.4 28.2Q25.6 32 24 32.4Q22.4 32 20.6 28.2Z" fill="#00A5DF" stroke="#0090C8" stroke-width=".8" stroke-linejoin="round"/></g>
+        <g class="pf-m mO"><ellipse cx="24" cy="30.4" rx="2.6" ry="3.1" fill="#0B2A5B" stroke="#00A5DF" stroke-width="1.6"/><ellipse cx="24" cy="32" rx="1.3" ry=".8" fill="#ff8fa3"/></g>
+        <g class="pf-m mA"><path d="M19.6 28.2Q24 27 28.4 28.2Q28 33.6 24 34Q20 33.6 19.6 28.2Z" fill="#0B2A5B" stroke="#00A5DF" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="24" cy="32.4" rx="2.3" ry="1.1" fill="#ff8fa3"/></g>
+        <g class="pf-m mE"><path d="M20.4 28.6Q24 27.6 27.6 28.6Q26.8 31 24 31.2Q21.2 31 20.4 28.6Z" fill="#0B2A5B" stroke="#00A5DF" stroke-width="1.5" stroke-linejoin="round"/></g>
+      </g>
+      <g class="pf-bow"><path d="M33 9.5c-3.6-3.6-6.6-1.6-5.4 1.2-.8 2.8 2.2 4.4 5.4.4Zm0 0c3.6-3.6 6.6-1.6 5.4 1.2.8 2.8-2.2 4.4-5.4.4Z" fill="#fff" stroke="#0083bf" stroke-width="1"/><circle cx="33" cy="10" r="1.5" fill="#0068a8"/></g>
+      <g class="pf-tie" fill="#0B2A5B"><path d="M24 40.6l-4.6-2.6v5.2Zm0 0l4.6-2.6v5.2Z"/><circle cx="24" cy="40.6" r="1.4"/></g>
     </g>
   </svg></button>
   <textarea id="q" rows="1" maxlength="1000" data-ph="placeholder"></textarea>
@@ -640,10 +641,28 @@ mic.addEventListener("click", async () => {
 // 3D penguin (three.js, bundled locally). The SVG stays if WebGL or the module is not available.
 let penguin = null, sleepTimer = 0;
 function say(key) { $("sayText").textContent = T.moods[key] || ""; }
+// The mic face's mouth: closed / O / A / E shapes in a speech-like rhythm while talking.
+let mouthTimer = 0, mouthUntil = 0;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function talkMouth(ms) {
+  const mb = $("mic");
+  if (!mb) return;
+  mouthUntil = ms ? Math.max(mouthUntil, Date.now() + ms) : 0;
+  if (mouthTimer || !ms || REDUCED) { if (!ms) { clearTimeout(mouthTimer); mouthTimer = 0; mb.dataset.m = "0"; } return; }
+  const seq = ["A", "O", "0", "E", "A", "0", "O", "A", "E", "0"];
+  let i = 0;
+  (function step() {
+    const speaking = mb.classList.contains("talk") || Date.now() < mouthUntil;
+    if (!speaking) { mb.dataset.m = "0"; mouthTimer = 0; return; }
+    mb.dataset.m = Math.random() < 0.2 ? "0" : seq[i++ % seq.length];
+    mouthTimer = setTimeout(step, 90 + Math.random() * 90);
+  })();
+}
 function mood(m) {
   if (penguin) penguin.setMood(m);
   const mb = $("mic");
   if (mb) { mb.classList.toggle("talk", m === "talking"); mb.classList.toggle("think", m === "thinking"); mb.dataset.pal = pal; }
+  if (m === "talking") talkMouth(1600); else if (m !== "idle") talkMouth(0);
   if (bigPen) bigPen.setMood(m);
   if ($("vstate")) $("vstate").textContent = m === "listening" ? T.tapStop : m === "idle" ? T.tapTalk : nm(T.moods[m] || "");
   say(m);
@@ -651,6 +670,8 @@ function mood(m) {
   if (m === "idle") sleepTimer = setTimeout(() => say("sleep"), 3600);  // the penguin dozes off after ~3.5 s
 }
 say("idle");
+$("mic").addEventListener("mouseenter", () => talkMouth(900));   // says a little "hello"
+setTimeout(() => talkMouth(1500), 900);
 let P3D = null;
 const p3d = () => P3D || (P3D = import("/static/penguin3d.js"));
 function mountInto(box, variant, opts = {}) {
