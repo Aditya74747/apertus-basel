@@ -97,9 +97,29 @@ def test_transcribe_accepts_an_upload(client, monkeypatch):
     class T:
         text, language = "Was ist der Selbstbehalt?", "de"
 
-    monkeypatch.setattr(asr, "transcribe", lambda path: T())
+    monkeypatch.setattr(asr, "transcribe", lambda path, language=None: T())
     r = client.post("/api/transcribe", files={"audio": ("q.webm", b"\x1a\x45\xdf\xa3 fake", "audio/webm")})
     assert r.status_code == 200 and r.json()["text"] == "Was ist der Selbstbehalt?"
+
+
+def test_transcribe_uses_the_ui_language(client, monkeypatch):
+    # English picked in the UI must reach speech recognition (it was auto-detected and came out German).
+    import css_voicebot.asr as asr
+
+    seen = {}
+
+    class T:
+        text, language = "What is the co-payment?", "en"
+
+    def fake(path, language=None):
+        seen["language"] = language
+        return T()
+
+    monkeypatch.setattr(asr, "transcribe", fake)
+    r = client.post("/api/transcribe", data={"lang": "en"}, files={"audio": ("q.webm", b"\x1a\x45\xdf\xa3 fake", "audio/webm")})
+    assert r.status_code == 200 and seen["language"] == "en"
+    client.post("/api/transcribe", data={"lang": "xx"}, files={"audio": ("q.webm", b"\x1a\x45\xdf\xa3 fake", "audio/webm")})
+    assert seen["language"] is None  # unknown codes are ignored: auto-detect
 
 
 def test_backdrop_is_local_only(client):

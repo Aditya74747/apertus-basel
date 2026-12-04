@@ -666,7 +666,7 @@ mic.addEventListener("click", async () => {
       if (recSkip) { mic.classList.remove("rec"); setStatus(""); mood("idle"); return; }
       mood("thinking");
       mic.classList.remove("rec"); setStatus(T.transcribing);
-      const fd = new FormData();
+      const fd = new FormData(); fd.append("lang", lang);
       fd.append("audio", new Blob(chunks, { type: rec.mimeType || "audio/webm" }), "question." + ((rec.mimeType || "").includes("mp4") ? "m4a" : "webm"));
       try {
         const r = await fetch("/api/transcribe", { method: "POST", body: fd });
@@ -852,7 +852,7 @@ $("vmic").addEventListener("click", async () => {
       if (vSkip) { handsFree = false; mood("idle"); return; }   // nobody spoke: stop listening
       $("vmic").disabled = true;
       mood("thinking"); $("vstate").textContent = T.transcribing;
-      const fd = new FormData();
+      const fd = new FormData(); fd.append("lang", lang);
       fd.append("audio", new Blob(vchunks, { type: vrec.mimeType || "audio/webm" }), "question." + ((vrec.mimeType || "").includes("mp4") ? "m4a" : "webm"));
       try {
         const r = await fetch("/api/transcribe", { method: "POST", body: fd });

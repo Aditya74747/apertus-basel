@@ -17,7 +17,7 @@ Endpoints
     GET  /widget.js        the embed script
     GET  /api/config       what the UI needs to know (ASR mode, hand-over links)
     POST /api/chat         {"session", "text"} -> NDJSON stream: meta, delta*, done
-    POST /api/transcribe   multipart "audio" -> {"text", "language"}  (the user edits it before sending)
+    POST /api/transcribe   multipart "audio" (+ "lang" hint) -> {"text", "language"}  (the user edits it before sending)
     POST /api/speak        {"text", "lang", "pal"} -> audio/mpeg  (answer text only; Claris female, Claus male)
     POST /api/reset        {"session"}
 
@@ -164,7 +164,7 @@ def _actions(intent: str, lang: str) -> list[dict]:
 
 
 def create_app():
-    from fastapi import FastAPI, File, HTTPException, UploadFile
+    from fastapi import FastAPI, File, Form, HTTPException, UploadFile
     from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
     from fastapi.middleware.gzip import GZipMiddleware
@@ -290,7 +290,7 @@ def create_app():
         return {"ok": True}
 
     @app.post("/api/transcribe")
-    async def transcribe(audio: UploadFile = File(...)):
+    async def transcribe(audio: UploadFile = File(...), lang: str | None = Form(None)):
         data = await audio.read()
         if not data or len(data) > MAX_AUDIO:
             raise HTTPException(413, "Recording missing or too long.")
@@ -306,7 +306,10 @@ def create_app():
             try:
                 # In a worker thread: Whisper can take seconds (or minutes on first use, when the model is
                 # downloaded). Called directly it blocked the whole server, so every page stayed blank.
-                t = await run_in_threadpool(run_asr, tmp)
+                # The language picked in the UI is the hint for speech recognition (de/fr/it/en);
+                # without it Whisper guessed, and English questions came out as German.
+                hint = lang if lang in ("de", "fr", "it", "en") else None
+                t = await run_in_threadpool(run_asr, tmp, hint)
             except Exception as e:
                 return JSONResponse({"error": f"Spracherkennung nicht verfügbar: {e}"[:300]}, status_code=503)
             return {"text": t.text, "language": t.language}
