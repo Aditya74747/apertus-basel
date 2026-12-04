@@ -109,7 +109,7 @@ def _buttons(suggestions: list[str]):
     return [gr.update(value=s[i], visible=True) if i < len(s) else gr.update(visible=False) for i in range(3)]
 
 
-def respond(audio_path: str | None, typed: str, file_obj, image_path: str | None, turns: list[str] | None, conv=None):
+def respond(audio_path: str | None, typed: str, file_obj, image_path: str | None, turns: list[str] | None, conv=None, speech_lang: str = "de"):
     """Generator: chat log, turns state, 3 follow-ups, then cleared audio, file and text box."""
     import gradio as gr
 
@@ -142,7 +142,7 @@ def respond(audio_path: str | None, typed: str, file_obj, image_path: str | None
         yield out(_log(turns, _user_bubble("🎤 …") + _bot(
             '<div class="visual skeleton"><div class="pulse">🎤 Ich höre zu…</div></div>')))
         with _asr_lock:
-            t = transcribe(audio_path)
+            t = transcribe(audio_path, language=None if speech_lang == "auto" else speech_lang)
         question, note = t.text, f"🎤 gesprochen · {t.language}"
 
     doc = None
@@ -242,6 +242,9 @@ def build():
                 with gr.Column(elem_id="tools"):
                     with gr.Accordion("🎤 Sprechen", open=False):
                         audio = gr.Audio(sources=["microphone", "upload"] if settings.demo_microphone else ["upload"], type="filepath", show_label=False)
+                        speech_lang = gr.Radio([("Deutsch / Schweizerdeutsch", "de"), ("Français", "fr"),
+                                                ("Italiano", "it"), ("Automatisch / gemischt", "auto")],
+                                               value="de", label="Ich spreche")
                     with gr.Accordion("📷 Foto einer Rechnung", open=False):
                         gr.Markdown(PHOTO_NOTE)
                         image = gr.Image(sources=["upload", "webcam"], type="filepath", show_label=False,
@@ -268,7 +271,7 @@ def build():
         back.click(Conversation, None, conv)  # leaving the chat forgets the remembered amounts
         back.click(lambda: (gr.update(visible=True), gr.update(visible=False)), None, [home, chat])
 
-        inputs = [audio, typed, file, image, turns, conv]
+        inputs = [audio, typed, file, image, turns, conv, speech_lang]
         outputs = [log, turns, *follow, audio, file, image, typed, *starters]
         # "always_last": a question sent while the previous answer is still streaming is queued and
         # answered next (Gradio's default would silently drop the click).

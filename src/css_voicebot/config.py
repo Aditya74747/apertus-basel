@@ -31,7 +31,8 @@ class Settings:
     asr_model: str = os.getenv("ASR_MODEL", "large-v3-turbo")
     asr_device: str = os.getenv("ASR_DEVICE", "auto")
     asr_compute_type: str = os.getenv("ASR_COMPUTE_TYPE", "")  # default: float16 on GPU, int8 on CPU
-    asr_beam_size: int = int(os.getenv("ASR_BEAM_SIZE", "5"))
+    asr_beam_size: int = int(os.getenv("ASR_BEAM_SIZE", "3"))
+    asr_cpu_threads: int = int(os.getenv("ASR_CPU_THREADS", "0"))  # 0 = library default
     # For a Hugging Face repo id as ASR_MODEL: pinned commit, folder inside the repo, and "never download".
     asr_revision: str = os.getenv("ASR_REVISION", "")
     asr_subfolder: str = os.getenv("ASR_SUBFOLDER", "")

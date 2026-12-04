@@ -7,6 +7,7 @@ Prints transcripts: check every amount and negation by hand. Intent alone does n
 
 import json
 import statistics
+import sys
 import time
 from pathlib import Path
 
@@ -24,7 +25,8 @@ def main() -> None:
     for row in rows:
         audio = ROOT / "data" / Path(row["audio"]).with_suffix(".wav").name
         t0 = time.perf_counter()
-        tr = transcribe(audio, backend="whisper")
+        hint = ("fr" if row["dialect"].startswith("Franz") else "de") if "--forced" in sys.argv else None
+        tr = transcribe(audio, language=hint, backend="whisper")
         times.append(time.perf_counter() - t0)
         intent = classify(tr.text)
         ok += intent.name == row["intent"]

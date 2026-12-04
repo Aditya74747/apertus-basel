@@ -73,7 +73,8 @@ def _model(force_cpu: bool = False):
         except Exception as e:  # e.g. cuBLAS/cuDNN DLLs missing on Windows
             print(f"[asr] CUDA failed ({e}); falling back to CPU int8")
     compute = "int8" if device == "cuda" or force_cpu else settings.asr_compute_type or "int8"
-    return WhisperModel(path, device="cpu", compute_type=compute, local_files_only=local)
+    return WhisperModel(path, device="cpu", compute_type=compute, local_files_only=local,
+                        cpu_threads=settings.asr_cpu_threads)
 
 
 def effective_device() -> str:
@@ -99,7 +100,9 @@ def warmup() -> str:
 def _run(samples, language: str | None, vad: bool = True):
     """One inference; falls back to CPU if the GPU libraries fail at run time."""
     global _cpu_only
-    kw = dict(language=language, beam_size=settings.asr_beam_size, vad_filter=vad)
+    # Measured on the 10 recordings (Swiss checkpoint, CPU): these keep accuracy; beam 1 lost an amount.
+    kw = dict(language=language, beam_size=settings.asr_beam_size, vad_filter=vad, temperature=0.0,
+              condition_on_previous_text=False, without_timestamps=len(samples) <= 30 * 16000)
     try:
         segments, info = _model(_cpu_only).transcribe(samples, **kw)
         return " ".join(s.text.strip() for s in segments).strip(), info  # lazy: errors surface here

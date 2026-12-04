@@ -172,7 +172,7 @@ def main() -> None:
                    help="Space hardware: cpu-upgrade (paid, ~$0.03/h, default) or cpu-basic (needs HF PRO)")
     p.add_argument("--asr", choices=["whisper", "elevenlabs"], default="whisper")
     p.add_argument("--asr-model", choices=list(ASR_MODELS), default="baseline")
-    p.add_argument("--beam", type=int, default=5)
+    p.add_argument("--beam", type=int, default=3)
     p.add_argument("--allow-microphone", action="store_true",
                    help="live voices go to Hugging Face: only with the organisers' permission")
     p.add_argument("--dry-run", action="store_true", help="only build the folder in build/hf-space")
