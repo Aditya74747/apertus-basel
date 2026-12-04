@@ -14,9 +14,9 @@
  *   data-start="tab"             start tucked away as a small side tab (e.g. on busy pages)
  *   data-bottom="90"             lift the launcher (px), e.g. above a portal's own help button
  *
- * Visitors can tuck the launcher away themselves (× on the button); it becomes a small "Franzi" tab at
+ * Visitors can tuck the launcher away themselves (× on the button); it becomes a small "Claris" tab at
  * the right edge and stays tucked on the portal's other pages until they bring it back.
- * JavaScript API for the portal: window.Franzi.hide() / .tuck() / .show() / .open()
+ * JavaScript API for the portal: window.Claris.hide() / .tuck() / .show() / .open()
  */
 (function () {
   "use strict";
@@ -26,13 +26,13 @@
   var contactUrl = script.dataset.contactUrl || "#";
 
   var TEXTS = {
-    de: { voice: "Vollbild-Gespräch", voiceSub: "Mit Franzi oder Luca sprechen · grosse Ansicht", hide: "Ausblenden", back: "Franzi wieder anzeigen", launchSub: "Franzi und unser Team helfen", tease: "Hoi! Ich bin <b>Franzi</b> 🐧 Fragen zu Franchise oder Selbstbehalt? Ich erkläre es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "Franzi fragen", botSub: "Ihr Pinguin für Franchise & Selbstbehalt · sprechen oder tippen", beta: "Beta",
+    de: { voice: "Vollbild-Gespräch", voiceSub: "Mit Claris oder Claus sprechen · grosse Ansicht", hide: "Ausblenden", back: "Claris wieder anzeigen", launchSub: "CSTwin & unser Team helfen", tease: "Hoi! Wir sind <b>Claris &amp; Claus</b>, die <b>CSTwin</b> 🐧🐧 Fragen zu Franchise oder Selbstbehalt? Wir erklären es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "CSTwin fragen", botSub: "Claris & Claus erklären Franchise & Selbstbehalt · sprechen oder tippen", twinHi: "Hoi!", twinHi2: "Grüezi!", beta: "Beta",
           contact: "Kundencenter", contactSub: "Telefon und Kontaktformular", med: "Medizinische Beratung 24 h", medSub: "Telefonische Gesundheitsberatung", close: "Schliessen" },
-    fr: { voice: "Conversation plein écran", voiceSub: "Parler avec Franzi ou Luca · grand affichage", hide: "Masquer", back: "Réafficher Franzi", launchSub: "Franzi et notre équipe vous aident", tease: "Salut ! Je suis <b>Franzi</b> 🐧 Des questions sur la franchise ou la quote-part ? Je vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à Franzi", botSub: "Votre pingouin pour franchise et quote-part · parler ou écrire", beta: "Bêta",
+    fr: { voice: "Conversation plein écran", voiceSub: "Parler avec Claris ou Claus · grand affichage", hide: "Masquer", back: "Réafficher Claris", launchSub: "CSTwin & notre équipe vous aident", tease: "Salut ! Nous sommes <b>Claris &amp; Claus</b>, les <b>CSTwin</b> 🐧🐧 Des questions sur la franchise ou la quote-part ? On vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à CSTwin", botSub: "Claris & Claus expliquent franchise et quote-part · parler ou écrire", twinHi: "Salut !", twinHi2: "Bonjour !", beta: "Bêta",
           contact: "Service clientèle", contactSub: "Téléphone et formulaire de contact", med: "Conseil médical 24 h/24", medSub: "Conseil santé par téléphone", close: "Fermer" },
-    it: { voice: "Conversazione a schermo intero", voiceSub: "Parlare con Franzi o Luca · vista grande", hide: "Nascondi", back: "Mostra di nuovo Franzi", launchSub: "Franzi e il nostro team aiutano", tease: "Ciao! Sono <b>Franzi</b> 🐧 Domande su franchigia o aliquota? Le spiego io.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a Franzi", botSub: "Il suo pinguino per franchigia e aliquota · parlare o scrivere", beta: "Beta",
+    it: { voice: "Conversazione a schermo intero", voiceSub: "Parlare con Claris o Claus · vista grande", hide: "Nascondi", back: "Mostra di nuovo Claris", launchSub: "CSTwin & il nostro team aiutano", tease: "Ciao! Siamo <b>Claris &amp; Claus</b>, i <b>CSTwin</b> 🐧🐧 Domande su franchigia o aliquota? Le spieghiamo noi.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a CSTwin", botSub: "Claris & Claus spiegano franchigia e aliquota · parlare o scrivere", twinHi: "Ciao!", twinHi2: "Salve!", beta: "Beta",
           contact: "Servizio clienti", contactSub: "Telefono e modulo di contatto", med: "Consulenza medica 24 h", medSub: "Consulenza sanitaria telefonica", close: "Chiudi" },
-    en: { voice: "Full-screen conversation", voiceSub: "Talk to Franzi or Luca · big view", hide: "Hide", back: "Show Franzi again", launchSub: "Franzi and our team can help", tease: "Hi! I'm <b>Franzi</b> 🐧 Questions about your deductible or co-payment? I'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask Franzi", botSub: "Your penguin for deductible & co-payment · speak or type", beta: "Beta",
+    en: { voice: "Full-screen conversation", voiceSub: "Talk to Claris or Claus · big view", hide: "Hide", back: "Show Claris again", launchSub: "CSTwin & our team can help", tease: "Hi! We're <b>Claris &amp; Claus</b>, the <b>CSTwin</b> 🐧🐧 Questions about your deductible or co-payment? We'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask CSTwin", botSub: "Claris & Claus explain deductible & co-payment · speak or type", twinHi: "Hi!", twinHi2: "Hello!", beta: "Beta",
           contact: "Contact centre", contactSub: "Phone and contact form", med: "24-hr medical advice", medSub: "Health advice by phone", close: "Close" }
   };
   if (!TEXTS[lang]) lang = "de";
@@ -82,7 +82,23 @@
     ".vb-item:last-child{border-bottom:0}.vb-item:hover{background:#f5f7fb}",
     ".vb-item b{font-weight:600;display:block}.vb-item small{color:#51607a;font-size:13px}",
     ".vb-item .vb-chev{margin-left:auto;color:#51607a}",
-    ".vb-item.vb-bot{background:#f0f6ff}.vb-item.vb-bot:hover{background:#e4effe}",
+    ".vb-item.vb-bot{position:relative;margin:10px;width:calc(100% - 20px);border:0;border-radius:14px;padding:14px 14px 14px 12px;color:#fff;overflow:hidden;",
+    "background:linear-gradient(120deg,#00A5DF 0%,#0077b6 55%,#0b2a5b 100%);box-shadow:0 8px 22px rgba(0,119,182,.35);transition:transform .15s,box-shadow .15s}",
+    ".vb-item.vb-bot:hover{background:linear-gradient(120deg,#12b3ea 0%,#0a82c2 55%,#123a75 100%);transform:translateY(-1px);box-shadow:0 12px 28px rgba(0,119,182,.45)}",
+    ".vb-item.vb-bot::before{content:'';position:absolute;right:-30px;top:-40px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.10)}",
+    ".vb-item.vb-bot::after{content:'';position:absolute;right:40px;bottom:-50px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.07)}",
+    ".vb-item.vb-bot small{color:rgba(255,255,255,.88)}.vb-item.vb-bot .vb-chev{color:#fff;font-size:20px}",
+    ".vb-item.vb-bot .vb-tag{background:rgba(255,255,255,.22);color:#fff}",
+    ".vb-wm{font-weight:800;letter-spacing:.2px}.vb-wm i{font-style:normal;font-weight:800;background:#fff;color:#0077b6;border-radius:5px;padding:0 3px;margin-right:1px}",
+    ".vb-duo{position:relative;flex:none;width:62px;height:44px}",
+    ".vb-duo img{position:absolute;bottom:0;width:38px;height:38px;border-radius:50%;background:#fff;border:2px solid #fff;box-shadow:0 2px 6px rgba(11,42,91,.3);transition:transform .25s}",
+    ".vb-duo img:nth-of-type(1){left:0;z-index:1;transform:rotate(-8deg)}.vb-duo img:nth-of-type(2){right:0;transform:rotate(8deg)}",
+    ".vb-bot:hover .vb-duo img:nth-of-type(1){transform:rotate(-14deg) translateY(-3px)}.vb-bot:hover .vb-duo img:nth-of-type(2){transform:rotate(14deg) translateY(-3px)}",
+    ".vb-duo s{position:absolute;top:-9px;text-decoration:none;font:700 9px/1 system-ui,sans-serif;color:#0b2a5b;background:#fff;border-radius:7px;padding:3px 5px;",
+    "opacity:0;transform:translateY(4px) scale(.8);transition:opacity .2s,transform .2s;white-space:nowrap;z-index:2}",
+    ".vb-duo s:nth-of-type(1){left:-6px}.vb-duo s:nth-of-type(2){right:-8px;transition-delay:.12s}",
+    ".vb-bot:hover .vb-duo s,.vb-bot:focus-visible .vb-duo s{opacity:1;transform:none}",
+    "@media (prefers-reduced-motion:reduce){.vb-item.vb-bot,.vb-duo img,.vb-duo s{transition:none}}",
     ".vb-ico{flex:none;width:34px;height:34px;border-radius:50%;background:#1d5fbf;color:#fff;display:grid;place-items:center}",
     ".vb-ico svg{width:18px;height:18px}",
     ".vb-ico-v{background:linear-gradient(135deg,#00A5DF,#0b2a5b)}",
@@ -100,6 +116,10 @@
   document.head.appendChild(style);
 
   var mascot = '<img src="' + base + '/static/penguin-head.svg" alt="" width="40" height="40">';
+  // The pair Claris & Claus ("CSTwin": C-S like CSS). Speech bubbles pop up on hover.
+  var duo = '<img src="' + base + '/static/penguin-claris.svg" alt="" width="38" height="38">' +
+    '<img src="' + base + '/static/penguin-claus.svg" alt="" width="38" height="38"><s>' + T.twinHi + "</s><s>" + T.twinHi2 + "</s>";
+  function wordmark(t) { return t.replace("CSTwin", '<span class="vb-wm"><i>CS</i>Twin</span>'); }
   var phone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
   var mic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
@@ -119,7 +139,7 @@
   tease.innerHTML = T.tease + '<button type="button" aria-label="' + T.close + '">×</button>';
   tease.addEventListener("click", function (e) {
     tease.classList.remove("on");
-    if (e.target.tagName !== "BUTTON") openBot();   // the bubble itself opens Franzi directly
+    if (e.target.tagName !== "BUTTON") openBot();   // the bubble itself opens Claris directly
   });
 
   // Tuck away: a small × on the launcher; the side tab brings it back.
@@ -128,7 +148,7 @@
   hideBtn.setAttribute("aria-label", T.hide); hideBtn.title = T.hide;
   var tab = document.createElement("button");
   tab.className = "vb-tab"; tab.type = "button"; tab.setAttribute("aria-label", T.back); tab.title = T.back;
-  tab.innerHTML = mascot + "<span>Franzi</span>";
+  tab.innerHTML = mascot + "<span>Claris</span>";
   tab.tabIndex = -1;
 
   var menu = document.createElement("div");
@@ -136,7 +156,7 @@
   menu.setAttribute("role", "menu");
   menu.innerHTML =
     "<h2>" + T.help + "</h2>" +
-    '<button class="vb-item vb-bot" role="menuitem" data-open-bot><span class="vb-ico vb-ico-p">' + mascot + "</span><span><b>" + T.bot +
+    '<button class="vb-item vb-bot" role="menuitem" data-open-bot><span class="vb-duo" aria-hidden="true">' + duo + "</span><span><b>" + wordmark(T.bot) +
     '<span class="vb-tag">' + T.beta + "</span></b><small>" + T.botSub + '</small></span><span class="vb-chev">›</span></button>' +
     '<button class="vb-item" role="menuitem" data-open-voice><span class="vb-ico vb-ico-v">' + phone + "</span><span><b>" + T.voice + "</b><small>" + T.voiceSub +
     '</small></span><span class="vb-chev">›</span></button>' +
@@ -171,7 +191,7 @@
     if (!launch.classList.contains("away")) { hideBtn.style.display = ""; launch.focus(); }
   }
 
-  var KEY = "franzi-tucked";
+  var KEY = "claris-tucked";
   function store(v) { try { v ? localStorage.setItem(KEY, "1") : localStorage.removeItem(KEY); } catch (e) {} }
   function tucked() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
   function tuck(remember) {
@@ -254,12 +274,13 @@
     mounted = false;
     [dim, menu, launch, tease, panel, hideBtn, tab].forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
   }
-  window.Franzi = {
+  window.Claris = {
     hide: unmount,                                    // remove from this page (e.g. checkout, login)
     tuck: function () { if (mounted) tuck(false); }, // side tab only
     show: function () { mount(); if (mounted) untuck(); },
     open: function () { mount(); if (mounted) { untuck(); openBot(false); } },
     talk: function () { mount(); if (mounted) { untuck(); openBot(true); } }   // full-screen voice picker
   };
+  window.Franzi = window.Claris;  // old name, kept for pages that already call it
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
 })();

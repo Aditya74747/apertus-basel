@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Franzi auf einer echten Seite zeigen (Demo)</title>
+<title>Claris auf einer echten Seite zeigen (Demo)</title>
 <style>
   body { font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:#0b2a5b; max-width:680px; margin:40px auto; padding:0 20px; }
   .bm { display:inline-flex; align-items:center; gap:10px; padding:12px 20px; border-radius:30px; color:#fff; text-decoration:none; font-weight:600;
@@ -15,20 +15,20 @@
 </style>
 </head>
 <body>
-  <h1>Franzi auf der echten Kundenportal-Seite zeigen</h1>
-  <p>Für die Live-Demo: Franzi wird <b>nur in Ihrem eigenen Browser</b> auf eine geöffnete Seite gelegt, so wie es ein Script-Tag des Portals später täte.
+  <h1>Claris auf der echten Kundenportal-Seite zeigen</h1>
+  <p>Für die Live-Demo: Claris wird <b>nur in Ihrem eigenen Browser</b> auf eine geöffnete Seite gelegt, so wie es ein Script-Tag des Portals später täte.
      An der echten Seite ändert sich nichts, und nichts wird kopiert oder veröffentlicht.</p>
   <ol>
-    <li>Ziehen Sie diesen Knopf in die Lesezeichenleiste: <a class="bm" id="bm"><img src="/static/penguin-head.svg" alt=""> Franzi einblenden</a></li>
-    <li>Öffnen Sie die Seite, auf der Franzi erscheinen soll (z. B. die Login-Seite des Kundenportals).</li>
-    <li>Klicken Sie auf das Lesezeichen. Unten rechts erscheint Franzi.</li>
+    <li>Ziehen Sie diesen Knopf in die Lesezeichenleiste: <a class="bm" id="bm"><img src="/static/penguin-head.svg" alt=""> Claris einblenden</a></li>
+    <li>Öffnen Sie die Seite, auf der Claris erscheinen soll (z. B. die Login-Seite des Kundenportals).</li>
+    <li>Klicken Sie auf das Lesezeichen. Unten rechts erscheint Claris.</li>
   </ol>
   <p class="note">Läuft nur, solange <code>css-voicebot web</code> auf diesem Computer läuft. Manche Seiten verbieten fremde Scripts (Content-Security-Policy);
      dann erscheint nichts. In dem Fall für die Demo die Startseite <a href="/">localhost</a> zeigen.
      Am besten in Chrome; Safari blockiert Inhalte von <code>http://localhost</code> auf https-Seiten eher.</p>
   <script>
     var origin = location.origin;
-    var code = "(function(){if(window.Franzi){Franzi.show();return;}var s=document.createElement('script');s.src='" + origin +
+    var code = "(function(){if(window.Claris){Claris.show();return;}var s=document.createElement('script');s.src='" + origin +
       "/widget.js';s.dataset.bottom='92';s.dataset.lang=((document.documentElement.lang||'de').slice(0,2));document.body.appendChild(s);})()";
     document.getElementById("bm").href = "javascript:" + code;
   </script>
