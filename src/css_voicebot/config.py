@@ -18,6 +18,10 @@ class Settings:
     llm_name: str = os.getenv("LLM_NAME", "apertus-v1-5-70b")
     llm_base_url: str = os.getenv("LLM_BASE_URL", "https://gateway.keera.ch/api/v1")
     llm_api_key: str = os.getenv("LLM_API_KEY", "")
+    # Small, fast model for one-word checks (topic guardrail); answers use llm_name.
+    guard_model: str = os.getenv("GUARD_MODEL", "apertus-v1-5-8b")
+    # Designs the infographic (JSON). 8B: ~1.3 s and valid JSON; 70B: ~8 s for similar content.
+    visual_model: str = os.getenv("VISUAL_MODEL", "apertus-v1-5-8b")
 
     # Committed knowledge base (knowledge/, built by the scraper); absolute paths stay absolute.
     rag_dir: Path = ROOT / os.getenv("RAG_DIR", "knowledge")
