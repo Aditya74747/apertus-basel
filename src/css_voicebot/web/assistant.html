@@ -172,18 +172,16 @@
   textarea:focus { outline:none; }
   .round { width:38px; height:38px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; flex:none; }
   .round svg { width:18px; height:18px; }
-  /* The mic is the mascot's face. Only the mouth moves while Claris/Claus talks (closed, O, A, E shapes). */
-  #mic { width:46px; height:46px; margin:-4px 0; background:radial-gradient(circle at 50% 45%,#ffffff,#e6f6fd);
-         box-shadow:inset 0 0 0 1.5px #c5e6f6, 0 3px 10px rgba(0,119,182,.18); transition:box-shadow .2s; overflow:visible; }
-  #mic svg { width:42px; height:42px; overflow:visible; }
-  #mic:hover { box-shadow:inset 0 0 0 1.5px #9bd8f1, 0 5px 14px rgba(0,119,182,.28); }
+  /* The mic is the mascot's face. Only the mouth moves, and only while the user speaks: it follows their voice. */
+  #mic { width:46px; height:46px; margin:-4px 0; padding:0; background:#00A5DF; box-shadow:0 3px 10px rgba(0,119,182,.25); transition:box-shadow .2s, transform .2s; overflow:visible; }
+  #mic svg { width:46px; height:46px; display:block; overflow:visible; }
+  #mic:hover { transform:translateY(-1px); box-shadow:0 5px 14px rgba(0,119,182,.35); }
   .pf-m { display:none; }
   #mic[data-m="0"] .m0, #mic[data-m="O"] .mO, #mic[data-m="A"] .mA, #mic[data-m="E"] .mE { display:inline; }
   .pface * { transform-box:fill-box; }
   .pf-eyes { transform-origin:center; animation:pfblink 4.6s infinite; }
   #mic[data-pal=claris] .pf-tuft, #mic[data-pal=claris] .pf-tie, #mic[data-pal=claus] .pf-bow, #mic[data-pal=claus] .pf-lash { display:none; }
-  #mic.talk { box-shadow:inset 0 0 0 1.5px #00A5DF, 0 0 0 4px rgba(0,165,223,.15); }
-  #mic.rec { background:radial-gradient(circle at 50% 45%,#ffffff,#ffe9ec); box-shadow:inset 0 0 0 2px #d93a3a; animation:pulse 1.2s infinite; }
+  #mic.rec { box-shadow:0 0 0 3px #d93a3a; animation:pulse 1.2s infinite; }
   @keyframes pfblink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.1); } }
   #send { background:linear-gradient(135deg,#00A5DF,#0068a8); color:#fff; }
   #send:disabled { background:#d5e3ec; cursor:default; }
@@ -268,7 +266,7 @@
 <div id="log" aria-live="polite"></div>
 <div id="memory"></div>
 <form id="f" autocomplete="off">
-  <button class="round" id="mic" type="button" data-title="mic" data-pal="claris" data-m="0"><svg viewBox="0 0 48 48" aria-hidden="true" class="pface">
+  <button class="round" id="mic" type="button" data-title="mic" data-pal="claris" data-m="0"><svg viewBox="3 4 42 42" aria-hidden="true" class="pface">
     <defs>
       <radialGradient id="pfHead" cx="38%" cy="28%" r="75%"><stop offset="0" stop-color="#3cc4f0"/><stop offset=".65" stop-color="#00A5DF"/><stop offset="1" stop-color="#0083bf"/></radialGradient>
       <linearGradient id="pfBeak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#f4a62a"/></linearGradient>
@@ -621,6 +619,7 @@ mic.addEventListener("click", async () => {
     rec = new MediaRecorder(stream); chunks = [];
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     rec.onstop = async () => {
+      mouthStop();
       stream.getTracks().forEach(t => t.stop());
       mood("thinking");
       mic.classList.remove("rec"); setStatus(T.transcribing);
@@ -634,35 +633,48 @@ mic.addEventListener("click", async () => {
         mood("idle");
       } catch (e) { console.error(e); setStatus(T.error); mood("idle"); }
     };
-    rec.start(); mic.classList.add("rec"); setStatus(T.listening); mood("listening");
+    rec.start(); mic.classList.add("rec"); setStatus(T.listening); mood("listening"); mouthFollow(stream);
   } catch (e) { console.error(e); setStatus(T.noMic); }
 });
 
 // 3D penguin (three.js, bundled locally). The SVG stays if WebGL or the module is not available.
 let penguin = null, sleepTimer = 0;
 function say(key) { $("sayText").textContent = T.moods[key] || ""; }
-// The mic face's mouth: closed / O / A / E shapes in a speech-like rhythm while talking.
-let mouthTimer = 0, mouthUntil = 0;
+// The mic face's mouth follows the user's voice while recording: quiet = closed, then E, O, A as it gets louder.
+let mouthRaf = 0, mouthCtx = null;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function talkMouth(ms) {
+function mouthFollow(stream) {
   const mb = $("mic");
-  if (!mb) return;
-  mouthUntil = ms ? Math.max(mouthUntil, Date.now() + ms) : 0;
-  if (mouthTimer || !ms || REDUCED) { if (!ms) { clearTimeout(mouthTimer); mouthTimer = 0; mb.dataset.m = "0"; } return; }
-  const seq = ["A", "O", "0", "E", "A", "0", "O", "A", "E", "0"];
-  let i = 0;
-  (function step() {
-    const speaking = mb.classList.contains("talk") || Date.now() < mouthUntil;
-    if (!speaking) { mb.dataset.m = "0"; mouthTimer = 0; return; }
-    mb.dataset.m = Math.random() < 0.2 ? "0" : seq[i++ % seq.length];
-    mouthTimer = setTimeout(step, 90 + Math.random() * 90);
-  })();
+  mouthStop();
+  if (REDUCED || !stream) return;
+  try {
+    mouthCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = mouthCtx.createAnalyser(); an.fftSize = 512;
+    mouthCtx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    let last = 0, shape = "0";
+    (function tick(t) {
+      mouthRaf = requestAnimationFrame(tick);
+      if (t - last < 70) return;                     // ~14 changes per second at most
+      last = t;
+      an.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+      const lvl = Math.sqrt(sum / buf.length);
+      const next = lvl < 0.012 ? "0" : lvl < 0.03 ? "E" : lvl < 0.07 ? "O" : "A";
+      if (next !== shape) { shape = next; mb.dataset.m = shape; }
+    })(0);
+  } catch (e) { console.warn("mouth", e); }
+}
+function mouthStop() {
+  cancelAnimationFrame(mouthRaf); mouthRaf = 0;
+  if (mouthCtx) { mouthCtx.close().catch(() => {}); mouthCtx = null; }
+  const mb = $("mic"); if (mb) mb.dataset.m = "0";
 }
 function mood(m) {
   if (penguin) penguin.setMood(m);
   const mb = $("mic");
   if (mb) { mb.classList.toggle("talk", m === "talking"); mb.classList.toggle("think", m === "thinking"); mb.dataset.pal = pal; }
-  if (m === "talking") talkMouth(1600); else if (m !== "idle") talkMouth(0);
   if (bigPen) bigPen.setMood(m);
   if ($("vstate")) $("vstate").textContent = m === "listening" ? T.tapStop : m === "idle" ? T.tapTalk : nm(T.moods[m] || "");
   say(m);
@@ -670,8 +682,6 @@ function mood(m) {
   if (m === "idle") sleepTimer = setTimeout(() => say("sleep"), 3600);  // the penguin dozes off after ~3.5 s
 }
 say("idle");
-$("mic").addEventListener("mouseenter", () => talkMouth(900));   // says a little "hello"
-setTimeout(() => talkMouth(1500), 900);
 let P3D = null;
 const p3d = () => P3D || (P3D = import("/static/penguin3d.js"));
 function mountInto(box, variant, opts = {}) {
