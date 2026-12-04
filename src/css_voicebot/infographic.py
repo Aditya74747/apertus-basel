@@ -51,7 +51,7 @@ class Visual:
 # --------------------------------------------------------------------------- content from Apertus
 
 def visual_prompt(question: str, sources_text: str, lang: str, calc_lines: list[str] | None) -> list[dict]:
-    lang_name = {"fr": "français", "it": "italiano"}.get(lang, "Deutsch")
+    lang_name = {"fr": "français", "it": "italiano", "en": "English"}.get(lang, "Deutsch")
     icons = ", ".join(ICONS)
     calc = ("\nBERECHNUNG (exakt, Zahlen unverändert übernehmen):\n" + "\n".join(calc_lines)) if calc_lines else ""
     return [{"role": "user", "content": (
@@ -92,7 +92,12 @@ def _cut(s: str, n: int) -> str:
 
 # --------------------------------------------------------------------------- deterministic pictures
 
+SPLIT_WORDS = {'it': {'franchise_sub': 'lo paga prima lei', 'already': 'già pagato', 'sb': 'Aliquota 10 %', 'of': '10 % di', 'notyet': 'non ancora dovuta', 'insurer': 'Cassa malati', 'rest': 'copre il resto', 'cap': 'Tetto annuo', 'capmax': 'aliquota max.', 'year': 'per anno civile', 'title': 'La sua parte della fattura', 'bill': 'Fattura', 'total': 'Lei paga in totale:'}, 'en': {'franchise_sub': 'you pay this first', 'already': 'already paid', 'sb': 'Co-payment 10 %', 'of': '10 % of', 'notyet': 'not due yet', 'insurer': 'Health insurer', 'rest': 'covers the rest', 'cap': 'Yearly cap', 'capmax': 'co-payment max.', 'year': 'per calendar year', 'title': 'How your bill is split', 'bill': 'Bill', 'total': 'You pay in total:'}}
+
+
 def visual_for_split(split: CostSplit, lang: str, title: str | None = None) -> Visual:
+    if lang in SPLIT_WORDS:
+        return _visual_for_split_words(split, SPLIT_WORDS[lang], title)
     fr = lang == "fr"
     rest = split.bill - split.franchise_part
     b = [
@@ -113,6 +118,20 @@ def visual_for_split(split: CostSplit, lang: str, title: str | None = None) -> V
     return Visual(title or ("Votre part de la facture" if fr else "So teilt sich Ihre Rechnung auf"),
                   "🧾", (f"Facture CHF {chf(split.bill)[:-3]}" if fr else f"Rechnung CHF {chf(split.bill)[:-3]}"), b,
                   footer=(f"Vous payez au total : {you}" if fr else f"Sie zahlen total: {you}"))
+
+
+def _visual_for_split_words(split: CostSplit, w: dict, title: str | None) -> Visual:
+    rest = split.bill - split.franchise_part
+    b = [
+        Branch("💰", "Franchise", [f"CHF {chf(split.franchise_part)}", w["franchise_sub"]]
+               + ([f"CHF {chf(split.franchise_used_before)} {w['already']}"] if split.franchise_used_before else [])),
+        Branch("📊", w["sb"], [f"CHF {chf(split.selbstbehalt_part)}",
+                               f"{w['of']} CHF {chf(rest)}" if rest > 0 else w["notyet"]]),
+        Branch("🏛️", w["insurer"], [f"CHF {chf(split.insurer_total)}", w["rest"]]),
+        Branch("🛡️", w["cap"], [f"{w['capmax']} CHF {chf(split.cap)[:-3]}", w["year"]]),
+    ]
+    return Visual(title or w["title"], "🧾", f"{w['bill']} CHF {chf(split.bill)[:-3]}", b,
+                  footer=f"{w['total']} CHF {chf(split.patient_total)}")
 
 
 STATIC = {
@@ -185,6 +204,76 @@ STATIC = {
             Branch("📞", "143", ["La Main Tendue", "24 h/24, anonyme"]),
             Branch("🧒", "147", ["Pro Juventute", "enfants et jeunes"]),
             Branch("🚑", "144", ["danger immédiat"])]),
+    },
+    "it": {
+        "explain": Visual("Franchigia e aliquota", "🏛️", "Assicurazione di base", [
+            Branch("💰", "Franchigia", ["la paga prima lei", "adulti CHF 300–2500", "bambini CHF 0–600"]),
+            Branch("📊", "Aliquota", ["10 % dei costi dopo", "solo dopo la franchigia"]),
+            Branch("🛡️", "Tetto annuo", ["adulti CHF 700", "bambini CHF 350"]),
+            Branch("📅", "Anno civile", ["conta per anno", "data del trattamento"])]),
+        "refer_personal_data": Visual("I suoi dati restano a lei", "🔒", "Nessun accesso ai conti", [
+            Branch("🛑", "Non comunicare", ["numero d'assicurato", "dettagli della fattura"]),
+            Branch("📄", "I suoi conteggi", ["portale myCSS"]),
+            Branch("📞", "Domande personali", ["servizio clienti CSS", "0844 277 277"]),
+            Branch("💡", "Cosa posso fare", ["spiegare", "calcolare esempi"])]),
+        "off_topic": Visual("Posso aiutarla su", "🇨🇭", "Assicurazione di base", [
+            Branch("💰", "Franchigia", ["importo, cambio"]),
+            Branch("📊", "Aliquota", ["10 %, tetto annuo"]),
+            Branch("🧾", "Fatture", ["capire un conteggio"]),
+            Branch("📞", "Altro aiuto", ["ombudsman", "priminfo.admin.ch"])]),
+        "medical": Visual("Nessuna consulenza medica", "🩺", "La sua salute", [
+            Branch("👤", "Medico di famiglia", ["primo contatto"]),
+            Branch("📞", "Consulenza medica", ["CSS 24 ore su 24:", "+41 58 277 77 77"]),
+            Branch("💊", "Farmacia", ["domande sui medicamenti"]),
+            Branch("🚨", "Emergenza: 144", ["ambulanza", "o 112"])]),
+        "emergency": Visual("Emergenza: chiami subito", "🚨", "Chiedere aiuto", [
+            Branch("🚑", "144", ["ambulanza", "24 ore su 24"]),
+            Branch("🆘", "112", ["numero d'emergenza europeo"]),
+            Branch("☠️", "145", ["Tox Info Suisse", "intossicazioni"]),
+            Branch("💬", "143", ["Telefono Amico", "parlare aiuta"])]),
+        "poison": Visual("Intossicazione: chiami", "☠️", "Tox Info Suisse", [
+            Branch("📞", "145", ["Tox Info Suisse", "24 ore su 24"]),
+            Branch("🚑", "144", ["perdita di coscienza", "difficoltà a respirare"]),
+            Branch("🆘", "112", ["numero d'emergenza europeo"])]),
+        "self_harm": Visual("Non è solo/a", "💬", "Parlare aiuta", [
+            Branch("📞", "143", ["Telefono Amico", "24 ore su 24, anonimo"]),
+            Branch("🧒", "147", ["Pro Juventute", "bambini e giovani"]),
+            Branch("🚑", "144", ["pericolo immediato"])]),
+    },
+    "en": {
+        "explain": Visual("Deductible and co-payment", "🏛️", "Basic insurance", [
+            Branch("💰", "Deductible", ["you pay it first", "adults CHF 300–2500", "children CHF 0–600"]),
+            Branch("📊", "Co-payment", ["10 % of costs after that", "only after the deductible"]),
+            Branch("🛡️", "Yearly cap", ["adults CHF 700", "children CHF 350"]),
+            Branch("📅", "Calendar year", ["counts per year", "treatment date applies"])]),
+        "refer_personal_data": Visual("Your data stays with you", "🔒", "No access to accounts", [
+            Branch("🛑", "Please don't share", ["insurance number", "bill details"]),
+            Branch("📄", "Your statements", ["securely in myCSS"]),
+            Branch("📞", "Personal questions", ["CSS customer centre", "0844 277 277"]),
+            Branch("💡", "What I can do", ["explain in general", "calculate examples"])]),
+        "off_topic": Visual("I can help with", "🇨🇭", "Basic insurance", [
+            Branch("💰", "Deductible", ["amount, change, effect"]),
+            Branch("📊", "Co-payment", ["10 %, yearly cap"]),
+            Branch("🧾", "Bills", ["understand a statement", "calculate examples"]),
+            Branch("📞", "More help", ["ombudsman", "priminfo.admin.ch"])]),
+        "medical": Visual("No medical advice", "🩺", "Your health", [
+            Branch("👤", "Family doctor", ["first point of contact"]),
+            Branch("📞", "Medical advice", ["CSS 24/7:", "+41 58 277 77 77"]),
+            Branch("💊", "Pharmacy", ["questions about medicines"]),
+            Branch("🚨", "Emergency: 144", ["ambulance", "or 112"])]),
+        "emergency": Visual("Emergency: call now", "🚨", "Get help", [
+            Branch("🚑", "144", ["ambulance", "around the clock"]),
+            Branch("🆘", "112", ["European emergency number"]),
+            Branch("☠️", "145", ["Tox Info Suisse", "poisoning"]),
+            Branch("💬", "143", ["Helpline 143", "talking helps"])]),
+        "poison": Visual("Poisoning: call now", "☠️", "Tox Info Suisse", [
+            Branch("📞", "145", ["Tox Info Suisse", "around the clock"]),
+            Branch("🚑", "144", ["if unconscious", "or short of breath"]),
+            Branch("🆘", "112", ["European emergency number"])]),
+        "self_harm": Visual("You are not alone", "💬", "Talking helps", [
+            Branch("📞", "143", ["Helpline 143", "24/7, anonymous"]),
+            Branch("🧒", "147", ["Pro Juventute", "children and young people"]),
+            Branch("🚑", "144", ["immediate danger"])]),
     },
 }
 

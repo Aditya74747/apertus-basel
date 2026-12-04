@@ -76,10 +76,76 @@ BANK = {
             "Quels facteurs jouent un rôle dans le choix de la franchise ?",
         ],
     },
+    "it": {
+        "explain": [
+            "C'è un tetto annuo per l'aliquota percentuale?",
+            "Mi calcoli un esempio: franchigia 300 franchi, fattura 1000 franchi.",
+            "Conta la data del trattamento o quella della fattura?",
+            "Quali fattori contano nella scelta della franchigia?",
+        ],
+        "clarify": [
+            "La mia franchigia è di 300 franchi e la fattura di 200 franchi. Quanto pago?",
+            "La mia franchigia è di 2500 franchi, la fattura di 800 franchi. Quanto pago?",
+            "Qual è la differenza tra franchigia e aliquota percentuale?",
+        ],
+        "guardrail_recommendation": [
+            "Fino a quando posso cambiare la franchigia?",
+            "Qual è la differenza tra franchigia e aliquota percentuale?",
+            "Dove posso confrontare i premi?",
+        ],
+        "refer_personal_data": [
+            "Come si legge un conteggio delle prestazioni?",
+            "Qual è la differenza tra franchigia e aliquota percentuale?",
+            "C'è un tetto annuo per l'aliquota percentuale?",
+        ],
+        "document": [
+            "Perché per una prestazione pago solo una parte?",
+            "C'è un tetto annuo per l'aliquota percentuale?",
+            "Cosa succede con la prossima fattura di quest'anno?",
+        ],
+        "off_topic": [
+            "Qual è la differenza tra franchigia e aliquota percentuale?",
+            "La mia franchigia è di 300 franchi e la fattura di 1000 franchi. Quanto pago?",
+            "Quali fattori contano nella scelta della franchigia?",
+        ],
+    },
+    "en": {
+        "explain": [
+            "Is there a yearly cap on the co-payment?",
+            "Calculate an example for me: deductible 300 francs, bill 1000 francs.",
+            "Does the treatment date or the bill date count for the deductible?",
+            "Which factors matter when choosing a deductible?",
+        ],
+        "clarify": [
+            "My deductible is 300 francs and the bill is 200 francs. What do I pay?",
+            "My deductible is 2500 francs and the bill is 800 francs. What do I pay?",
+            "What is the difference between the deductible and the co-payment?",
+        ],
+        "guardrail_recommendation": [
+            "Until when can I change my deductible?",
+            "What is the difference between the deductible and the co-payment?",
+            "Where can I compare premiums?",
+        ],
+        "refer_personal_data": [
+            "How do I read a statement of benefits?",
+            "What is the difference between the deductible and the co-payment?",
+            "Is there a yearly cap on the co-payment?",
+        ],
+        "document": [
+            "Why do I only pay part of a service myself?",
+            "Is there a yearly cap on the co-payment?",
+            "What happens with the next bill this year?",
+        ],
+        "off_topic": [
+            "What is the difference between the deductible and the co-payment?",
+            "My deductible is 300 francs and the bill is 1000 francs. What do I pay?",
+            "Which factors matter when choosing a deductible?",
+        ],
+    },
 }
-for _k in ("injection", "medical"):
-    BANK["de"][_k] = BANK["de"]["off_topic"]
-    BANK["fr"][_k] = BANK["fr"]["off_topic"]
+for _l in BANK:
+    for _k in ("injection", "medical"):
+        BANK[_l][_k] = BANK[_l]["off_topic"]
 
 
 NO_SUGGESTIONS = {"emergency", "poison", "self_harm"}  # nothing should distract from the phone number
@@ -94,7 +160,16 @@ def suggest(intent: str, lang: str, question: str = "", franchise: float | None 
     if intent == "calculate" and franchise is not None and bill is not None:
         other = 2500 if franchise < 2500 else 300
         assert other in ADULT_FRANCHISES
-        if lang == "fr":
+        b, f, o = chf(bill)[:-3], chf(franchise)[:-3], chf(other)[:-3]
+        if lang == "it":
+            out += [f"E con una franchigia di {o} franchi per una fattura di {b} franchi?",
+                    f"La mia franchigia di {f} franchi è già esaurita. Quanto mi costa una fattura di {b} franchi?",
+                    "C'è un tetto annuo per l'aliquota percentuale?"]
+        elif lang == "en":
+            out += [f"What would I pay with a deductible of {o} francs and a bill of {b} francs?",
+                    f"My deductible of {f} francs is already used up. What does a bill of {b} francs cost me?",
+                    "Is there a yearly cap on the co-payment?"]
+        elif lang == "fr":
             out += [f"Et avec une franchise de {chf(other)[:-3]} francs pour une facture de {chf(bill)[:-3]} francs ?",
                     f"Ma franchise de {chf(franchise)[:-3]} francs est déjà épuisée. Que me coûte une facture "
                     f"de {chf(bill)[:-3]} francs ?",
