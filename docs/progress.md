@@ -39,6 +39,13 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 ---
 
+## 2026-12-04 (night, later): Aditya, with Claude Code: photos back, "not from CSS" note, dark-mode contrast
+
+- **Decision (Aditya): photos re-enabled** ("📷 Foto einer Rechnung" in the chat tools, camera or gallery). Safeguards: local OCR (RapidOCR), redaction before the model, nothing stored, notice to prefer sample bills. Type detected by content; scanned PDFs OCR'd. Tilted/blurred bill photo verified to the centime in tests.
+- **"Not from CSS" note:** users' own documents without a CSS mention end with a humorous invitation to the CSS Kundencenter + priminfo.admin.ch; off-topic documents (e.g. a pizza receipt) get a separate funny refusal note. No "switch to CSS" (ethics rule: no insurer recommendation); one-line change if the organisers allow it.
+- **Contrast audit** (every visible text element, WCAG AA, phone/desktop, light/dark, live Space): 69 problems found (dark mode white-on-white outside the card, avatar, bar labels, links) and fixed; 0 now. Citations "(Q1, Q3)" render as chips. Starter chips hide after the first answer.
+- Tests 118 passed, intents 10/10.
+
 ## 2026-12-04 (late night): Aditya, with Claude Code: no images, medical safety, app-style UI (branch `aditya/privacy-medical-safety`)
 
 - **Decision (Aditya):** no camera, no image upload, no OCR (data protection). Removed from UI, code and dependencies; text PDFs only, checked by content; scans and renamed photos refused. Sample bills Anna/Lea load with one tap.
@@ -187,3 +194,9 @@ when CUDA DLLs are missing.
 - Full screen always opens a picker with two big call blocks (Franzi light blue, Luca deep blue, 3D penguins, phone icon); the launcher menu has a "Vollbild-Gespräch" entry (`Franzi.talk()`, `/assistant?voice=1`).
 - Checked the real myCSS pages (public response headers, no login): the login (id.css.ch) allows scripts only from itself (+nonce, cookiebot, Azure monitor), frames only from itself, blocks mixed content and sets `Permissions-Policy: microphone=()`; my.css.ch is similar and sends `X-Frame-Options: SAMEORIGIN`. So the widget cannot be injected there, not even by bookmarklet. Real integration needs CSS to add the script tag and allow our origin (script-src, frame-src, microphone for the iframe).
 - For the pitch: `/backdrop` shows a screenshot of the portal (git-ignored `local/backdrop.png`, served to localhost only, never via a share link) with the live widget on top, lifted above the portal's own help button (`data-bottom`).
+
+### 2026-12-04 · Jiaqi + Claude · blank panel fixed; team main merged again; web UI shows the team pipeline's extras
+
+- Blank panel on Jiaqi's Mac: the first voice question started the first-time Whisper model download (~1.6 GB) inside `async def /api/transcribe`, which blocked the event loop, so every page and asset hung. ASR now runs in a worker thread. Tip: pre-download the model or use `ASR_BACKEND=elevenlabs` for demos.
+- Merged team `main` (photos back with local OCR + redaction, "not from CSS" outro) into `yu`, no conflicts.
+- The web assistant drives the same team pipeline and now also shows its follow-up questions (`suggestions.py`), the outro, and the sketchnote infographic (`infographic.py`, sent as a `visual` event after the answer). Tests 148 passed, eval intents 10/10.

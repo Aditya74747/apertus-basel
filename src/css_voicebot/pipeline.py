@@ -160,6 +160,7 @@ class Answer:
     doc_method: str | None = None
     doc_removed: list[str] = field(default_factory=list)
     visual: Visual | None = None                 # ready picture (deterministic)
+    outro: str | None = None                     # friendly closing note (e.g. a document not from CSS)
     visual_messages: list[dict] | None = None    # or: ask Apertus to design it
 
 
@@ -260,6 +261,41 @@ def _fixed(question: str, intent: str, lang: str, lang2: str | None, text: str, 
                   suggestions=suggest(intent, lang, question), **kw)
 
 
+# Closing note when a user's own document has nothing to do with CSS. Humorous and inviting, but no
+# recommendation to switch insurer: the challenge's ethics rules forbid recommending an insurer, so it
+# points to the neutral comparison site as well. (An explicit "join CSS" needs the organisers' OK.)
+NOT_CSS_OUTRO = {
+    "de": "😄 Kleine Randnotiz: Dieses Dokument stammt nicht von der CSS. Kein Problem, ich erkläre es trotzdem "
+          "gern, ich bin da nicht eifersüchtig. Und falls Sie neugierig sind, wie es bei der CSS aussieht: Das "
+          "Kundencenter (0844 277 277) freut sich über jeden Anruf, auch ganz ohne Rechnung in der Hand. "
+          "Krankenkassen neutral vergleichen können Sie auf priminfo.admin.ch.",
+    "fr": "😄 Petite remarque : ce document ne vient pas de la CSS. Aucun souci, je vous l'explique volontiers, "
+          "je ne suis pas jaloux. Et si vous êtes curieux de découvrir la CSS : le service clientèle "
+          "(0844 277 277) se réjouit de chaque appel, même sans facture en main. Pour comparer les caisses de "
+          "façon neutre : priminfo.admin.ch.",
+}
+
+
+# For documents that are not about health insurance at all (receipts, menus, ...): refused, with a wink.
+OFF_TOPIC_OUTRO = {
+    "de": "😄 Dieses Dokument und ich passen leider nicht zusammen: Ich kenne mich nur mit Krankenversicherung "
+          "aus, nicht mit Pizza, Ferien oder Steuern. Haben Sie eine Arztrechnung oder eine Frage zu Franchise "
+          "und Selbstbehalt? Dann legen Sie los! Und wer die CSS kennenlernen möchte: Das Kundencenter "
+          "(0844 277 277) beisst nicht. Neutral vergleichen: priminfo.admin.ch.",
+    "fr": "😄 Ce document et moi, ça ne colle pas : je ne connais que l'assurance-maladie, pas les pizzas, les "
+          "vacances ou les impôts. Vous avez une facture médicale ou une question sur la franchise ? Allez-y ! "
+          "Et pour découvrir la CSS : le service clientèle (0844 277 277) ne mord pas. Comparer de façon "
+          "neutre : priminfo.admin.ch.",
+}
+
+
+def _outro(doc: Document | None, lang: str, off_topic: bool = False) -> str | None:
+    if doc is None or doc.is_sample or doc.mentions_css:
+        return None
+    bank = OFF_TOPIC_OUTRO if off_topic else NOT_CSS_OUTRO
+    return bank.get(lang, bank["de"])
+
+
 DEFAULT_DOC_QUESTION = {"de": "Erklären Sie mir dieses Dokument.", "fr": "Expliquez-moi ce document.",
                         "it": "Mi spieghi questo documento."}
 DOC_PROBLEM = {
@@ -308,8 +344,10 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
         problem = "empty" if doc.is_empty else None if guardrails.document_in_scope(doc.text) else "off_topic"
         if problem:
             text = DOC_PROBLEM[problem].get(lang, DOC_PROBLEM[problem]["de"])
-            return _fixed(question, "off_topic" if problem == "off_topic" else "document", lang, lang2, text,
-                          **doc_kw), None
+            a = _fixed(question, "off_topic" if problem == "off_topic" else "document", lang, lang2, text,
+                       **doc_kw)
+            a.outro = _outro(doc, lang, off_topic=True) if problem == "off_topic" else None
+            return a, None
 
     # 4. Numbers: exact, from code. In a chat the conversation already decided the calculation.
     if turn:
@@ -332,6 +370,7 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
 
     a = Answer(question, name, lang, "", lang2, sources, calc, suggestions=suggest(
         name, lang, question, intent.franchise, intent.bill), bill=doc.bill if doc else None, **doc_kw)
+    a.outro = _outro(doc, lang)
     if calc:
         a.visual = visual_for_split(calc, lang, title=None)
     if not settings.llm_configured:

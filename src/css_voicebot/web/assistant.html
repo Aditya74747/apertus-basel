@@ -147,6 +147,10 @@
   .actions a { font-size:13.5px; padding:7px 11px; border-radius:18px; background:var(--accent); color:#fff; text-decoration:none; }
   .actions a.ghost { background:#fff; color:var(--accent); border:1px solid #c9d8f0; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .outro { margin:10px 0 0; padding:8px 12px; border-radius:10px; background:#f3f9fd; font-size:14px; }
+  .chips.follow { margin-top:10px; }
+  details.vis { margin-top:10px; } details.vis summary { cursor:pointer; color:var(--accent); font-size:13.5px; }
+  details.vis svg { width:100%; height:auto; display:block; margin-top:6px; border-radius:10px; }
   .chip { border:1px solid #bfe3f4; background:linear-gradient(#ffffff,#f1f9fd); color:var(--ink); font:inherit; font-size:13.5px; padding:8px 30px 8px 12px;
           border-radius:14px; cursor:pointer; text-align:left; position:relative; box-shadow:0 1px 2px rgba(0,90,140,.06); transition:transform .12s, box-shadow .12s, border-color .12s; }
   .chip::after { content:"›"; position:absolute; right:11px; top:50%; transform:translateY(-52%); color:#00A5DF; font-size:18px; }
@@ -265,7 +269,7 @@ const TXT = {
         listening:"Ich höre zu… nochmals 🎤 drücken zum Beenden.", transcribing:"Transkribiere…", checkTranscript:"Bitte prüfen und bei Bedarf korrigieren, dann senden.",
         noMic:"Kein Mikrofon verfügbar. Bitte tippen Sie Ihre Frage.", thinking:"Suche in den Quellen…", error:"Das hat nicht geklappt. Bitte nochmals versuchen oder mit einer Person sprechen.",
         moods:{ idle:"Fragen Sie mich etwas, ich höre gern zu.", sleep:"Zzz… Psst, einfach fragen, dann bin ich wach!", listening:"Ich höre zu…", thinking:"Ich denke nach und suche Quellen…", talking:"Ich erkläre es Ihnen.", happy:"Gerechnet! So teilt sich die Rechnung auf." },
-        more:"Mehr", voiceMode:"Sprechmodus (Vollbild)", pickTitle:"Mit wem möchten Sie sprechen?", pickSub:"Wählen Sie Ihren Pinguin. Beide erklären dasselbe, nur die Stimme ist anders.", palF:"weibliche Stimme", palM:"männliche Stimme", askPal:"Ihr Pinguin", tapTalk:"Tippen und sprechen", tapStop:"Tippen, wenn Sie fertig sind", heard:"Sie", toChat:"Als Chat", endVoice:"Beenden", switchPal:"Wechseln", readOn:"Ton an", readOff:"Ton aus", vhint:"Sprechmodus · Antworten mit Quellen im Chat", full:"Vollbild", shrink:"Verkleinern", autoRead:"Antworten vorlesen", profile:"Name & Sprache ändern",
+        more:"Mehr", visual:"Infografik anzeigen", voiceMode:"Sprechmodus (Vollbild)", pickTitle:"Mit wem möchten Sie sprechen?", pickSub:"Wählen Sie Ihren Pinguin. Beide erklären dasselbe, nur die Stimme ist anders.", palF:"weibliche Stimme", palM:"männliche Stimme", askPal:"Ihr Pinguin", tapTalk:"Tippen und sprechen", tapStop:"Tippen, wenn Sie fertig sind", heard:"Sie", toChat:"Als Chat", endVoice:"Beenden", switchPal:"Wechseln", readOn:"Ton an", readOff:"Ton aus", vhint:"Sprechmodus · Antworten mit Quellen im Chat", full:"Vollbild", shrink:"Verkleinern", autoRead:"Antworten vorlesen", profile:"Name & Sprache ändern",
         introTitle:"Hoi! Ich bin <em>Franzi</em>.", introSub:"Kurz vorab, dann erkläre ich Ihnen Franchise & Selbstbehalt.",
         askName:"Wie darf ich Sie nennen? (optional)", nameHint:"Nur ein Vorname. Er bleibt in diesem Browser-Tab und wird nicht an den Server geschickt.",
         askFor:"Für wen fragen Sie?", forMe:"Für mich (ab 19 Jahren)", forChild:"Für ein Kind (0–18 Jahre)", askLang:"Sprache", go:"Los geht's",
@@ -282,7 +286,7 @@ const TXT = {
         listening:"J'écoute… appuyez à nouveau sur 🎤 pour terminer.", transcribing:"Transcription…", checkTranscript:"Vérifiez et corrigez si nécessaire, puis envoyez.",
         noMic:"Pas de microphone disponible. Veuillez écrire votre question.", thinking:"Recherche dans les sources…", error:"Cela n'a pas fonctionné. Réessayez ou parlez à une personne.",
         moods:{ idle:"Posez-moi une question, je vous écoute.", sleep:"Zzz… Psst, posez une question et je me réveille !", listening:"Je vous écoute…", thinking:"Je réfléchis et je cherche des sources…", talking:"Je vous explique.", happy:"Calculé ! Voici la répartition." },
-        more:"Plus", voiceMode:"Mode vocal (plein écran)", pickTitle:"Avec qui voulez-vous parler ?", pickSub:"Choisissez votre pingouin. Les deux expliquent la même chose, seule la voix change.", palF:"voix féminine", palM:"voix masculine", askPal:"Votre pingouin", tapTalk:"Touchez et parlez", tapStop:"Touchez quand vous avez fini", heard:"Vous", toChat:"En chat", endVoice:"Terminer", switchPal:"Changer", readOn:"Son activé", readOff:"Son coupé", vhint:"Mode vocal · réponses avec sources dans le chat", full:"Plein écran", shrink:"Réduire", autoRead:"Lire les réponses à voix haute", profile:"Changer nom et langue",
+        more:"Plus", visual:"Afficher l'infographie", voiceMode:"Mode vocal (plein écran)", pickTitle:"Avec qui voulez-vous parler ?", pickSub:"Choisissez votre pingouin. Les deux expliquent la même chose, seule la voix change.", palF:"voix féminine", palM:"voix masculine", askPal:"Votre pingouin", tapTalk:"Touchez et parlez", tapStop:"Touchez quand vous avez fini", heard:"Vous", toChat:"En chat", endVoice:"Terminer", switchPal:"Changer", readOn:"Son activé", readOff:"Son coupé", vhint:"Mode vocal · réponses avec sources dans le chat", full:"Plein écran", shrink:"Réduire", autoRead:"Lire les réponses à voix haute", profile:"Changer nom et langue",
         introTitle:"Salut ! Je suis <em>Franzi</em>.", introSub:"Deux petites choses, puis je vous explique franchise et quote-part.",
         askName:"Comment puis-je vous appeler ? (facultatif)", nameHint:"Seulement un prénom. Il reste dans cet onglet et n'est pas envoyé au serveur.",
         askFor:"Pour qui posez-vous la question ?", forMe:"Pour moi (dès 19 ans)", forChild:"Pour un enfant (0–18 ans)", askLang:"Langue", go:"C'est parti",
@@ -300,7 +304,7 @@ TXT.it = { title:"Franzi", subtitle:"Il suo pinguino per franchigia e aliquota p
         listening:"Ascolto… prema di nuovo 🎤 per terminare.", transcribing:"Trascrizione…", checkTranscript:"Controlli e corregga se necessario, poi invii.",
         noMic:"Nessun microfono disponibile. Scriva la sua domanda.", thinking:"Cerco nelle fonti…", error:"Non ha funzionato. Riprovi o parli con una persona.",
         moods:{ idle:"Mi chieda qualcosa, l'ascolto volentieri.", sleep:"Zzz… Psst, basta chiedere e mi sveglio!", listening:"Ascolto…", thinking:"Rifletto e cerco le fonti…", talking:"Glielo spiego.", happy:"Calcolato! Ecco come si divide la fattura." },
-        more:"Altro", voiceMode:"Modalità voce (schermo intero)", pickTitle:"Con chi vuole parlare?", pickSub:"Scelga il suo pinguino. Spiegano la stessa cosa, cambia solo la voce.", palF:"voce femminile", palM:"voce maschile", askPal:"Il suo pinguino", tapTalk:"Tocchi e parli", tapStop:"Tocchi quando ha finito", heard:"Lei", toChat:"Come chat", endVoice:"Termina", switchPal:"Cambia", readOn:"Audio attivo", readOff:"Audio disattivato", vhint:"Modalità voce · risposte con fonti nella chat", full:"Schermo intero", shrink:"Riduci", autoRead:"Leggere le risposte ad alta voce", profile:"Cambiare nome e lingua",
+        more:"Altro", visual:"Mostra l'infografica", voiceMode:"Modalità voce (schermo intero)", pickTitle:"Con chi vuole parlare?", pickSub:"Scelga il suo pinguino. Spiegano la stessa cosa, cambia solo la voce.", palF:"voce femminile", palM:"voce maschile", askPal:"Il suo pinguino", tapTalk:"Tocchi e parli", tapStop:"Tocchi quando ha finito", heard:"Lei", toChat:"Come chat", endVoice:"Termina", switchPal:"Cambia", readOn:"Audio attivo", readOff:"Audio disattivato", vhint:"Modalità voce · risposte con fonti nella chat", full:"Schermo intero", shrink:"Riduci", autoRead:"Leggere le risposte ad alta voce", profile:"Cambiare nome e lingua",
         introTitle:"Ciao! Sono <em>Franzi</em>.", introSub:"Due cose veloci, poi le spiego franchigia e aliquota percentuale.",
         askName:"Come posso chiamarla? (facoltativo)", nameHint:"Solo un nome. Resta in questa scheda del browser e non viene inviato al server.",
         askFor:"Per chi chiede?", forMe:"Per me (dai 19 anni)", forChild:"Per un bambino (0–18 anni)", askLang:"Lingua", go:"Iniziamo",
@@ -317,7 +321,7 @@ TXT.en = { title:"Franzi", subtitle:"Your penguin for Franchise & Selbstbehalt",
         listening:"Listening… press 🎤 again to stop.", transcribing:"Transcribing…", checkTranscript:"Please check and correct if needed, then send.",
         noMic:"No microphone available. Please type your question.", thinking:"Searching the sources…", error:"That didn't work. Please try again or talk to a person.",
         moods:{ idle:"Ask me anything, I'm all ears.", sleep:"Zzz… Psst, just ask and I'll wake up!", listening:"I'm listening…", thinking:"Thinking and looking up sources…", talking:"Let me explain.", happy:"Done! Here's how the bill splits." },
-        more:"More", voiceMode:"Voice mode (full screen)", pickTitle:"Who would you like to talk to?", pickSub:"Pick your penguin. Both explain the same things, only the voice differs.", palF:"female voice", palM:"male voice", askPal:"Your penguin", tapTalk:"Tap and speak", tapStop:"Tap when you're done", heard:"You", toChat:"Chat view", endVoice:"End", switchPal:"Switch", readOn:"Sound on", readOff:"Sound off", vhint:"Voice mode · answers with sources in the chat", full:"Full screen", shrink:"Exit full screen", autoRead:"Read answers aloud", profile:"Change name & language",
+        more:"More", visual:"Show infographic", voiceMode:"Voice mode (full screen)", pickTitle:"Who would you like to talk to?", pickSub:"Pick your penguin. Both explain the same things, only the voice differs.", palF:"female voice", palM:"male voice", askPal:"Your penguin", tapTalk:"Tap and speak", tapStop:"Tap when you're done", heard:"You", toChat:"Chat view", endVoice:"End", switchPal:"Switch", readOn:"Sound on", readOff:"Sound off", vhint:"Voice mode · answers with sources in the chat", full:"Full screen", shrink:"Exit full screen", autoRead:"Read answers aloud", profile:"Change name & language",
         introTitle:"Hi! I'm <em>Franzi</em>.", introSub:"Two quick things, then I'll explain Franchise & Selbstbehalt.",
         askName:"What should I call you? (optional)", nameHint:"First name only. It stays in this browser tab and is not sent to the server.",
         askFor:"Who are you asking for?", forMe:"For me (19 or older)", forChild:"For a child (0–18)", askLang:"Language", go:"Let's go",
@@ -492,7 +496,14 @@ async function ask(text, voice = false) {
           if (voice) { const you = $("caption").querySelector(".you"); $("caption").innerHTML = (you ? you.outerHTML : "") + md(answer); } }
         else if (ev.type === "done") {
           answer = ev.text || answer; paint(); renderMemory(ev.slots);
+          if (ev.outro) { const o = document.createElement("p"); o.className = "outro"; o.innerHTML = md(ev.outro); b.appendChild(o); }
           addActions(b, () => answer);
+          // Follow-up questions from the team pipeline (suggestions.py), as tappable chips.
+          if (meta && meta.suggestions && meta.suggestions.length) {
+            const chips = document.createElement("div"); chips.className = "chips follow";
+            meta.suggestions.forEach(c => { const x = document.createElement("button"); x.type = "button"; x.className = "chip"; x.textContent = c; x.onclick = () => ask(c); chips.appendChild(x); });
+            b.appendChild(chips);
+          }
           if (voice) {
             const you = $("caption").querySelector(".you");
             $("caption").innerHTML = (you ? you.outerHTML : "") + md(answer);
@@ -502,6 +513,12 @@ async function ask(text, voice = false) {
           if (meta && meta.calc) { mood("happy"); setTimeout(() => mood("idle"), 1400); }
           else if (meta && meta.actions && meta.actions.length) { mood("idle"); penguin && penguin.wave(); }
           else setTimeout(() => mood("idle"), 600);
+        }
+        else if (ev.type === "visual" && ev.svg) {
+          // Sketchnote infographic drawn by the team pipeline (infographic.py; text is escaped server-side).
+          const v = document.createElement("details"); v.className = "vis";
+          v.innerHTML = `<summary>${esc(T.visual)}</summary>` + ev.svg;
+          b.insertBefore(v, b.querySelector(".acts") || null); scroll();
         }
         else if (ev.type === "error") { throw new Error(ev.message); }
       }

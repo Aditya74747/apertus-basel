@@ -43,7 +43,7 @@ INTENT_BADGE = {
     "poison": ("☠️", "Vergiftung: 145", "Intoxication : 145", "red"),
     "self_harm": ("💬", "Hilfe: 143", "Aide : 143", "red"),
 }
-METHOD = {"pdf-text": "PDF-Text"}
+METHOD = {"pdf-text": "PDF-Text", "pdf-ocr": "Texterkennung (OCR, lokal)", "image-ocr": "Texterkennung (OCR, lokal)"}
 
 
 def _l(lang: str) -> dict:
@@ -203,5 +203,7 @@ def answer_card(a, streaming: bool = False) -> str:
         parts += [cost_bar(a.calculation, lang), steps(a.calculation, lang), cap_meter(a.calculation, lang)]
     if not streaming:
         parts.append(sources(a.sources, lang))
+    if getattr(a, "outro", None):
+        parts.append(f'<div class="outro">{md(a.outro)}</div>')
     parts.append(f'<div class="foot">{t["note"]}</div>')
     return '<div class="card">' + "".join(p for p in parts if p) + "</div>"

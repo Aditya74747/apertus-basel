@@ -20,6 +20,10 @@ def client(monkeypatch):
     return TestClient(web.create_app())
 
 
+def _done(ev):
+    return next(e for e in ev if e["type"] == "done")
+
+
 def chat(client, session, text):
     r = client.post("/api/chat", json={"session": session, "text": text})
     assert r.status_code == 200
@@ -41,7 +45,7 @@ def test_clarify_then_calculate_with_memory(client):
     s = "session-test-1"
     ev = chat(client, s, "Ich habe eine Rechnung über 1000 Franken bekommen. Muss ich die selber bezahlen?")
     assert ev[0]["type"] == "meta" and ev[0]["intent"] == "clarify"
-    assert ev[-1]["type"] == "done" and ev[-1]["slots"]["bill"] == 1000 and ev[-1]["slots"]["pending"] == "franchise"
+    assert _done(ev)["type"] == "done" and _done(ev)["slots"]["bill"] == 1000 and _done(ev)["slots"]["pending"] == "franchise"
     chat(client, s, "300 Franken")
     ev = chat(client, s, "noch nichts bezahlt")
     meta = ev[0]
@@ -53,7 +57,7 @@ def test_clarify_then_calculate_with_memory(client):
 def test_sessions_are_separate_and_reset(client):
     chat(client, "session-A-123", "Franchise 300, Rechnung 1000 Franken, was zahle ich?")
     ev = chat(client, "session-B-123", "300 Franken")
-    assert ev[-1]["slots"]["franchise"] is None
+    assert _done(ev)["slots"]["franchise"] is None
     assert client.post("/api/reset", json={"session": "session-A-123"}).json() == {"ok": True}
     assert "session-A-123" not in web._sessions
 
@@ -80,7 +84,7 @@ def test_person_from_first_run_card(client):
     r = client.post("/api/chat", json={"session": "session-kid-123", "text": "Franchise 0, Rechnung 5000 Franken, noch nichts bezahlt",
                                        "person": "child"})
     ev = [json.loads(l) for l in r.text.splitlines() if l.strip()]
-    assert ev[-1]["slots"]["person"] == "child"
+    assert _done(ev)["slots"]["person"] == "child"
     assert ev[0]["calc"]["patient_total"] == 350  # child cap
     bad = {"session": "session-kid-456", "text": "hi", "person": "someone"}
     assert client.post("/api/chat", json=bad).status_code == 422
@@ -102,3 +106,11 @@ def test_backdrop_is_local_only(client):
     # TestClient's client host is "testclient", i.e. not this computer: the screenshot page must not be served.
     assert client.get("/backdrop").status_code == 404
     assert client.get("/local/backdrop.png").status_code == 404
+
+
+
+def test_team_pipeline_extras_reach_the_web_ui(client):
+    ev = chat(client, "session-extras-1", "Franchise 300, Rechnung 1000 Franken, was zahle ich?")
+    assert ev[0]["type"] == "meta" and isinstance(ev[0]["suggestions"], list)
+    vis = [e for e in ev if e["type"] == "visual"]
+    assert vis and vis[0]["svg"].startswith("<svg")   # sketchnote from infographic.py

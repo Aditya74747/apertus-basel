@@ -252,14 +252,25 @@ def create_app():
                             "sources": a.sources, "calc": _calc_json(a.calculation),
                             "actions": _actions(a.intent, a.lang), "llm": a.used_llm,
                             "text": _display_text(a, conv.last_ask),
+                            "suggestions": list(getattr(a, "suggestions", None) or []),
                         }, ensure_ascii=False) + "\n"
                     elif a.used_llm:
                         yield json.dumps({"type": "delta", "text": a.text[len(last):]}, ensure_ascii=False) + "\n"
                     last = a.text
                 # Slots after the turn: what the bot now remembers (shown so the user can correct it).
                 final = _display_text(a, conv.last_ask) if a is not None else ""
-                yield json.dumps({"type": "done", "text": final, "slots": _slots_json(conv)},
+                yield json.dumps({"type": "done", "text": final, "slots": _slots_json(conv),
+                                  "outro": getattr(a, "outro", None) if a is not None else None},
                                  ensure_ascii=False) + "\n"
+                # The team pipeline's sketchnote infographic, after the text (may take one small model call).
+                if a is not None and (a.visual or getattr(a, "visual_messages", None)):
+                    try:
+                        from .infographic import to_svg
+                        from .pipeline import make_visual
+
+                        yield json.dumps({"type": "visual", "svg": to_svg(make_visual(a))}, ensure_ascii=False) + "\n"
+                    except Exception:
+                        pass
             except Exception as e:  # endpoint down, timeout ...: say so instead of a broken stream
                 yield json.dumps({"type": "error", "message": f"{type(e).__name__}: {e}"[:300]}) + "\n"
 
@@ -283,8 +294,12 @@ def create_app():
                 f.write(data)
             from .asr import transcribe as run_asr
 
+            from starlette.concurrency import run_in_threadpool
+
             try:
-                t = run_asr(tmp)
+                # In a worker thread: Whisper can take seconds (or minutes on first use, when the model is
+                # downloaded). Called directly it blocked the whole server, so every page stayed blank.
+                t = await run_in_threadpool(run_asr, tmp)
             except Exception as e:
                 return JSONResponse({"error": f"Spracherkennung nicht verfügbar: {e}"[:300]}, status_code=503)
             return {"text": t.text, "language": t.language}
