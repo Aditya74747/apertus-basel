@@ -231,3 +231,7 @@ when CUDA DLLs are missing.
 ### 2026-12-04 · Jiaqi + Claude · mic button: penguin face that mirrors the user's voice
 
 - Asked by Jiaqi: the composer's mic button is the mascot's face, centred and filling the whole button (Claris with bow and lashes, Claus with tuft and bow tie). Only the mouth moves, and only while the user speaks into the mic: an AnalyserNode on the recording stream maps the voice level to closed / "E" / "O" / "A" mouth shapes (`mouthFollow()`, local only, nothing extra is sent). Still during answers, read-aloud and hover. Eyes blink; recording shows a red ring. Reduced motion keeps the mouth still.
+
+### 2026-12-04 · Jiaqi + Claude · pick Claris or Claus from the card and the chat header
+
+- Asked by Jiaqi: on the "Ask CSTwin" card each penguin is its own choice (tap Claris or Claus; the text part opens the last one). The widget passes `&pal=` to `/assistant` or sends `vb-pal` to an open panel. The chat header has a small Claris/Claus switch, and the first-run card's 3D penguin follows the chosen pal.
