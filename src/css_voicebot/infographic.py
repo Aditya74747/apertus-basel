@@ -69,7 +69,7 @@ def visual_prompt(question: str, sources_text: str, lang: str, calc_lines: list[
         "Generika), wenn die FRAGE nicht danach fragt.\n"
         "FAKTEN (nie widersprechen): Franchise = fester Betrag pro Kalenderjahr, den man zuerst selbst zahlt "
         "(Erwachsene CHF 300–2500, Kinder CHF 0–600). Selbstbehalt = 10 % der Kosten über der Franchise, "
-        "max. CHF 700 pro Jahr (Kinder CHF 350); 40 % nur bei bestimmten Medikamenten statt Generika. "
+        "max. CHF 700 pro Jahr (Kinder CHF 350); 40 % nur bei Originalmedikamenten, wenn es ein günstigeres Generikum gibt (nicht bei Generika). "
         "Es gibt keinen festen Betrag pro Arztbesuch.\n"
         f"Sprache der Texte: {lang_name}. Sehr kurze Stichworte, keine ganzen Sätze.\n"
         + TERMS.get(lang, "") +
