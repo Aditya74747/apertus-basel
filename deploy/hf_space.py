@@ -55,6 +55,7 @@ sdk_version: {gradio}
 python_version: "3.12"
 app_file: app.py
 pinned: false
+header: mini
 license: apache-2.0
 short_description: Voicebot on Swiss health insurance (Apertus v1.5 70B)
 ---

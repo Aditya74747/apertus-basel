@@ -159,6 +159,13 @@ CARD_CSS = r"""
 
 POLISH_CSS = r"""
 /* polish */
+/* On Hugging Face Spaces an injected link style (padding 2px 8px, no border) overrides the rows and
+   the help icon, so these are pinned. */
+.sheet a.row {padding: 15px 20px !important; border-bottom: 1px solid #e6e9ef !important; margin: 0 !important;
+  border-radius: 0 !important; display: flex !important;}
+.sheet a.row:last-child {border-bottom: none !important;}
+.sheet {border: 1px solid #e6e9ef !important;}
+.qmark {border: 2px solid #13286b !important; width: 34px !important; height: 34px !important; border-radius: 50% !important;}
 .row, .row * {text-align: left !important;}
 .row > div {flex: 1;}
 #ai-row {width: calc(100% - 56px) !important; box-sizing: border-box; margin: -9px 28px 0 !important;
