@@ -275,3 +275,7 @@ when CUDA DLLs are missing.
   misspell text and invent numbers. Calculation boards still take every CHF amount from `calculator.py`.
 - The picture prompt now keeps to the question (no medicine-list side topics) and English boards use
   "deductible"/"co-payment". Footer line follows the answer language.
+- Follow-up: the active penguin (Claris or Claus) signs each board with a speech bubble, plus the label
+  "Prototype · not an official CSS document". The CSS logo is drawn only if a file `local/css-logo.svg`
+  or `.png` exists on the demo computer and the request is local, so it never reaches git or a share
+  link (AGENTS.md: no CSS logo in the public UI). The picture prompt now states the core facts.

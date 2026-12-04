@@ -162,3 +162,14 @@ def test_sketchnote_footer_follows_the_language():
 
     assert "Numbers from the calculator" in to_svg(static_visual("explain", "en"), lang="en")
     assert "Zahlen vom Rechner" in to_svg(static_visual("explain", "de"))
+
+
+def test_sketchnote_shows_the_penguin_and_stays_an_explainer():
+    import xml.etree.ElementTree as ET
+
+    from css_voicebot.infographic import static_visual, to_svg
+
+    svg = to_svg(static_visual("explain", "en"), lang="en", pal="claus")
+    ET.fromstring(svg)
+    assert "Claus explains" in svg and "not an official CSS document" in svg
+    assert "Claus" not in to_svg(static_visual("explain", "en"), lang="en")
