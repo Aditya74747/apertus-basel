@@ -1,62 +1,83 @@
-# AI Collaboration — Intent Recognition & Evaluation
+# AI Collaboration — Assigned Workstreams
 
 **Project:** Team Sustainable / CSS Voicebot, Hack Apertus Basel 2026  
 **Branch:** `feature/ai-orchestration`  
-**Contributors:** Human branch owner + ChatGPT  
 **Date:** 2026-12-04  
-**Status:** Proposed workstream; human owner has requested continuation. Team-wide ownership and integration approval remain pending.
+**Status:** Four assigned workstreams; coordinate shared files and interfaces with the responsible teammates before implementation.
+**Submission deadline:** December 5, 2026, 14:30 CET
 
-## Objective
-Improve semantic understanding of unseen Swiss German and French insurance questions, while preserving existing safety routing, deterministic calculations, grounded answers and the myCSS prototype. Demonstrate measurable improvement over the rule-based baseline rather than adding a second knowledge base.
+## Shared objective
 
-## Verified repository baseline
-Inspected branch `feature/ai-orchestration`, based on main commit `52f6c0b500a9976c290399a71a9f89af891cfee6`.
-- `src/css_voicebot/intents.py`: rule-based `classify(question) -> Intent`; fields `name`, `franchise`, `bill`, `amounts`, `franchise_exhausted`.
-- `src/css_voicebot/pipeline.py`: `prepare()` orchestrates safety, retrieval, calculation and generation; existing fixed safety/personal-data paths must remain before any new model call.
-- `src/css_voicebot/llm.py`: existing OpenAI-compatible `chat()` client, with optional model argument.
-- `docs/progress.md`: explicitly lists Apertus JSON classification and paraphrase evaluation as open tasks. Reports 10/10 known intent cases, not independently reproduced by us.
-- `eval/test_questions.jsonl`: existing evaluation fixture; retain unchanged as regression baseline.
-- Other teammates already work on knowledge retrieval, UI, safety and conversation state. Coordinate before touching shared modules.
+Deliver a working, safe and measurable voicebot that explains publicly documented Swiss basic health-insurance topics, especially Franchise and Selbstbehalt, with clear sources. Prioritise safety, measurable quality improvements, sovereign deployability and end-to-end functionality.
 
-## Scope and ownership proposal
-1. Baseline: run existing tests and evaluation; record commit, configuration and actual results.
-2. Create a separate set of approximately 30 unseen synthetic text paraphrases spanning Basel, Bern, Valais, Central Switzerland and French, with expected intent and critical entities. Have dialect speakers review wording when possible. Text tests do not measure ASR.
-3. Implement a small optional Apertus classifier using the existing client and approved model endpoint. Prefer 8B for the classification experiment; measure latency and quality before choosing a default.
-4. Validate strict JSON, allowed intents, field types and supported amounts; unknown values stay unknown. Reject hallucinated or contradictory values. Preserve existing recommendation, medical, emergency and personal-data routes. Do not send sensitive input to the new classifier.
-5. Use conservative fallback on unavailable endpoint, malformed output or ambiguity. Do not let a fallback authorize calculation when required information is missing. Never let model output override deterministic safety decisions.
-6. Compare baseline vs candidate on the same held-out cases, report intent accuracy, critical entity correctness, false-safe/unsafe routing, fallback rate and latency. Separately review complete answers and citations against V1–V6 where applicable. No claim of speech recognition accuracy without audio tests.
+The challenge requires Apertus 1.5, prohibits real customer and confidential CSS data, and does not permit individual medical, legal or insurance advice or recommendations. Use only public or synthetic test data; document external services and model/data provenance. Keep established product decisions and the template layout intact unless the team explicitly decides otherwise.
 
-## Proposed interface (not approved or implemented)
-Keep the existing `Intent` dataclass and `classify()` baseline stable. Candidate classifier returns validated intent/slots or an explicit failure; the policy layer decides the final route. Existing names: `explain`, `calculate`, `clarify`, `guardrail_recommendation`, `refer_personal_data`. Model suggestions cannot bypass hard safety routes. Coordinate with the conversation-state owner before adding or merging slots. Annual deductible is not the same as remaining deductible; do not silently assume previous payments are zero. Equal bill and deductible amounts must be a regression case. Use existing calculator only under its verified assumptions.
+## Assigned workstreams
 
-## Proposed files
-- `src/css_voicebot/intent_classifier.py` — isolated experimental classifier
-- `eval/intent_paraphrases.jsonl` — synthetic held-out evaluation cases
-- `tests/test_intent_classifier.py` — mocked validation, failure and safety regressions
-- `eval/intent_benchmark.py` — baseline/candidate comparison (adapt to existing CLI conventions after review)
-- `docs/AI_COLLABORATION.md` or root `AI_COLLABORATION.md` — this workstream record
-- Shared `pipeline.py` integration only after coordination with its owners; no independent rewrite.
-- Append factual results to `docs/progress.md` at task completion per `AGENTS.md`.
+### 1. AI Safety and Guardrails
 
-## Acceptance criteria
-- Existing tests and official intent evaluation do not regress.
-- Safety and personal-data regression fixtures never reach the new model call.
-- Invalid JSON, timeout, unsupported label and ambiguous amounts produce controlled behavior.
-- New paraphrase results are compared fairly; improvement is measured, not assumed.
-- Report full response quality separately from intent accuracy; show actual latency and limitations.
-- No secrets, real customer records or unapproved services. No changes to main; integration via reviewed PR.
+- Prevent medical, financial and personalised insurance advice while allowing legitimate factual explanations and deterministic calculations.
+- Strengthen input and output validation; keep safety decisions explicit and fail safely on invalid or uncertain results.
+- Preserve safety routing before retrieval or any LLM call. Model output must never override a safety decision.
+- Add adversarial and multilingual regression tests, including cases that distinguish safe factual information from advice.
+- Keep personal, health and other sensitive data out of prompts, tests, logs and external services.
 
-## Timebox and judging value
-Target first baseline + fixtures in 45–60 min, classifier + mocked tests in 60–90 min, live comparison/integration review in 45–60 min. Estimates only. If integration is blocked or quality/latency regress, deliver benchmark evidence and keep existing router. Improves Meaningful Use of AI, Technical Depth, Value and Feasibility; replaces duplicate knowledge-base development and optional UI features, not mandatory speech or source grounding.
+### 2. Contextual Follow-up Questions
 
-## Coordination / open decisions
-- Confirm no other teammate is implementing the classifier or owning the same evaluation files.
-- Confirm shared API/slot contract with backend and conversation-state owners.
-- Use team-approved Keera configuration if authorized; personal Public AI setup is not proof of sovereign deployment. Never publish keys.
-- Team discussion: https://github.com/Aditya74747/apertus-basel/issues/1
-- Repository rules: `AGENTS.md`; progress: `docs/progress.md`; official brief: `challenge_description.md`.
+- Improve the existing suggestions module rather than adding a parallel follow-up system.
+- Use available conversation context to make follow-ups relevant and useful.
+- Prevent unsafe, advice-seeking or repetitive suggestions; preserve the option to ask one focused clarification when required.
+- Coordinate any conversation-state or shared pipeline changes with their owners, and test that suggestions do not change the answer's safety classification.
+
+### 3. Dataset Analysis and Model Enhancement
+
+- Audit the existing curated insurance knowledge base and identify suitable material for retrieval, training and evaluation.
+- Check source authority, quality, provenance, coverage, freshness and applicable licences before proposing reuse.
+- Do not overwrite or hand-edit the existing knowledge base. Keep analysis and proposed datasets separate; coordinate any later curation or publication through the established scraper workflow.
+- Do not use real customer data or confidential CSS material. Keep synthetic examples clearly labelled as examples, not rules.
+- Report evidence and limitations; do not claim a model or dataset improvement without a comparable evaluation.
+
+### 4. Synthetic Speech and Dialect Enhancement
+
+- Evaluate Swiss German dialects and French, documenting dialect coverage and recognition limitations.
+- Investigate synthetic audio augmentation using data and models whose provenance and licences permit the intended use.
+- Preserve official CSS recordings as held-out evaluation data; do not use them to train, tune or generate augmentation for the evaluated system.
+- Benchmark existing ASR models on the same held-out evaluation before considering fine-tuning.
+- Prefer local, open and sovereign-compatible components; document any external processing and use only permitted public or synthetic data with external services.
+
+## Shared engineering rules
+
+- Keep arithmetic in `calculator.py`; the LLM may explain computed steps but must not calculate or invent amounts.
+- Keep hard safety and personal-data routes ahead of retrieval and LLM calls.
+- Validate model-generated or parsed values before they can affect routing, calculation, suggestions or user-visible output. Unknown or ambiguous information stays unknown and should trigger clarification or referral, not assumption.
+- Preserve official sources and visible uncertainty. Never repeat a source's recommendation as advice.
+- Retain existing tests and evaluation fixtures as regression baselines. Separate intent, answer quality and ASR measurements; disclose dataset size and limitations.
+- Coordinate before editing shared modules or changing interfaces. Make focused changes, record measured results, and raise unresolved ownership questions rather than silently taking over another teammate's work.
+- Never commit secrets, real customer/health data, or unapproved external-service credentials. Do not commit or push to `main`; integrate through reviewed changes.
+- Keep the required repository/template layout. Update the team log when implementation work is authorized and completed.
+
+## Current environment and baseline
+
+Snapshot supplied for this assignment (2026-12-04):
+
+- Branch: `feature/ai-orchestration`; latest team changes merged.
+- Python 3.12.10; uv 0.13.13; project dependencies installed.
+- Test run: 117 collected, 114 passed, 1 failed because Pillow (`PIL`) is missing, and 2 skipped. Treat this as an environment/dependency issue to verify before attributing it to application behavior; do not hide the failure.
+- Separate perfect-transcript experiment: 8/11 passed. This is not an ASR result and should remain distinct from audio-based measurements.
+- Known issues to coordinate with the responsible teammate: Swiss German number extraction, partially exhausted deductibles, and spoken self-correction.
+
+Re-run relevant checks on the same fixtures and environment when measuring a change. Do not claim a baseline result that has not been run or independently verified.
+
+## Coordination and retained decisions
+
+- Existing rule-based intent routing remains a regression baseline; do not replace safety routes with model classification.
+- Preserve deterministic calculator behavior and clarify when required inputs (including the remaining deductible) are unknown.
+- The curated knowledge base is an existing shared asset. Its analysis is in scope; changing or publishing it requires coordination and the established build/publish process.
+- Use the team-approved Apertus deployment and fixed organiser environment variable names: `LLM_NAME`, `LLM_BASE_URL`, `LLM_API_KEY`. Never expose keys.
+- Shared project context and hard requirements: `AGENTS.md`; progress and open tasks: `docs/progress.md`; system layout: `docs/architecture.md`; official requirements: `challenge_description.md`.
+- Team coordination: https://github.com/Aditya74747/apertus-basel/issues/1
 
 ## Decision and evidence log
-- 2026-12-04: Personal Apertus API smoke tests succeeded (Public AI 8B; not team deployment benchmark).
-- 2026-12-04: User confirmed local branch tracks `origin/feature/ai-orchestration`, working tree clean at `52f6c0b`.
-- 2026-12-04: ChatGPT inspected existing router, pipeline, model client and progress log. No application code edited, no tests executed, no benchmark claims made. Proposed workstream recorded; team approval pending.
+
+- 2026-12-04: The four workstreams and current environment/baseline in this document were supplied by the team for coordination. No application code, dependencies, datasets or evaluation fixtures were changed as part of recording the assignments.
+- Earlier classifier proposal and personal API smoke-test notes are superseded as the primary assignment by the four workstreams above. Any classifier experiment must still follow the shared safety, validation and evaluation rules.
