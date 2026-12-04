@@ -30,6 +30,13 @@ class Settings:
 
     asr_model: str = os.getenv("ASR_MODEL", "large-v3-turbo")
     asr_device: str = os.getenv("ASR_DEVICE", "auto")
+    asr_compute_type: str = os.getenv("ASR_COMPUTE_TYPE", "")  # default: float16 on GPU, int8 on CPU
+    asr_beam_size: int = int(os.getenv("ASR_BEAM_SIZE", "5"))
+    # For a Hugging Face repo id as ASR_MODEL: pinned commit, folder inside the repo, and "never download".
+    asr_revision: str = os.getenv("ASR_REVISION", "")
+    asr_subfolder: str = os.getenv("ASR_SUBFOLDER", "")
+    asr_local_only: bool = os.getenv("ASR_LOCAL_ONLY", "0") == "1"
+    demo_microphone: bool = os.getenv("DEMO_MICROPHONE", "1") == "1"
     # "whisper" = local, open weights (default, sovereign). "elevenlabs" = external API: audio leaves the
     # machine, so only for synthetic/consented test audio unless the organisers allow it (see docs).
     asr_backend: str = os.getenv("ASR_BACKEND", "whisper")

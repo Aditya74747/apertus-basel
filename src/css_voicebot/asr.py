@@ -27,6 +27,29 @@ class Transcript:
 
 _cpu_only = False
 
+MODEL_FILES = ("config.json", "model.bin", "tokenizer.json", "preprocessor_config.json")
+
+
+def resolve_model() -> str:
+    """ASR_MODEL as a local folder or a faster-whisper name; with ASR_LOCAL_ONLY, a validated cached folder."""
+    name = settings.asr_model
+    if Path(name).is_dir():
+        folder = Path(name)
+    elif settings.asr_local_only and "/" in name:
+        from huggingface_hub import snapshot_download
+
+        sub = settings.asr_subfolder
+        folder = Path(snapshot_download(name, revision=settings.asr_revision or None, local_files_only=True,
+                                        allow_patterns=[f"{sub}/*"] if sub else None)) / sub
+    else:
+        return name
+    missing = [f for f in MODEL_FILES if not (folder / f).is_file()]
+    if not any(folder.glob("vocabulary.*")):
+        missing.append("vocabulary.*")
+    if missing:
+        raise RuntimeError(f"Speech model in {folder} is incomplete, missing: {', '.join(missing)}")
+    return str(folder)
+
 
 @lru_cache(maxsize=2)
 def _model(force_cpu: bool = False):
@@ -42,12 +65,51 @@ def _model(force_cpu: bool = False):
             device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
         except Exception:
             device = "cpu"
+    path, local = resolve_model(), settings.asr_local_only
     if device == "cuda":
         try:
-            return WhisperModel(settings.asr_model, device="cuda", compute_type="float16")
+            return WhisperModel(path, device="cuda", compute_type=settings.asr_compute_type or "float16",
+                                local_files_only=local)
         except Exception as e:  # e.g. cuBLAS/cuDNN DLLs missing on Windows
             print(f"[asr] CUDA failed ({e}); falling back to CPU int8")
-    return WhisperModel(settings.asr_model, device="cpu", compute_type="int8")
+    compute = "int8" if device == "cuda" or force_cpu else settings.asr_compute_type or "int8"
+    return WhisperModel(path, device="cpu", compute_type=compute, local_files_only=local)
+
+
+def effective_device() -> str:
+    """Where inference really runs (not what ASR_DEVICE asked for)."""
+    m = _model(_cpu_only).model
+    return f"{m.device} {m.compute_type}"
+
+
+def warmup() -> str:
+    """Load the model and run one synthetic inference, so the first visitor does not pay for it. Raises."""
+    import time
+
+    import numpy as np
+
+    t0 = time.perf_counter()
+    noise = (np.random.default_rng(0).standard_normal(16000) * 0.01).astype(np.float32)
+    _run(noise, "de", vad=False)
+    info = f"model={settings.asr_model} device={effective_device()} load+warmup={time.perf_counter() - t0:.1f}s"
+    print(f"[asr] ready: {info}")
+    return info
+
+
+def _run(samples, language: str | None, vad: bool = True):
+    """One inference; falls back to CPU if the GPU libraries fail at run time."""
+    global _cpu_only
+    kw = dict(language=language, beam_size=settings.asr_beam_size, vad_filter=vad)
+    try:
+        segments, info = _model(_cpu_only).transcribe(samples, **kw)
+        return " ".join(s.text.strip() for s in segments).strip(), info  # lazy: errors surface here
+    except RuntimeError as e:
+        if _cpu_only or not any(x in str(e).lower() for x in ("cublas", "cudnn", "cuda", ".dll")):
+            raise
+        print(f"[asr] GPU unusable ({e}); using CPU int8 from now on")
+        _cpu_only = True
+        segments, info = _model(True).transcribe(samples, **kw)
+        return " ".join(s.text.strip() for s in segments).strip(), info
 
 
 def _load_16k(path: str | Path):
@@ -71,19 +133,7 @@ def transcribe(audio: str | Path, language: str | None = None, backend: str | No
     """Transcribe a .wav/.mp3 file. language=None auto-detects (de/fr/it)."""
     if (backend or settings.asr_backend) == "elevenlabs":
         return _elevenlabs(audio, language)
-    global _cpu_only
-    samples = _load_16k(audio)
-    try:
-        segments, info = _model(_cpu_only).transcribe(samples, language=language, beam_size=5, vad_filter=True)
-        text = " ".join(s.text.strip() for s in segments).strip()  # segments are lazy: errors surface here
-    except RuntimeError as e:
-        if _cpu_only or not any(x in str(e).lower() for x in ("cublas", "cudnn", "cuda", ".dll")):
-            raise
-        # On Windows the CUDA model often loads but cuBLAS/cuDNN DLLs are missing at run time.
-        print(f"[asr] GPU unusable ({e}); using CPU int8 from now on")
-        _cpu_only = True
-        segments, info = _model(True).transcribe(samples, language=language, beam_size=5, vad_filter=True)
-        text = " ".join(s.text.strip() for s in segments).strip()
+    text, info = _run(_load_16k(audio), language)
     return Transcript(text, info.language, info.language_probability)
 
 

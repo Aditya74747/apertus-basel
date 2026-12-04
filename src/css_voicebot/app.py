@@ -13,6 +13,7 @@ data is removed before the model sees text; nothing is stored (re-enabled by Adi
 from __future__ import annotations
 
 import html
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -71,7 +72,8 @@ HOME_NOTE = ('<div class="home-note">Der KI-Assistent gibt allgemeine Informatio
 
 
 def chat_head_html() -> str:
-    asr = "Spracherkennung: ElevenLabs" if settings.asr_backend == "elevenlabs" else "Spracherkennung: lokal"
+    where = "Whisper auf Hugging Face" if os.getenv("SPACE_ID") else "lokal"
+    asr = "Spracherkennung: ElevenLabs" if settings.asr_backend == "elevenlabs" else f"Spracherkennung: {where}"
     return (f'<div style="display:flex;align-items:center"><span class="avatar">AI</span><div>'
             f'<div class="head-title">KI-Assistent</div><div class="head-sub">Apertus v1.5 · {asr} · Prototyp</div>'
             "</div></div>")
@@ -239,7 +241,7 @@ def build():
                     send = gr.Button("➤", elem_id="send", scale=1)
                 with gr.Column(elem_id="tools"):
                     with gr.Accordion("🎤 Sprechen", open=False):
-                        audio = gr.Audio(sources=["microphone", "upload"], type="filepath", show_label=False)
+                        audio = gr.Audio(sources=["microphone", "upload"] if settings.demo_microphone else ["upload"], type="filepath", show_label=False)
                     with gr.Accordion("📷 Foto einer Rechnung", open=False):
                         gr.Markdown(PHOTO_NOTE)
                         image = gr.Image(sources=["upload", "webcam"], type="filepath", show_label=False,
@@ -294,6 +296,16 @@ def launch(share: bool = False, public_url: str | None = None) -> None:
     from .qr import make_qr
 
     index()  # load the corpus now, not on the first visitor's request
+    if settings.asr_backend == "whisper":
+        from .asr import warmup
+
+        try:
+            warmup()
+        except Exception as e:  # keep text input usable, but show the real reason in the log
+            import traceback
+
+            traceback.print_exc()
+            print(f"[asr] SPEECH UNAVAILABLE: {type(e).__name__}: {e}")
     demo = build()
     demo.queue(default_concurrency_limit=settings.concurrency, max_size=64)
     _, local_url, share_url = demo.launch(
