@@ -33,6 +33,12 @@
   @media (max-height:600px) { #stage { height:96px; } #stage .pen { width:96px; height:96px; } #stage .pen img { left:14px; top:10px; width:68px; height:68px; } }
   header h1 { font-size:16px; margin:0; font-weight:600; line-height:1.2; }
   header p { margin:0; font-size:12px; color:var(--muted); }
+  /* Claris / Claus switch in the header */
+  .palsw { display:flex; gap:2px; padding:2px; margin-right:4px; border-radius:999px; background:#eef6fb; }
+  .palsw button { border:0; padding:2px; border-radius:50%; background:none; cursor:pointer; line-height:0; opacity:.55; transition:opacity .15s, background .15s, transform .15s; }
+  .palsw button:hover { opacity:.9; transform:translateY(-1px); }
+  .palsw button[aria-pressed=true] { opacity:1; background:#fff; box-shadow:0 1px 4px rgba(11,42,91,.18); }
+  .palsw img { width:26px; height:26px; border-radius:50%; display:block; }
   .hbtn { margin-left:auto; display:flex; gap:4px; }
   .icon { border:0; background:none; color:var(--ink); width:36px; height:36px; border-radius:8px; cursor:pointer; display:grid; place-items:center; }
   .icon:hover { background:var(--soft); }
@@ -198,6 +204,10 @@
   <div class="avatar" id="avatar" aria-hidden="true"><img src="/static/penguin-head.svg" alt="" width="40" height="40"></div>
   <div><h1 data-t="title"></h1><p data-t="subtitle"></p></div>
   <div class="hbtn">
+    <div class="palsw" id="palsw" role="group" aria-label="Claris / Claus">
+      <button type="button" data-p="claris" title="Claris"><img src="/static/penguin-claris.svg" alt="Claris" width="26" height="26"></button>
+      <button type="button" data-p="claus" title="Claus"><img src="/static/penguin-claus.svg" alt="Claus" width="26" height="26"></button>
+    </div>
     <button class="icon" id="more" type="button" data-title="more" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
     <button class="icon" id="full" type="button" data-title="full" aria-pressed="false"><svg class="i-grow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg class="i-shrink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg></button>
     <button class="icon" id="close" type="button" data-title="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -372,6 +382,7 @@ TXT.en = { title:"Claris", subtitle:"Your penguin for Franchise & Selbstbehalt",
         youPay:"You pay", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Insurance", steps:"Show the calculation", sources:"Sources",
         external:"Speech recognition by an external service (ElevenLabs).", local:"Speech recognition on the server (Whisper).", offline:"Demo mode without a language model: calculation and sources only." };
 const T = TXT[lang] || TXT.de;
+if (/^(claris|claus)$/.test(params.get("pal") || "")) sessionStorage.setItem("claris-pal", params.get("pal"));   // picked on the help-menu card
 let pal = sessionStorage.getItem("claris-pal") === "claus" ? "claus" : "claris";
 const palName = () => pal === "claus" ? "Claus" : "Claris";
 const nm = str => String(str).replace(/Claris/g, palName());
@@ -709,7 +720,9 @@ function names() {
   document.querySelectorAll("[data-t=title]").forEach(el => el.textContent = palName());
   $("sayName").textContent = palName(); $("vname").textContent = palName();
   $("mic").dataset.pal = pal;
+  document.querySelectorAll("#palsw button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === pal)));
 }
+document.querySelectorAll("#palsw button").forEach(b => b.addEventListener("click", () => setPal(b.dataset.p)));
 function setPal(p) {
   if (p === pal) return;
   pal = p; sessionStorage.setItem("claris-pal", p);
@@ -756,7 +769,11 @@ $("minVoice").addEventListener("click", minimizeVoice);
 $("endVoice").addEventListener("click", minimizeVoice);
 // The launcher's "full-screen conversation" entry opens the panel straight into the picker.
 function openVoiceFull() { if (params.get("embedded") === "1" && !document.body.classList.contains("full")) setFull(true); enterVoice(); }
-window.addEventListener("message", e => { if (e.source === parent && e.data && e.data.type === "vb-voice") openVoiceFull(); });
+window.addEventListener("message", e => {
+  if (e.source !== parent || !e.data) return;
+  if (e.data.type === "vb-voice") openVoiceFull();
+  if (e.data.type === "vb-pal" && /^(claris|claus)$/.test(e.data.pal)) setPal(e.data.pal);
+});
 if (params.get("voice") === "1") setTimeout(openVoiceFull, 50);
 $("voiceItem").addEventListener("click", () => { if (params.get("embedded") === "1" && !document.body.classList.contains("full")) setFull(true); enterVoice(); });
 $("vread").addEventListener("click", () => {
@@ -836,16 +853,24 @@ function showIntro() {
 }
 // The 3D Claris also greets on the first-run card: waves, puts on the headset while you type your name.
 let introPen = null;
-function mountIntroPenguin() {
-  if (introPen) return;
+let introVariant = null, introWired = false;
+function mountIntroPenguin(variant) {
+  variant = variant || pal;
+  if (introPen && introVariant === variant) return;
+  if (introPen) { introPen.dispose(); introPen = null; $("ipen").querySelectorAll("div").forEach(d => d.remove()); }
+  introVariant = variant;
   import("/static/penguin3d.js").then(mod => {
+    if (introVariant !== variant || introPen) return;
     const box = $("ipen"), holder = document.createElement("div");
     holder.style.cssText = "position:absolute;inset:0";
     box.appendChild(holder);
-    introPen = mod.mountPenguin(holder, { scale: 1.0 });
+    introPen = mod.mountPenguin(holder, { scale: 1.0, variant });
     if (!introPen) { holder.remove(); return; }
     box.querySelector("img").style.display = "none";
     setTimeout(() => introPen && introPen.wave(), 300);
+    if (introWired) return;
+    introWired = true;
+    $("intro").querySelectorAll("input[name=pal]").forEach(x => x.addEventListener("change", () => x.checked && mountIntroPenguin(x.value)));
     setTimeout(() => { if (introPen && document.activeElement === $("nick")) introPen.setMood("listening"); }, 1600);
     $("nick").addEventListener("focus", () => introPen && introPen.setMood("listening"));
     $("nick").addEventListener("blur", () => introPen && introPen.setMood("idle"));
