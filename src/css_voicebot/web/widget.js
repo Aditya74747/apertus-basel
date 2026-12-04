@@ -53,7 +53,7 @@
     "@keyframes vb-ring{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.35);opacity:0}}",
     ".vb-face img{width:46px;height:46px;display:block}",
     ".vb-face.has3d{overflow:visible}",
-    ".vb-stage{position:absolute;left:-16px;top:-34px;width:84px;height:84px;pointer-events:none}",
+    ".vb-stage{position:absolute;left:-36px;top:-44px;width:124px;height:104px;pointer-events:none}",
     ".vb-tease{position:fixed;right:34px;bottom:calc(var(--vb-b,24px) + 72px);z-index:2147483000;max-width:240px;background:#fff;color:#0b2a5b;border-radius:16px 16px 4px 16px;",
     "padding:12px 34px 12px 14px;font:14px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 10px 30px rgba(11,42,91,.18);",
     "opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;pointer-events:none}",
@@ -242,11 +242,11 @@
     import(base + "/static/penguin3d.js").then(function (mod) {
       var face = launch.querySelector(".vb-face"), stage = document.createElement("span");
       stage.className = "vb-stage"; face.appendChild(stage);
-      penguin = mod.mountPenguin(stage, { scale: 1.05, interactive: true });
+      penguin = mod.mountPenguin(stage, { scale: 0.85, interactive: true });   // bigger stage, same size: room for notes
       if (!penguin) { stage.remove(); return; }
       face.classList.add("has3d"); face.querySelector("img").style.visibility = "hidden";
       setTimeout(function () { penguin.wave(); }, 800);
-      setInterval(function () { if (menu.style.display !== "block" && panel.style.display !== "block") penguin.wave(); }, 15000);
+      setInterval(function () { if (menu.style.display !== "block" && panel.style.display !== "block") penguin.wave(); }, 30000);   // in between it sings, dances, twirls …
       launch.addEventListener("mouseenter", function () { penguin.hop(); });
     }).catch(function (e) { console.warn("3D mascot not available", e); });
   }
