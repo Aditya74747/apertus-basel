@@ -210,7 +210,40 @@ const TXT = {
         youPay:"Vous payez", franchisePart:"Franchise", sbPart:"Quote-part (10 %)", insurerPart:"Assurance", steps:"Afficher le calcul", sources:"Sources",
         external:"Reconnaissance vocale par un service externe (ElevenLabs).", local:"Reconnaissance vocale locale (Whisper).", offline:"Mode démo sans modèle de langue : calcul et sources uniquement." }
 };
-TXT.it = TXT.de; TXT.en = TXT.de;  // Italian/English UI strings: not yet translated (answers follow the question's language)
+TXT.it = { title:"Franzi", subtitle:"Il suo pinguino per franchigia e aliquota percentuale", newChat:"Nuova conversazione", close:"Chiudi",
+        notice:"Informazioni generali con fonti, nessuna consulenza. Niente dati personali, nulla viene salvato.",
+        placeholder:"Scriva una domanda o prema 🎤…", mic:"Parlare (premere di nuovo per terminare)", send:"Invia",
+        human:"Parlare con una persona", powered:"Risposte di Apertus v1.5 · possono contenere errori",
+        hello:"Buongiorno, sono **Franzi**! Le spiego come funzionano la franchigia e l'aliquota percentuale, anche con un esempio di calcolo. Può parlare o scrivere.",
+        chips:["Qual è la differenza tra franchigia e aliquota percentuale?","La mia franchigia è di 300 franchi, la fattura di 1000 franchi. Quanto pago?","Ho ricevuto una fattura. Devo pagarla io?","Quale franchigia devo scegliere?"],
+        listening:"Ascolto… prema di nuovo 🎤 per terminare.", transcribing:"Trascrizione…", checkTranscript:"Controlli e corregga se necessario, poi invii.",
+        noMic:"Nessun microfono disponibile. Scriva la sua domanda.", thinking:"Cerco nelle fonti…", error:"Non ha funzionato. Riprovi o parli con una persona.",
+        moods:{ idle:"Mi chieda qualcosa, l'ascolto volentieri.", sleep:"Zzz… Psst, basta chiedere e mi sveglio!", listening:"Ascolto…", thinking:"Rifletto e cerco le fonti…", talking:"Glielo spiego.", happy:"Calcolato! Ecco come si divide la fattura." },
+        more:"Altro", autoRead:"Leggere le risposte ad alta voce", profile:"Cambiare nome e lingua",
+        introTitle:"Ciao! Sono <em>Franzi</em>.", introSub:"Due cose veloci, poi le spiego franchigia e aliquota percentuale.",
+        askName:"Come posso chiamarla? (facoltativo)", nameHint:"Solo un nome. Resta in questa scheda del browser e non viene inviato al server.",
+        askFor:"Per chi chiede?", forMe:"Per me (dai 19 anni)", forChild:"Per un bambino (0–18 anni)", askLang:"Lingua", go:"Iniziamo",
+        helloName:"Buongiorno {name}, sono **Franzi**!", copy:"Copia", read:"Leggi ad alta voce", good:"Utile", bad:"Non utile", copied:"Copiato.",
+        remembered:"Ricordato:", bill:"Fattura", franchise:"Franchigia", used:"già pagato", exhausted:"esaurita", child:"Bambino", forget:"Dimentica",
+        youPay:"Lei paga", franchisePart:"Franchigia", sbPart:"Aliquota percentuale (10 %)", insurerPart:"Assicurazione", steps:"Mostra il calcolo", sources:"Fonti",
+        external:"Riconoscimento vocale tramite un servizio esterno (ElevenLabs).", local:"Riconoscimento vocale locale (Whisper).", offline:"Modalità demo senza modello linguistico: solo calcolo e fonti." };
+TXT.en = { title:"Franzi", subtitle:"Your penguin for Franchise & Selbstbehalt", newChat:"New conversation", close:"Close",
+        notice:"General information with sources, no advice. Please don't share personal data; nothing is stored.",
+        placeholder:"Type a question or press 🎤…", mic:"Speak (press again to stop)", send:"Send",
+        human:"Talk to a person", powered:"Answers by Apertus v1.5 · may contain mistakes",
+        hello:"Hi, I'm **Franzi**! I explain how the deductible (Franchise) and the co-payment (Selbstbehalt) work, with a worked example if you like. You can speak or type.",
+        chips:["What is the difference between Franchise and Selbstbehalt?","My Franchise is 300 francs and the bill is 1000 francs. How much do I pay?","I got a bill. Do I have to pay it myself?","Which Franchise should I choose?"],
+        listening:"Listening… press 🎤 again to stop.", transcribing:"Transcribing…", checkTranscript:"Please check and correct if needed, then send.",
+        noMic:"No microphone available. Please type your question.", thinking:"Searching the sources…", error:"That didn't work. Please try again or talk to a person.",
+        moods:{ idle:"Ask me anything, I'm all ears.", sleep:"Zzz… Psst, just ask and I'll wake up!", listening:"I'm listening…", thinking:"Thinking and looking up sources…", talking:"Let me explain.", happy:"Done! Here's how the bill splits." },
+        more:"More", autoRead:"Read answers aloud", profile:"Change name & language",
+        introTitle:"Hi! I'm <em>Franzi</em>.", introSub:"Two quick things, then I'll explain Franchise & Selbstbehalt.",
+        askName:"What should I call you? (optional)", nameHint:"First name only. It stays in this browser tab and is not sent to the server.",
+        askFor:"Who are you asking for?", forMe:"For me (19 or older)", forChild:"For a child (0–18)", askLang:"Language", go:"Let's go",
+        helloName:"Hi {name}, I'm **Franzi**!", copy:"Copy", read:"Read aloud", good:"Helpful", bad:"Not helpful", copied:"Copied.",
+        remembered:"Remembered:", bill:"Bill", franchise:"Franchise", used:"already paid", exhausted:"used up", child:"Child", forget:"Forget",
+        youPay:"You pay", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Insurance", steps:"Show the calculation", sources:"Sources",
+        external:"Speech recognition by an external service (ElevenLabs).", local:"Speech recognition on the server (Whisper).", offline:"Demo mode without a language model: calculation and sources only." };
 const T = TXT[lang] || TXT.de;
 document.documentElement.lang = lang;
 document.querySelectorAll("[data-t]").forEach(el => el.textContent = T[el.dataset.t]);
@@ -330,7 +363,7 @@ async function ask(text) {
   const b = bubble("bot", `<span class="typing">${T.thinking}</span>`);
   let meta = null, answer = "";
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, text, person: sessionStorage.getItem("franzi-person") || null }) });
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, text, person: sessionStorage.getItem("franzi-person") || null, lang }) });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const reader = r.body.getReader(), dec = new TextDecoder();
     let buf = "";

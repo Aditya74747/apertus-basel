@@ -40,6 +40,11 @@ OWN_COSTS = re.compile(
     r"|quanto devo|how much do i"
 )
 FRANCHISE_WORD = r"(franchise|franchigia|deductible)"
+# "my franchise is already used up" (incl. Swiss German "scho ereckt", French "déjà épuisée")
+EXHAUSTED = re.compile(
+    r"(schon|bereits|scho|ja scho)\s+(\w+\s+){0,2}(aufgebraucht|erreicht|ausgeschopft|ereckt|erreicht|bezahlt|zahlt)"
+    r"|(aufgebraucht|ausgeschopft) (ist|hab|habe)|deja (epuise|atteint|payee?)|epuisee?|gia (esaurit|raggiunt|pagat)"
+)
 BILL_WORD = r"(rechnung|rechnig|rachnig|arztrechnung|facture|fattura|bill|kosten)"  # + Swiss German "Rächnig"
 # One capture group: the whole amount. Thousands separators as transcribers write them:
 # 1'000, 1’000, 1 000, 1.000 (ElevenLabs), 1,000; decimals: 1000.50 / 1000,50.
@@ -52,6 +57,7 @@ class Intent:
     franchise: float | None = None
     bill: float | None = None
     amounts: list[float] = field(default_factory=list)
+    franchise_exhausted: bool = False  # "Franchise schon aufgebraucht": nothing of it left to pay
 
 
 def _num(s: str) -> float:
@@ -81,10 +87,11 @@ def classify(question: str) -> Intent:
     amounts = [_num(m.group(1)) for m in re.finditer(AMOUNT, q)]
     franchise = _near(FRANCHISE_WORD, q)
     bill = _near(BILL_WORD, q)
+    exhausted = bool(EXHAUSTED.search(q))
     # Equal values are only trusted when the amount really occurs twice ("Franchise 300, Rechnung 300"),
     # not when both keywords grabbed the same number.
     if franchise is not None and bill is not None and (franchise != bill or amounts.count(bill) >= 2):
-        return Intent("calculate", franchise=franchise, bill=bill, amounts=amounts)
+        return Intent("calculate", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted)
     if OWN_COSTS.search(q):
-        return Intent("clarify", franchise=franchise, bill=bill, amounts=amounts)
-    return Intent("explain", franchise=franchise, bill=bill, amounts=amounts)
+        return Intent("clarify", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted)
+    return Intent("explain", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted)

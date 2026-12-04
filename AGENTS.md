@@ -83,6 +83,11 @@ Without `LLM_API_KEY` the bot runs offline and prints intent, calculation and re
 | `src/css_voicebot/pipeline.py` | question → intent → retrieval (+ calculation) → prompt → Apertus; prompts per intent live here |
 | `src/css_voicebot/intents.py` | rule-based router + amount extraction (handles `1'000`, `1’000`, `1.000`, `1 000`) |
 | `src/css_voicebot/numbers.py` | spoken number words → digits (German, Swiss German, French) |
+| `src/css_voicebot/guardrails.py` | safety first: emergency (144/112), poisoning (145), self-harm (143/147), medical advice, prompt injection, off-topic |
+| `src/css_voicebot/documents.py` | **text PDFs only** (no photos, images, scans, OCR), personal-data redaction, bill parsing + check |
+| `src/css_voicebot/infographic.py` | sketchnote SVG above each answer: Apertus designs the content (JSON), code draws it |
+| `src/css_voicebot/render.py`, `suggestions.py` | HTML answer card (cost bar, steps, bill table, sources) and follow-up questions |
+| `src/css_voicebot/app.py`, `style.py` | app-style UI: help sheet "Wir sind für Sie da" + AI row → chat (phone frame on desktop) |
 | `src/css_voicebot/calculator.py` | franchise / Selbstbehalt / cap split, step-by-step text, assumptions |
 | `src/css_voicebot/asr.py`, `llm.py`, `app.py`, `cli.py`, `qr.py`, `config.py` | speech, Apertus client, UI, CLI, QR, settings |
 | `knowledge/` | **committed** knowledge base (11,404 chunks, 2,477 sources, de/fr/it); see `knowledge/README.md`, `curation.md` |
@@ -103,6 +108,11 @@ Without `LLM_API_KEY` the bot runs offline and prints intent, calculation and re
 - **The CSS page "Kostenbeteiligung" contains a franchise recommendation.** Never let the bot repeat it.
 - **Windows + Whisper GPU:** CUDA loads but `cublas64_12.dll` is missing at run time → automatic CPU fallback (~19 s per question). PyAV 19 broke faster-whisper's decoder → we decode audio ourselves (`_load_16k`).
 - **Hugging Face downloads stall at 0 bytes** (Xet backend): set `HF_HUB_DISABLE_XET=1`.
+- **Infographics are drawn, not generated:** an image model would misspell text and invent numbers. Apertus (`VISUAL_MODEL`, 8B: ~1.3 s) returns JSON (title, centre, 3–4 branches); calculations and bills are drawn from `calculator.py`. Points use a sans font so numbers stay unambiguous.
+- **No photos, images or OCR (decided by Aditya, 2026-12-04):** a photo of a real bill is personal health data. Only text PDFs are accepted, checked by content (`%PDF-`), so renamed photos and scans are refused (`DocumentRejected`). The demo uses one-tap sample bills. Do not re-add camera/image input.
+- **Medical safety is checked first** (`guardrails.check`, before personal data, retrieval and the LLM): emergencies → 144/112 (+145 poisoning, 143/147 self-harm) as fixed text; medical advice → refusal + doctor/pharmacy/CSS 24/7 line +41 58 277 77 77; insurance questions that only mention an illness are answered (insurance part only). Every prompt also carries `NO_MEDICAL_ADVICE`.
+- **App-style UI:** mock-up of the myCSS help sheet with a third row "KI-Assistent" (optional challenge deliverable). **No CSS logo and no login screen** (trademark; a public fake login looks like phishing); a "Prototyp" label stays visible. Contact numbers come from the CSS app (screenshot from the team): verify before the demo.
+- **Gradio pitfalls:** custom CSS selectors are prefixed with `.gradio-container` (rules for Gradio's own wrappers go in `HEAD_STYLE`); dark mode makes text light, so the answer card pins its colours; buttons drop clicks while their event runs unless `trigger_mode="always_last"`; never clear the input box on every streamed update.
 - **Phones need HTTPS for the microphone:** use `ui --share` or a tunnel, not `http://<ip>:7860`. Share links change on each restart (new QR).
 - `data from the providers/` is the organisers' original download and is git-ignored (duplicates `data/`).
 
