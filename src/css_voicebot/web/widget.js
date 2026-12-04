@@ -26,13 +26,13 @@
   var contactUrl = script.dataset.contactUrl || "#";
 
   var TEXTS = {
-    de: { hide: "Ausblenden", back: "Franzi wieder anzeigen", launchSub: "Franzi und unser Team helfen", tease: "Hoi! Ich bin <b>Franzi</b> 🐧 Fragen zu Franchise oder Selbstbehalt? Ich erkläre es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "Franzi fragen", botSub: "Ihr Pinguin für Franchise & Selbstbehalt · sprechen oder tippen", beta: "Beta",
+    de: { voice: "Vollbild-Gespräch", voiceSub: "Mit Franzi oder Luca sprechen · grosse Ansicht", hide: "Ausblenden", back: "Franzi wieder anzeigen", launchSub: "Franzi und unser Team helfen", tease: "Hoi! Ich bin <b>Franzi</b> 🐧 Fragen zu Franchise oder Selbstbehalt? Ich erkläre es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "Franzi fragen", botSub: "Ihr Pinguin für Franchise & Selbstbehalt · sprechen oder tippen", beta: "Beta",
           contact: "Kundencenter", contactSub: "Telefon und Kontaktformular", med: "Medizinische Beratung 24 h", medSub: "Telefonische Gesundheitsberatung", close: "Schliessen" },
-    fr: { hide: "Masquer", back: "Réafficher Franzi", launchSub: "Franzi et notre équipe vous aident", tease: "Salut ! Je suis <b>Franzi</b> 🐧 Des questions sur la franchise ou la quote-part ? Je vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à Franzi", botSub: "Votre pingouin pour franchise et quote-part · parler ou écrire", beta: "Bêta",
+    fr: { voice: "Conversation plein écran", voiceSub: "Parler avec Franzi ou Luca · grand affichage", hide: "Masquer", back: "Réafficher Franzi", launchSub: "Franzi et notre équipe vous aident", tease: "Salut ! Je suis <b>Franzi</b> 🐧 Des questions sur la franchise ou la quote-part ? Je vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à Franzi", botSub: "Votre pingouin pour franchise et quote-part · parler ou écrire", beta: "Bêta",
           contact: "Service clientèle", contactSub: "Téléphone et formulaire de contact", med: "Conseil médical 24 h/24", medSub: "Conseil santé par téléphone", close: "Fermer" },
-    it: { hide: "Nascondi", back: "Mostra di nuovo Franzi", launchSub: "Franzi e il nostro team aiutano", tease: "Ciao! Sono <b>Franzi</b> 🐧 Domande su franchigia o aliquota? Le spiego io.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a Franzi", botSub: "Il suo pinguino per franchigia e aliquota · parlare o scrivere", beta: "Beta",
+    it: { voice: "Conversazione a schermo intero", voiceSub: "Parlare con Franzi o Luca · vista grande", hide: "Nascondi", back: "Mostra di nuovo Franzi", launchSub: "Franzi e il nostro team aiutano", tease: "Ciao! Sono <b>Franzi</b> 🐧 Domande su franchigia o aliquota? Le spiego io.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a Franzi", botSub: "Il suo pinguino per franchigia e aliquota · parlare o scrivere", beta: "Beta",
           contact: "Servizio clienti", contactSub: "Telefono e modulo di contatto", med: "Consulenza medica 24 h", medSub: "Consulenza sanitaria telefonica", close: "Chiudi" },
-    en: { hide: "Hide", back: "Show Franzi again", launchSub: "Franzi and our team can help", tease: "Hi! I'm <b>Franzi</b> 🐧 Questions about your deductible or co-payment? I'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask Franzi", botSub: "Your penguin for deductible & co-payment · speak or type", beta: "Beta",
+    en: { voice: "Full-screen conversation", voiceSub: "Talk to Franzi or Luca · big view", hide: "Hide", back: "Show Franzi again", launchSub: "Franzi and our team can help", tease: "Hi! I'm <b>Franzi</b> 🐧 Questions about your deductible or co-payment? I'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask Franzi", botSub: "Your penguin for deductible & co-payment · speak or type", beta: "Beta",
           contact: "Contact centre", contactSub: "Phone and contact form", med: "24-hr medical advice", medSub: "Health advice by phone", close: "Close" }
   };
   if (!TEXTS[lang]) lang = "de";
@@ -85,6 +85,7 @@
     ".vb-item.vb-bot{background:#f0f6ff}.vb-item.vb-bot:hover{background:#e4effe}",
     ".vb-ico{flex:none;width:34px;height:34px;border-radius:50%;background:#1d5fbf;color:#fff;display:grid;place-items:center}",
     ".vb-ico svg{width:18px;height:18px}",
+    ".vb-ico-v{background:linear-gradient(135deg,#00A5DF,#0b2a5b)}",
     ".vb-ico-p{background:#fff;border:2px solid #00A5DF;overflow:hidden}.vb-ico-p img{width:32px;height:32px}",
     ".vb-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#dbe8fb;color:#1d4f9a;font-size:11px;font-weight:600;vertical-align:1px}",
     ".vb-panel{position:fixed;right:24px;bottom:24px;z-index:2147483001;width:420px;height:min(720px,calc(100vh - 48px));",
@@ -137,6 +138,8 @@
     "<h2>" + T.help + "</h2>" +
     '<button class="vb-item vb-bot" role="menuitem" data-open-bot><span class="vb-ico vb-ico-p">' + mascot + "</span><span><b>" + T.bot +
     '<span class="vb-tag">' + T.beta + "</span></b><small>" + T.botSub + '</small></span><span class="vb-chev">›</span></button>' +
+    '<button class="vb-item" role="menuitem" data-open-voice><span class="vb-ico vb-ico-v">' + phone + "</span><span><b>" + T.voice + "</b><small>" + T.voiceSub +
+    '</small></span><span class="vb-chev">›</span></button>' +
     '<a class="vb-item" role="menuitem" target="_blank" rel="noopener" href="' + contactUrl + '"><span><b>' + T.contact + "</b><small>" + T.contactSub +
     '</small></span><span class="vb-chev">›</span></a>' +
     '<a class="vb-item" role="menuitem" target="_blank" rel="noopener" href="' + contactUrl + '"><span><b>' + T.med + "</b><small>" + T.medSub +
@@ -153,9 +156,10 @@
     dim.style.display = open ? "block" : "none";
     launch.setAttribute("aria-expanded", String(open));
   }
-  function openBot() {
+  function openBot(voice) {
     setMenu(false);
-    if (!panel.src) panel.src = base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1";
+    if (!panel.src) panel.src = base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1" + (voice === true ? "&voice=1" : "");
+    else if (voice === true && panel.contentWindow) panel.contentWindow.postMessage({ type: "vb-voice" }, base);
     panel.style.display = "block";
     launch.style.display = "none";
     hideBtn.style.display = "none";
@@ -203,7 +207,8 @@
 
   launch.addEventListener("click", function () { setMenu(menu.style.display !== "block"); });
   dim.addEventListener("click", function () { setMenu(false); });
-  menu.querySelector("[data-open-bot]").addEventListener("click", openBot);
+  menu.querySelector("[data-open-bot]").addEventListener("click", function () { openBot(false); });
+  menu.querySelector("[data-open-voice]").addEventListener("click", function () { openBot(true); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
   window.addEventListener("message", function (e) {
     if (e.origin !== base || !e.data) return;
@@ -253,7 +258,8 @@
     hide: unmount,                                    // remove from this page (e.g. checkout, login)
     tuck: function () { if (mounted) tuck(false); }, // side tab only
     show: function () { mount(); if (mounted) untuck(); },
-    open: function () { mount(); if (mounted) { untuck(); openBot(); } }
+    open: function () { mount(); if (mounted) { untuck(); openBot(false); } },
+    talk: function () { mount(); if (mounted) { untuck(); openBot(true); } }   // full-screen voice picker
   };
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
 })();
