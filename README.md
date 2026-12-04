@@ -40,6 +40,9 @@ uv run pytest
 Without `LLM_BASE_URL` the bot runs offline and shows intent, calculation and retrieved sources,
 so you can work on retrieval without an endpoint. Layout and data: [docs/architecture.md](docs/architecture.md).
 
+**Live demo for phones (public HTTPS link + QR code):** `uv run css-voicebot check`, then
+`uv run css-voicebot ui --share`. Details and demo-day checklist: [docs/deployment.md](docs/deployment.md).
+
 ## 🎯 The Challenge
 
 Voicebot for Swiss Health Insurance Customers

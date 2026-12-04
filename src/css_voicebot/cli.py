@@ -1,4 +1,4 @@
-"""Command line: css-voicebot ask | voice | calc | eval | ui"""
+"""Command line: css-voicebot ask | voice | calc | eval | ui | qr | check"""
 
 from __future__ import annotations
 
@@ -61,10 +61,66 @@ def cmd_eval(args) -> None:
     print(f"\nIntent accuracy: {ok}/{len(rows)}")
 
 
+def _wer(ref: str, hyp: str) -> float:
+    """Word error rate (lower-case, punctuation removed)."""
+    import re
+
+    r, h = (re.findall(r"\w+", s.lower()) for s in (ref, hyp))
+    d = list(range(len(h) + 1))
+    for i in range(1, len(r) + 1):
+        prev, d[0] = d[0], i
+        for j in range(1, len(h) + 1):
+            prev, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, prev + (r[i - 1] != h[j - 1]))
+    return d[len(h)] / max(1, len(r))
+
+
+def cmd_asr_eval(args) -> None:
+    """Transcribe the 10 test recordings, compare with the reference text, and check the intent.
+
+    The reference is the Standard German / French wording in data_description.md; speakers talk
+    dialect, so WER here is approximate. Fill in data/*.txt for exact transcripts.
+    """
+    import time
+
+    from .asr import transcribe
+    from .intents import classify
+
+    rows = [json.loads(l) for l in EVAL_FILE.open(encoding="utf-8") if l.strip()]
+    tot_wer, ok = 0.0, 0
+    for t in rows:
+        audio = ROOT / "data" / Path(t["audio"]).with_suffix(".wav").name
+        t0 = time.perf_counter()
+        tr = transcribe(audio, backend=args.backend)
+        secs = time.perf_counter() - t0
+        wer, intent = _wer(t["question"], tr.text), classify(tr.text).name
+        tot_wer, ok = tot_wer + wer, ok + (intent == t["intent"])
+        print(f"{t['id']:>2} {t['dialect']:<12} {tr.language:<4} WER {wer:5.1%}  {secs:5.1f}s  "
+              f"intent {'OK' if intent == t['intent'] else 'XX'} ({intent})")
+        if args.verbose:
+            print(f"     {tr.text}\n")
+    print(f"\n{args.backend or 'default'}: mean WER {tot_wer / len(rows):.1%}, intents {ok}/{len(rows)}")
+
+
 def cmd_ui(args) -> None:
     from .app import launch
 
-    launch(share=False)
+    launch(share=args.share, public_url=args.public_url)
+
+
+def cmd_qr(args) -> None:
+    from .qr import make_qr
+
+    make_qr(args.url, args.out)
+
+
+def cmd_check(args) -> None:
+    from .config import settings
+    from .llm import check
+
+    rag = settings.rag_dir / settings.rag_file
+    print(f"LLM_NAME={settings.llm_name}")
+    print(f"RAG={rag} (exists: {rag.exists()})")
+    print(check())
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -95,8 +151,23 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--answers", action="store_true", help="also generate full answers")
     e.set_defaults(func=cmd_eval)
 
+    s = sub.add_parser("asr-eval", help="speech recognition quality on the 10 test recordings")
+    s.add_argument("--backend", choices=["whisper", "elevenlabs"], default=None)
+    s.add_argument("-v", "--verbose", action="store_true", help="print the transcripts")
+    s.set_defaults(func=cmd_asr_eval)
+
     u = sub.add_parser("ui", help="start the browser demo (needs: uv sync --extra ui)")
+    u.add_argument("--share", action="store_true", help="public HTTPS link via Gradio + QR code")
+    u.add_argument("--public-url", default=None, help="URL of your own tunnel/host, for the QR code")
     u.set_defaults(func=cmd_ui)
+
+    r = sub.add_parser("qr", help="make a QR code for a URL")
+    r.add_argument("url")
+    r.add_argument("--out", type=Path, default=ROOT / "demo_qr.png")
+    r.set_defaults(func=cmd_qr)
+
+    k = sub.add_parser("check", help="test the Apertus endpoint from .env")
+    k.set_defaults(func=cmd_check)
 
     args = p.parse_args(argv)
     args.func(args)

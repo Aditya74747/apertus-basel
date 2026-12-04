@@ -1,4 +1,7 @@
-"""Speech-to-text with a local, open-weights Whisper model (faster-whisper).
+"""Speech-to-text. Default: local, open-weights Whisper (faster-whisper).
+Optional: ASR_BACKEND=elevenlabs (Scribe API). That sends audio to an external, non-Swiss service;
+the challenge allows this only for public/synthetic test data, so use it for the 10 test files or
+with the organisers' explicit OK, and document it in the technical report.
 
 Install with:  uv sync --extra voice
 Whisper writes Swiss German as Standard German text, which is what the retriever expects.
@@ -36,12 +39,40 @@ def _model():
             device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
         except Exception:
             device = "cpu"
-    compute = "float16" if device == "cuda" else "int8"
-    return WhisperModel(settings.asr_model, device=device, compute_type=compute)
+    if device == "cuda":
+        try:
+            return WhisperModel(settings.asr_model, device="cuda", compute_type="float16")
+        except Exception as e:  # e.g. cuBLAS/cuDNN DLLs missing on Windows
+            print(f"[asr] CUDA failed ({e}); falling back to CPU int8")
+    return WhisperModel(settings.asr_model, device="cpu", compute_type="int8")
 
 
-def transcribe(audio: str | Path, language: str | None = None) -> Transcript:
-    """Transcribe a .wav/.mp3 file. language=None lets Whisper detect de/fr/it."""
+def transcribe(audio: str | Path, language: str | None = None, backend: str | None = None) -> Transcript:
+    """Transcribe a .wav/.mp3 file. language=None auto-detects (de/fr/it)."""
+    if (backend or settings.asr_backend) == "elevenlabs":
+        return _elevenlabs(audio, language)
     segments, info = _model().transcribe(str(audio), language=language, beam_size=5, vad_filter=True)
     text = " ".join(s.text.strip() for s in segments).strip()
     return Transcript(text, info.language, info.language_probability)
+
+
+def _elevenlabs(audio: str | Path, language: str | None) -> Transcript:
+    """ElevenLabs Scribe speech-to-text (external API, see module docstring and docs/deployment.md)."""
+    import httpx
+
+    if not settings.elevenlabs_api_key:
+        raise RuntimeError("ASR_BACKEND=elevenlabs needs ELEVENLABS_API_KEY in .env")
+    data = {"model_id": settings.elevenlabs_stt_model, "tag_audio_events": "false"}
+    if language:
+        data["language_code"] = language
+    with open(audio, "rb") as f:
+        r = httpx.post(
+            "https://api.elevenlabs.io/v1/speech-to-text",
+            headers={"xi-api-key": settings.elevenlabs_api_key},
+            data=data,
+            files={"file": (Path(audio).name, f)},
+            timeout=120,
+        )
+    r.raise_for_status()
+    j = r.json()
+    return Transcript(j.get("text", "").strip(), j.get("language_code", ""), j.get("language_probability", 0.0))

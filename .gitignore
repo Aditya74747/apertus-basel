@@ -34,3 +34,6 @@ build/
 .DS_Store
 .idea/
 .vscode/
+
+# Demo artefacts
+demo_qr.png

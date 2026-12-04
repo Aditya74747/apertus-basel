@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -31,6 +32,17 @@ INTENT_RULES = {
         "und nenne einen nächsten Schritt: Prämienrechner priminfo.admin.ch oder persönliche Beratung."
     ),
 }
+
+# Domain terms added to the search query per intent. Everyday words ("empfehlen", "Rechnung")
+# otherwise pull unrelated pages (e.g. medicine FAQs) above the cost-sharing rules.
+RETRIEVAL_HINTS = {
+    "explain": "Franchise Selbstbehalt Kostenbeteiligung",
+    "calculate": "Franchise Selbstbehalt Kostenbeteiligung 10 Prozent Höchstbetrag",
+    "clarify": "Franchise Selbstbehalt Kostenbeteiligung Kalenderjahr",
+    "guardrail_recommendation": "Wahlfranchise Franchise wählen wechseln Prämienrabatt Prämienrechner",
+}
+
+FR_RETRIEVAL_HINT = "franchise quote-part participation aux coûts année civile"
 
 REFER_PERSONAL_DATA = {
     "de": (
@@ -114,20 +126,39 @@ def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict]) -
     return "\n".join(parts)
 
 
-def answer(question: str, k: int | None = None) -> Answer:
+def prepare(question: str, k: int | None = None) -> tuple[Answer, list[dict] | None]:
+    """Everything up to the LLM call. Returns the answer so far and the messages (None = no LLM needed)."""
     intent = classify(question)
     lang = detect_lang(question)
 
     # Hand-over without retrieval or LLM: no personal data may enter the system.
     if intent.name == "refer_personal_data":
-        return Answer(question, intent.name, lang, REFER_PERSONAL_DATA.get(lang, REFER_PERSONAL_DATA["de"]))
+        return Answer(question, intent.name, lang, REFER_PERSONAL_DATA.get(lang, REFER_PERSONAL_DATA["de"])), None
 
-    hits = index().search(question, k=k or settings.top_k)
+    hint = RETRIEVAL_HINTS.get(intent.name, "") + (" " + FR_RETRIEVAL_HINT if lang == "fr" else "")
+    hits = index().search(question + " " + hint, k=k or settings.top_k)
     calc = split_bill(intent.bill, intent.franchise) if intent.name == "calculate" else None
     sources = _sources(hits)
 
     if not settings.llm_configured:
-        return Answer(question, intent.name, lang, _offline_text(intent, calc, sources), sources, calc)
+        return Answer(question, intent.name, lang, _offline_text(intent, calc, sources), sources, calc), None
+    a = Answer(question, intent.name, lang, "", sources, calc, used_llm=True)
+    return a, build_messages(question, intent, hits, calc, lang)
 
-    text = llm.chat(build_messages(question, intent, hits, calc, lang))
-    return Answer(question, intent.name, lang, text, sources, calc, used_llm=True)
+
+def answer(question: str, k: int | None = None) -> Answer:
+    a, messages = prepare(question, k)
+    if messages:
+        a.text = llm.chat(messages)
+    return a
+
+
+def answer_stream(question: str, k: int | None = None) -> Iterator[Answer]:
+    """Yield the same Answer object with growing text, for the live demo."""
+    a, messages = prepare(question, k)
+    if not messages:
+        yield a
+        return
+    for piece in llm.stream(messages):
+        a.text += piece
+        yield a
