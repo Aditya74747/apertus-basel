@@ -258,3 +258,10 @@ when CUDA DLLs are missing.
   `LANG_WORDS` no longer has "i" in German and has more English function words; in `respond_stream`
   the language picked in the chat wins unless the question clearly uses another one (≥ 2 function
   words and more than twice the picked language's). Regression test added. Tests 151 passed, intents 10/10.
+
+### 2026-12-04 · Jiaqi + Claude · Spoken greeting for Claris and Claus
+- Each penguin has its own greeting line in de/fr/it/en ("Hi, I'm Claris! Ask me anything…",
+  "Hello, I'm Claus! I'm happy to work out what you pay yourself on a bill."), spoken with its
+  ElevenLabs voice. It plays when the panel opens from the widget, when a penguin is picked for a call
+  and when the header switch changes penguin (browsers only allow sound after a click). A play button
+  under the greeting repeats it; audio is cached per voice so ElevenLabs is asked once per page.
