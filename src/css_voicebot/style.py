@@ -211,4 +211,9 @@ HEAD_STYLE = """<style>
 #phone #tools, #phone #tools .label-wrap, #phone #tools label, #phone #tools span, #phone #tools p {color: #1f2937 !important;}
 #phone #tools .card :is(.step .num, .seg, .seg *, .cite, .srcn) {color: #ffffff !important;}  /* white on coloured chips */
 #phone #chips button, #phone .followups button {color: #0b4f8a !important; background: #ffffff !important;}
+#phone .card .outro {margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #eef6ff !important;
+  border: 1px dashed #93c5fd;}
+#phone .card .outro, #phone .card .outro * {color: #13286b !important;}
+#phone .app-primary {background: linear-gradient(90deg, #2e3a8f, #0067ac) !important; color: #ffffff !important;
+  border: none !important;}
 </style>"""
