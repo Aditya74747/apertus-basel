@@ -158,3 +158,137 @@ def test_amount_without_keyword_fills_the_slot_we_asked_for():
     conv, ts = turns("Ich habe eine Rechnung bekommen. Was muss ich zahlen?", "1000 Franken und Franchise 300")
     assert (conv.slots.bill, conv.slots.franchise) == (1000, 300)
     assert ts[1].intent.name == "clarify" and conv.pending == "used"
+
+
+def test_identifier_like_numeric_follow_up_is_handed_over_without_state_change(monkeypatch):
+    from css_voicebot import guardrails, pipeline
+
+    conv = Conversation()
+    conv.pending = "bill"
+    conv.slots.franchise = 300
+    conv.topic = "synthetic insurance example"
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: pytest.fail("identifier reached classifier"))
+    monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("identifier reached retrieval"))
+
+    answer = respond(conv, "7561234567897")
+
+    assert answer.intent == "refer_personal_data"
+    assert conv.pending == "bill" and conv.slots.bill is None
+    assert conv.history == []
+
+
+@pytest.mark.parametrize("slot, value", [
+    ("franchise", "30000"),
+    ("used", "1000"),
+    ("bill", "1000001"),
+])
+def test_out_of_range_numeric_follow_up_is_rejected_locally(slot, value):
+    conv = Conversation()
+    conv.pending = slot
+    conv.slots.franchise = 300 if slot != "franchise" else None
+    conv.slots.bill = 1000 if slot != "bill" else None
+
+    turn = conv.decide(value)
+
+    assert turn.fixed_response
+    assert conv.pending == slot
+    slot_name = "franchise_used_before" if slot == "used" else slot
+    assert getattr(conv.slots, slot_name) is None
+
+
+def test_invalid_numeric_follow_up_uses_fixed_response_without_model_or_retrieval(monkeypatch):
+    from css_voicebot import guardrails, pipeline
+
+    conv = Conversation()
+    conv.pending = "franchise"
+    conv.slots.bill = 1000
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: pytest.fail("invalid answer reached classifier"))
+    monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("invalid answer reached retrieval"))
+
+    answer = respond(conv, "30000")
+
+    assert answer.intent == "clarify" and "plausiblen Betrag" in answer.text
+    assert conv.pending == "franchise" and conv.slots.franchise is None
+
+
+def test_numeric_answer_for_wrong_pending_slot_is_rejected_without_model_or_retrieval(
+        monkeypatch):
+    from css_voicebot import guardrails, pipeline
+
+    conv = Conversation()
+    conv.pending = "bill"
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: pytest.fail("wrong-slot answer reached classifier"))
+    monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("wrong-slot answer reached retrieval"))
+
+    answer = respond(conv, "Franchise 300")
+
+    assert answer.intent == "clarify"
+    assert "Rechnungsbetrag" in answer.text
+    assert conv.pending == "bill" and conv.slots.franchise is None
+
+
+def test_valid_numeric_follow_up_still_calculates_exactly():
+    conv = Conversation()
+    conv.pending = "bill"
+    conv.slots.franchise = 300
+
+    turn = conv.decide("1000")
+
+    assert turn.intent.name == "calculate"
+    assert (turn.calc.patient_total, turn.calc.insurer_total) == (370, 630)
+
+
+def test_currency_formatted_maximum_bill_is_accepted_as_numeric_follow_up():
+    conv = Conversation()
+    conv.pending = "bill"
+    conv.slots.franchise = 300
+
+    turn = conv.decide("CHF 1'000'000.00")
+
+    assert conv.slots.bill == 1_000_000
+    assert turn.intent.name == "calculate"
+    assert turn.calc.patient_total == 1000
+
+
+@pytest.mark.parametrize("tier", [300, 500, 1000, 1500, 2000, 2500])
+def test_adult_franchise_follow_up_accepts_supported_tiers(tier):
+    conv = Conversation()
+    conv.pending = "franchise"
+    conv.slots.bill = 1000
+
+    turn = conv.decide(str(tier))
+
+    assert conv.slots.franchise == tier
+    assert turn.intent.name == "calculate"
+
+
+@pytest.mark.parametrize("tier", [0, 100, 200, 300, 400, 500, 600])
+def test_child_franchise_follow_up_accepts_supported_tiers(tier):
+    conv = Conversation()
+    conv.pending = "franchise"
+    conv.slots.bill = 1000
+    conv.slots.person = "child"
+
+    turn = conv.decide(str(tier))
+
+    assert conv.slots.franchise == tier
+    assert turn.intent.name == "calculate"
+
+
+@pytest.mark.parametrize(("person", "tier", "valid_tiers"), [
+    ("adult", 0, "300, 500, 1000, 1500, 2000, 2500"),
+    ("adult", 400, "300, 500, 1000, 1500, 2000, 2500"),
+    ("child", 700, "0, 100, 200, 300, 400, 500, 600"),
+])
+def test_unsupported_franchise_tier_stays_pending_and_shows_supported_values(person, tier, valid_tiers):
+    conv = Conversation()
+    conv.pending = "franchise"
+    conv.slots.bill = 1000
+    conv.slots.person = person
+
+    turn = conv.decide(str(tier))
+
+    assert turn.fixed_response
+    assert valid_tiers in turn.fixed_response
+    assert conv.pending == "franchise"
+    assert conv.slots.franchise is None

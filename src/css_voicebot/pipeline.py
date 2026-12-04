@@ -205,6 +205,12 @@ def _bill_check_lines(doc: Document) -> list[str]:
 def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str,
                     lang2: str | None = None, doc: Document | None = None, history: list[dict] | None = None,
                     ask: str | None = None, notes: list[str] | None = None) -> list[dict]:
+    question = guardrails.privacy_safe_question(question)
+    history = [
+        {"role": message["role"], "content": guardrails.privacy_safe_question(message["content"])}
+        for message in (history or [])
+        if not guardrails.contains_sensitive_data(message.get("content", ""))
+    ]
     rule = INTENT_RULES.get("document" if doc else intent.name, INTENT_RULES["explain"])
     system = scope_policy.POLICY + "\n" + SYSTEM_PROMPT + "\n\nAUFGABE: " + rule
     if ask:  # multi-turn: the conversation decided which single value is still missing
@@ -223,7 +229,8 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
         system = f"{ANSWER_IN[lang]} (LANGUE / LINGUA: {lang.upper()})\n\n{system}"
     user = f"QUELLEN:\n\n{_sources_text(hits)}\n\n"
     if doc:
-        user += f"DOKUMENT ({doc.name}, persönliche Daten entfernt):\n{doc.text}\n\n"
+        doc_name = ("[Dateiname entfernt]" if guardrails.contains_sensitive_data(doc.name) else doc.name)
+        user += f"DOKUMENT ({doc_name}, persönliche Daten entfernt):\n{doc.text}\n\n"
         check = _bill_check_lines(doc)
         if check:
             user += "PRÜFUNG (vom System gerechnet):\n" + "\n".join(check) + "\n\n"
@@ -254,7 +261,8 @@ def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict], a
 
 def _fixed(question: str, intent: str, lang: str, lang2: str | None, text: str, **kw) -> Answer:
     """An answer that needs no retrieval and no LLM (hand-over, guardrail refusals)."""
-    return Answer(question, intent, lang, text, lang2=lang2, visual=static_visual(intent, lang),
+    return Answer(guardrails.privacy_safe_question(question), intent, lang, text, lang2=lang2,
+                  visual=static_visual(intent, lang),
                   suggestions=suggest(intent, lang, question), **kw)
 
 
@@ -315,20 +323,44 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
     if doc and not question:
         question = DEFAULT_DOC_QUESTION.get(lang, DEFAULT_DOC_QUESTION["de"])
     intent = turn.intent if turn else classify(question)
-    doc_kw = dict(doc_name=doc.name, doc_method=doc.method, doc_removed=doc.removed) if doc else {}
+    doc_kw = {
+        "doc_name": "[Dateiname entfernt]" if guardrails.contains_sensitive_data(doc.name) else doc.name,
+        "doc_method": doc.method,
+        "doc_removed": doc.removed,
+    } if doc else {}
 
     # 1. Safety first: emergencies, poisoning, self-harm, medical advice, prompt injection, off-topic.
     #    Fixed answers, no retrieval, no LLM (emergency numbers must never depend on the model).
-    verdict = guardrails.check(question, has_document=doc is not None,
-                               follow_up=bool(turn and turn.follow_up))
-    if verdict != "ok":
+    document_has_sensitive_data = bool(
+        doc and (
+            guardrails.contains_sensitive_data(doc.name)
+            or guardrails.contains_sensitive_data(doc.text)
+        )
+    )
+    verdict = guardrails.check(
+        question, has_document=doc is not None,
+        follow_up=bool(turn and (turn.follow_up or turn.fixed_response)) or document_has_sensitive_data,
+    )
+    if document_has_sensitive_data and verdict == "ok":
+        verdict = "refer_personal_data"
+    if verdict in guardrails.REPLIES:
         reply = guardrails.REPLIES[verdict]
         return _fixed(question, verdict, lang, lang2, reply.get(lang, reply["de"]), **doc_kw), None
+    if verdict == "refer_personal_data" or intent.name == "refer_personal_data":
+        texts = [
+            REFER_PERSONAL_DATA.get(language_code, REFER_PERSONAL_DATA["de"])
+            for language_code in dict.fromkeys((lang, lang2))
+            if language_code
+        ]
+        return _fixed(
+            question, "refer_personal_data", lang, lang2, "\n\n".join(texts), **doc_kw
+        ), None
 
     # 2. Hand-over without retrieval or LLM: no personal data may enter the system.
-    if intent.name == "refer_personal_data":
-        texts = [REFER_PERSONAL_DATA.get(l, REFER_PERSONAL_DATA["de"]) for l in dict.fromkeys([lang, lang2]) if l]
-        return _fixed(question, intent.name, lang, lang2, "\n\n".join(texts), **doc_kw), None
+    if turn and turn.fixed_response:
+        a = _fixed(question, "clarify", lang, lang2, turn.fixed_response, **doc_kw)
+        a.suggestions = []
+        return a, None
 
     # Document text is an indirect-injection surface, even when its title says insurance.
     if doc and scope_policy.injection(doc.name + "\n" + doc.text):
@@ -374,8 +406,11 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
                       "Je ne trouve pas de source fiable. Veuillez contacter la CSS."), None
     sources = _sources(hits)
 
-    a = Answer(question, name, lang, "", lang2, sources, calc, suggestions=suggest(
-        name, lang, question, intent.franchise, intent.bill), bill=doc.bill if doc else None, **doc_kw)
+    a = Answer(
+        guardrails.privacy_safe_question(question), name, lang, "", lang2, sources, calc,
+        suggestions=suggest(name, lang, question, intent.franchise, intent.bill),
+        bill=doc.bill if doc else None, **doc_kw,
+    )
     a.outro = _outro(doc, lang)
     if calc:
         a.visual = visual_for_split(calc, lang, title=None)
@@ -385,8 +420,10 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
         return a, None
     if not a.visual:
         extra = ("\nDOKUMENT:\n" + doc.text[:1500]) if doc else ""
-        a.visual_messages = visual_prompt(question, _sources_text(hits) + extra, lang,
-                                          calc.steps() if calc else None)
+        a.visual_messages = visual_prompt(
+            guardrails.privacy_safe_question(question), _sources_text(hits) + extra, lang,
+            calc.steps() if calc else None,
+        )
     a.used_llm = True
     return a, build_messages(question, intent, hits, calc, lang, lang2, doc, history, ask, notes)
 
@@ -442,7 +479,8 @@ def answer_stream(question: str, k: int | None = None, doc: Document | None = No
 
 
 def _output_allowed(text: str, sources: list[dict]) -> bool:
-    return (scope_policy.output_safe(text, sources)
+    return (not guardrails.contains_sensitive_data(text)
+            and scope_policy.output_safe(text, sources)
             and (not settings.llm_configured or guardrails._ask_model(text) == "ok"))
 
 

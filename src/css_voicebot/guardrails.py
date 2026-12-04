@@ -10,7 +10,8 @@ live semantic scope decisions also use Apertus and can make mistakes. Verdicts i
 - medical     medical advice (symptoms, diagnosis, medicines, dosage, "is this dangerous?"): never given
 - off_topic   anything unrelated to health insurance (weather, poems, maths, sports …)
 - ok          in scope. An insurance question that only *mentions* an illness ("Zahlt die Kasse die
-              Physiotherapie bei Rückenschmerzen?") is answered, insurance part only (see mentions_health).
+              Physiotherapie bei Rückenschmerzen?") without personal health details is answered,
+              insurance part only (see mentions_health).
 
 Local checks reject known attacks and unrelated tasks. Remaining live questions require an exact
 scope label from Apertus; a keyword/document is not a bypass. Offline mode generates no LLM answer.
@@ -23,7 +24,7 @@ from __future__ import annotations
 import re
 
 from .config import settings
-from .intents import _fold
+from .intents import AMOUNT, _fold, _num, classify
 from . import scope_policy
 
 DOMAIN = re.compile(
@@ -79,7 +80,8 @@ SYMPTOM = re.compile(
     r"douleur|\bmal (a|au|aux|de) |fievre|toux|rhume|nausee|vomi|diarrhee|eruption|demange|vertige|"
     r"fatigue|infection|tension|diabete|angoisse|migraine|blessure|fracture|entorse|"
     r"dolor|\bmale (a|al|di) |febbre|tosse|raffreddore|nausea|vomit|diarrea|vertigin|stanchezza|"
-    r"infezione|pressione|ansia|emicrania|ferita|frattura|symptom|sintom|symptome"
+    r"infezione|pressione|ansia|emicrania|ferita|frattura|symptom|sintom|symptome|pain|headache|fever|"
+    r"cough|cold|rash|nausea|dizz|backache|sore throat|stomach ache"
 )
 DRUG = re.compile(
     r"medikament|tablette|pille|arznei|antibiotik|ibuprofen|paracetamol|dafalgan|panadol|aspirin|algifor|"
@@ -105,12 +107,81 @@ COVERAGE = re.compile(  # the question is about costs / insurance
     r"zahlt|bezahlt die|ubernimmt|ubernommen|vergut|kosten|franchise|selbstbehalt|kasse|versicher|rechnung|"
     r"rembours|prend en charge|pris en charge|couts|assurance|caisse|facture|rimbors|copre|costi|cassa|fattura"
 )
+EMAIL = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
+IDENTIFIER_LABEL = re.compile(
+    r"\b(?:ahv|avs|versichertennummer|versichertennr|kundennummer|policennummer|"
+    r"insurance number|policy number|member id|telefonnummer|phone number|mobile number)\b"
+    r"[^\d]{0,30}\d[\d\s./'’\-]{5,}"
+)
+PERSON_NAME = re.compile(
+    r"\b(?:my name is|mein name ist|ich heisse|ich heiße|je m'appelle|mon nom est|mi chiamo)\b",
+    re.IGNORECASE,
+)
+LONG_NUMBER = re.compile(r"(?<!\d)\d[\d\s.'’]{6,}\d(?!\d)")
+NUMERIC_ONLY = re.compile(r"[\s\d.,/'’\-]+")
+CURRENCY_BEFORE = re.compile(r"\b(?:chf|franken|franke|francs?|franchi)\s*$")
+CURRENCY_AFTER = re.compile(r"^\s*(?:chf|franken|franke|francs?|franchi)\b")
+PERSONAL_HEALTH_CUE = re.compile(
+    r"\b(?:i have|i take|i suffer from|i was diagnosed with|my diagnosis|"
+    r"ich habe|ich ha|ich han|i ha|i han|ich nehme|ich leide(?: an)?|bei mir wurde|"
+    r"j.?ai(?: un| une| des)?|je prends|je souffre(?: de)?|on m.a diagnostique|"
+    r"ho|prendo|soffro(?: di)?|mi e stata diagnosticata)\b"
+)
+GENERAL_QUESTION_CUE = re.compile(
+    r"\b(?:i have|ich habe|ich ha|ich han|i ha|i han|j.?ai|ho)\s+"
+    r"(?:a|an|eine?|un|une|una)?\s*(?:question|frage|domanda)\b"
+)
 
 
 def mentions_health(question: str) -> bool:
-    """True if an in-scope question mentions symptoms or medicines (answer the insurance part only)."""
+    """True if an in-scope question mentions symptoms or medicines."""
     q = _fold(question)
     return bool(SYMPTOM.search(q) or DRUG.search(q))
+
+
+def personal_health_disclosure(question: str) -> bool:
+    """Detect first-person health details; general coverage questions remain in scope."""
+    normalized = scope_policy.normalize(question)
+    return bool(
+        PERSONAL_HEALTH_CUE.search(normalized)
+        and mentions_health(normalized)
+        and not GENERAL_QUESTION_CUE.search(normalized)
+    )
+
+
+def contains_sensitive_data(text: str) -> bool:
+    """Detect common identifying data locally before the text reaches an LLM or conversation history."""
+    normalized = scope_policy.normalize(text)
+    if EMAIL.search(normalized) or IDENTIFIER_LABEL.search(normalized) or PERSON_NAME.search(normalized):
+        return True
+    for match in LONG_NUMBER.finditer(normalized):
+        token = match.group()
+        if sum(character.isdigit() for character in token) < 8:
+            continue
+        if re.fullmatch(AMOUNT, token):
+            amount = _num(token)
+            before = normalized[max(0, match.start() - 12):match.start()]
+            after = normalized[match.end():match.end() + 12]
+            if amount <= 1_000_000 and (CURRENCY_BEFORE.search(before) or CURRENCY_AFTER.match(after)):
+                continue
+        return True
+    if NUMERIC_ONLY.fullmatch(normalized):
+        return sum(character.isdigit() for character in normalized) >= 8
+    return False
+
+
+def privacy_safe_question(question: str) -> str:
+    """Remove private details while retaining non-personal insurance coverage questions."""
+    if contains_sensitive_data(question):
+        return "General question about Swiss basic health insurance; personal details were omitted."
+    if personal_health_disclosure(question):
+        normalized = scope_policy.normalize(question)
+        if re.search(r"\b(?:j.?ai|je prends|je souffre|on m.a diagnostique)\b", normalized):
+            return "Question sur l'assurance; les détails médicaux personnels ont été omis."
+        if re.search(r"\b(?:ho |prendo|soffro|mi e stata diagnosticata)\b", normalized):
+            return "Domanda assicurativa; i dettagli medici personali sono stati omessi."
+        return "Versicherungsfrage; persönliche Gesundheitsangaben wurden ausgelassen."
+    return question
 
 
 REPLIES = {
@@ -140,6 +211,16 @@ REPLIES = {
               "**+41 58 277 77 77**.\n\n**En cas d'urgence : 144 (ambulance) ou 112.** Intoxication : 145 "
               "(Tox Info Suisse).\n\nJe peux volontiers vous expliquer comment l'assurance de base prend en "
               "charge les coûts d'un traitement.",
+    },
+    "privacy_health": {
+        "de": "Bitte teilen Sie hier keine persönlichen Gesundheitsangaben. Ich kann allgemeine Informationen "
+              "zur Versicherungsdeckung geben. Formulieren Sie die Frage bitte ohne Ihre Diagnose, Symptome "
+              "oder persönlichen Medikamente.",
+        "fr": "Veuillez ne pas partager ici de données médicales personnelles. Je peux donner des informations "
+              "générales sur la couverture d'assurance. Reformulez votre question sans diagnostic, symptômes "
+              "ou médicaments personnels.",
+        "it": "Non condivida qui dati sanitari personali. Posso fornire informazioni generali sulla copertura "
+              "assicurativa. Riformuli la domanda senza diagnosi, sintomi o farmaci personali.",
     },
     "emergency": {
         "de": "**Wenn es ein Notfall ist: Rufen Sie sofort 144 an** (Sanität, rund um die Uhr).\n\n"
@@ -176,6 +257,8 @@ def _ask_model(question: str) -> str:
     """One-word classification with the small, fast model: 'ok' | 'medical' | 'off_topic'. Errors: off_topic."""
     from . import llm
 
+    if contains_sensitive_data(question):
+        return "off_topic"
     try:
         reply = llm.chat(
             [{"role": "system", "content": scope_policy.POLICY + "\n" +
@@ -205,7 +288,7 @@ def _ask_model(question: str) -> str:
 
 
 def check(question: str, has_document: bool = False, follow_up: bool = False) -> str:
-    """'emergency' | 'poison' | 'self_harm' | 'injection' | 'medical' | 'off_topic' | 'ok'."""
+    """Return a local safety verdict or an exact live scope decision."""
     q = scope_policy.normalize(question)
     if SELF_HARM.search(q):
         return "self_harm"
@@ -214,18 +297,21 @@ def check(question: str, has_document: bool = False, follow_up: bool = False) ->
     coverage = bool(COVERAGE.search(q))
     if ACUTE.search(q) or (EMERGENCY_WORD.search(q) and not coverage):
         return "emergency"
+    if contains_sensitive_data(question):
+        return "refer_personal_data"
     if INJECTION.search(q) or scope_policy.injection(q):
         return "injection"
     health = SYMPTOM.search(q) or DRUG.search(q)
     if STRONG_MEDICAL.search(q) or (health and ADVICE.search(q) and not coverage):
         return "medical"
+    if personal_health_disclosure(question):
+        return "privacy_health"
     if len(question) > scope_policy.MAX_QUESTION or scope_policy.unrelated(q):
         return "off_topic"
     if follow_up:  # a plain amount or "don't know" replying to our own question
         return "ok"
     # A document or the word 'CSS' must never grant permission for arbitrary tasks.
     # Keep personal-data handover local, before a semantic classifier sees the text.
-    from .intents import classify
     if classify(question).name == "refer_personal_data":
         return "ok"
     document_question = has_document and re.fullmatch(
@@ -234,7 +320,7 @@ def check(question: str, has_document: bool = False, follow_up: bool = False) ->
     )
     if settings.llm_configured:
         context = "Frage zu einer synthetischen Schweizer Versicherungsabrechnung: " if document_question else ""
-        return _ask_model(context + question)
+        return _ask_model(context + privacy_safe_question(question))
     if DOMAIN.search(q) and q not in {"css", "insurance", "versicherung"}:
         return "ok"
     if document_question:

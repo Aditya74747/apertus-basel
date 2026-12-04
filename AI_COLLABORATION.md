@@ -62,7 +62,8 @@ Snapshot supplied for this assignment (2026-12-04):
 
 - Branch: `feature/ai-orchestration`; latest team changes merged.
 - Python 3.12.10; uv 0.13.13; project dependencies installed.
-- Test run: 117 collected, 114 passed, 1 failed because Pillow (`PIL`) is missing, and 2 skipped. Treat this as an environment/dependency issue to verify before attributing it to application behavior; do not hide the failure.
+- User-reported pre-change baseline: 201 automated tests passed.
+- Pre-targeted-review full suite: 214 passed, with one optional SOCKS dependency warning. Latest post-review full suite: 247 passed, same warning. Runs used `.venv\Scripts\python.exe -m pytest -q` because `uv` was not on the PowerShell `PATH`; no packages were installed.
 - Separate perfect-transcript experiment: 8/11 passed. This is not an ASR result and should remain distinct from audio-based measurements.
 - Known issues to coordinate with the responsible teammate: Swiss German number extraction, partially exhausted deductibles, and spoken self-correction.
 
@@ -80,4 +81,6 @@ Re-run relevant checks on the same fixtures and environment when measuring a cha
 ## Decision and evidence log
 
 - 2026-12-04: The four workstreams and current environment/baseline in this document were supplied by the team for coordination. No application code, dependencies, datasets or evaluation fixtures were changed as part of recording the assignments.
+- 2026-12-04: With team authorization, the initial privacy changes added identifier screening before LLM classification, health-text generalization and numeric follow-up bounds; the later entry below records refinements to health handling and deductible tiers. Emergency routing and code-based calculations remain covered by regressions. At that stage, the full suite had 214 passes and one optional SOCKS warning; no dependencies, secrets, commits or branches changed. Remaining limitation: pattern-based privacy checks cannot identify every name or sensitive detail, and external ASR can receive audio before transcript screening.
+- 2026-12-04: Targeted review fixes restore priority for emergency, poisoning and self-harm responses over personal-data referrals; reject unsupported adult/child deductible follow-up tiers using the calculator's constants; exempt currency-labelled amounts through CHF 1,000,000 from numeric identifier screening; and route first-person health disclosures to a fixed privacy response while preserving general coverage questions. Added mocked semantic-output regressions for treatment, dosage and personal insurance recommendations, alongside a neutral factual explanation. Full suite: 247 passed, one optional SOCKS warning; no dependencies, secrets, commits or branches changed. Output advice protection remains model-dependent; local privacy patterns may miss disclosures.
 - Earlier classifier proposal and personal API smoke-test notes are superseded as the primary assignment by the four workstreams above. Any classifier experiment must still follow the shared safety, validation and evaluation rules.

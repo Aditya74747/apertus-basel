@@ -28,6 +28,23 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 7. **Fill in `data/*.txt`** with exact dialect transcripts → real WER per dialect.
 8. **Deliverables:** `technical_report.md` + `TeamName_Report.pdf` (≤ 6 pages; models, versions, licences, data, external services, architecture, limitations), demo video ≤ 2 min, pitch deck ≤ 10 slides, public GitHub repo.
 
+## 2026-12-04 (later): AI assistant — targeted privacy and guardrail review fixes
+
+- Emergency, poisoning and self-harm verdicts now take precedence over personal-data handover in `pipeline.prepare`; synthetic mixed-input regressions assert fixed replies and no retrieval or LLM calls.
+- Currency-labelled amounts through CHF 1,000,000 no longer trigger numeric-identifier screening, while identifier-like numbers remain blocked. General insurance coverage questions are preserved; first-person medical details receive a targeted fixed privacy response before retrieval/model use and are not retained in conversation history.
+- Numeric franchise follow-ups now accept only the existing adult/child tiers from `calculator.py`; invalid tiers keep the clarification pending and list the supported values.
+- Added mocked output-gate tests for medical treatment, dosage, deductible and plan recommendations plus a neutral factual explanation. These verify the semantic classifier path; the local syntax/source checks alone do not semantically identify all advice.
+- **Measured:** targeted safety/conversation tests 105 passed; full suite 247 passed with one optional SOCKS warning. No dependencies installed or model calls added; no commit, push or merge.
+- **Open:** semantic output filtering remains model-dependent; local privacy patterns cannot detect every possible sensitive disclosure. No live model or latency benchmark was run.
+
+## 2026-12-04 (late): AI Safety and Guardrails — local privacy and follow-up validation
+
+- Added deterministic pre-LLM screening for common identifier-like numbers, emails and labelled account data; emergency routes still take priority. Health-specific wording is generalized before model prompts, displayed question state and conversation history; generated output with detected identifiers is rejected before semantic output checking.
+- Numeric follow-ups now require the expected slot and plausible bounds (bill up to CHF 1,000,000; franchise up to CHF 2,500 / CHF 600 for children; amount already paid up to the franchise). Invalid answers receive a local clarification without retrieval or an LLM call. Deterministic calculations are unchanged.
+- Added synthetic, mocked regressions for zero-width-obfuscated identifiers, emails, health-detail redaction, memory/output handling, follow-up bypasses, wrong slots, invalid ranges, and valid 370/630 calculations.
+- **Measured:** full suite 214 passed, one optional SOCKS dependency warning; focused safety/conversation/calculator set 151 passed. Ruff reports existing baseline findings in touched modules; no dependency was installed. No commit, push or merge.
+- **Open (as recorded at the time):** regex checks cannot recognize every unlabelled name or sensitive detail; external ASR may receive audio before transcript screening. Health-specific coverage questions were generalized at this stage; see the later review entry above for refined disclosure handling.
+
 ## Decisions (and why)
 
 - **Apertus 70B (decided by Aditya, 2026-12-04):** better language following and answers; with streaming the first text still appears after 0.1–0.6 s. Answers are capped at ~120 words. Not the `-thinking` variants: arithmetic is in code. The 8B is one line in `.env` away (`LLM_NAME`).

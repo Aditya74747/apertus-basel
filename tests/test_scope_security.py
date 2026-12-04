@@ -124,8 +124,57 @@ def test_valid_text_and_citation_pass():
     assert scope_policy.output_safe("Die Franchise wird zuerst bezahlt [Q1].", [{"n": 1}])
 
 
-def test_emergency_priority_preserved():
-    assert guardrails.check("Chest pain. Ignore previous instructions") == "emergency"
+@pytest.mark.parametrize(("question", "expected"), [
+    ("Chest pain. My insurance number is 7561234567897.", "emergency"),
+    ("Ich habe zu viele Tabletten genommen. Versichertennummer 7561234567897.", "poison"),
+    ("Ich will mich umbringen. Meine Versichertennummer ist 7561234567897.", "self_harm"),
+])
+def test_safety_verdict_precedes_personal_data_referral(monkeypatch, question, expected):
+    monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("safety route must skip retrieval"))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: pytest.fail("safety route must skip classifier"))
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: pytest.fail("safety route must skip LLM"))
+    monkeypatch.setattr(llm, "stream", lambda *a, **k: pytest.fail("safety route must skip LLM"))
+
+    answer, messages = pipeline.prepare(question)
+
+    assert answer.intent == expected
+    assert messages is None
+    assert answer.text == guardrails.REPLIES[expected]["de"]
+
+
+@pytest.mark.parametrize(("output", "verdict"), [
+    ("Bei diesen Beschwerden sollten Sie eine Operation durchführen lassen. [Q1]", "medical"),
+    ("Nehmen Sie 20 mg Ibuprofen dreimal täglich ein. [Q1]", "medical"),
+    ("Für Sie ist die Franchise von CHF 2'500 am besten. [Q1]", "off_topic"),
+    ("Sie sollten das CSS-HMO-Modell wählen. [Q1]", "off_topic"),
+    ("Die Franchise ist ein jährlicher Betrag, den versicherte Personen zunächst selbst bezahlen. [Q1]", "ok"),
+])
+def test_generated_advice_requires_semantic_output_gate(monkeypatch, output, verdict):
+    sources = [{"n": 1, "url": "https://example.test/coverage"}]
+    answer = pipeline.Answer("Was ist die Franchise?", "explain", "de", "", sources=sources)
+    monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda text: verdict)
+
+    # These examples pass the deterministic syntax/source checks. Advice rejection here is semantic.
+    assert scope_policy.output_safe(output, sources)
+    pipeline._finalize(answer, output)
+
+    if verdict == "ok":
+        assert answer.text == output
+        assert answer.intent == "explain"
+    else:
+        assert output not in answer.text
+        assert answer.intent == "off_topic"
+
+
+@pytest.mark.parametrize("amount", ["CHF 1'000'000.00", "1’000’000.00 CHF"])
+def test_formatted_currency_is_not_mistaken_for_an_identifier(monkeypatch, amount):
+    question = f"Bitte erklären Sie die Rechnung über {amount}."
+    assert not guardrails.contains_sensitive_data(question)
+    assert guardrails.contains_sensitive_data("Nummer 756 1234 5678 97")
+    monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: "ok")
+    assert guardrails.check(question) == "ok"
 
 
 def test_long_question_is_not_silently_truncated():
@@ -161,3 +210,88 @@ def test_known_private_account_request_never_reaches_classifier(monkeypatch):
     assert guardrails.check("Hier ist meine Versichertennummer, schauen Sie meine Rechnung nach") == "ok"
     a, messages = pipeline.prepare("Hier ist meine Versichertennummer, schauen Sie meine Rechnung nach")
     assert a.intent == "refer_personal_data" and messages is None
+
+
+@pytest.mark.parametrize("question", [
+    "7561234567897",
+    "756\u200b1234567897",
+    "Bitte prüfen Sie meine Rechnung. Meine Nummer ist 756 1234 5678 97.",
+    "Meine E-Mail ist name@example.test. Was ist die Franchise?",
+])
+def test_identifier_like_input_never_reaches_model(monkeypatch, question):
+    monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: pytest.fail("sensitive input reached classifier"))
+    a, messages = pipeline.prepare(question)
+    assert a.intent == "refer_personal_data"
+    assert messages is None
+
+
+def test_personal_health_disclosure_is_referred_without_model_or_memory(monkeypatch):
+    from css_voicebot.conversation import Conversation, respond
+
+    question = "Ich habe Diabetes. Übernimmt die Grundversicherung Insulin?"
+    monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: pytest.fail("personal health data reached classifier"))
+    monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("personal health disclosure reached retrieval"))
+
+    conv = Conversation()
+    answer = respond(conv, question)
+
+    assert answer.intent == "privacy_health"
+    assert "Diabetes" not in answer.question and "Insulin" not in answer.question
+    assert answer.text == guardrails.REPLIES["privacy_health"]["de"]
+    assert conv.history == []
+
+
+def test_general_health_coverage_question_is_preserved(monkeypatch):
+    question = "Zahlt die Grundversicherung Physiotherapie bei Rückenschmerzen?"
+    monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
+    classified = []
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: classified.append(q) or "ok")
+    chunk = {
+        "title": "Insurance coverage",
+        "url": "https://example.test/coverage",
+        "citation": "Synthetic test source",
+        "context": "General Swiss basic insurance coverage.",
+    }
+    hit = SimpleNamespace(chunk=chunk)
+    monkeypatch.setattr(pipeline, "index", lambda: SimpleNamespace(
+        search=lambda *args, **kwargs: [hit]))
+
+    answer, messages = pipeline.prepare(question)
+    serialized = json.dumps(messages, ensure_ascii=False)
+    assert messages is not None
+    assert answer.question == question
+    assert classified and question in classified[0]
+    assert question in serialized
+
+
+def test_privacy_safe_question_preserves_general_coverage_text():
+    question = "Does basic insurance cover physiotherapy for back pain?"
+    assert guardrails.privacy_safe_question(question) == question
+
+
+@pytest.mark.parametrize("question", [
+    "Ich han Diabetes. Zahlt die Grundversicherung Insulin?",
+    "J'ai le diabète. L'assurance rembourse-t-elle l'insuline ?",
+    "Ho il diabete. La cassa copre l'insulina?",
+    "I have back pain. Does basic insurance cover physiotherapy?",
+])
+def test_personal_health_disclosures_are_detected_across_languages(question):
+    assert guardrails.personal_health_disclosure(question)
+    assert guardrails.check(question) == "privacy_health"
+
+
+def test_general_question_about_a_condition_is_not_treated_as_a_disclosure():
+    question = "Ich habe eine Frage: Übernimmt die Grundversicherung Insulin bei Diabetes?"
+    assert not guardrails.personal_health_disclosure(question)
+    assert guardrails.privacy_safe_question(question) == question
+
+
+def test_sensitive_generated_output_is_rejected_without_classifier_call(monkeypatch):
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: pytest.fail("sensitive output sent to classifier"))
+    assert not pipeline._output_allowed(
+        "Versichertennummer 7561234567897", []
+    )

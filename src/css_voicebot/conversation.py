@@ -20,7 +20,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from .calculator import CostSplit, split_bill
+from .calculator import ADULT_FRANCHISES, CHILD_FRANCHISES, CostSplit, split_bill
 from . import guardrails
 from .intents import AMOUNT, Intent, _fold, _num, classify, paid_before
 from .numbers import words_to_digits
@@ -102,6 +102,7 @@ class Turn:
     notes: list[str] = field(default_factory=list)  # extra assumptions to state in the answer
     follow_up: bool = False           # a plain short answer to our own question
     search: str = ""                  # text to retrieve sources with (follow-ups reuse the topic)
+    fixed_response: str | None = None  # local response for a rejected numeric follow-up
 
 
 @dataclass
@@ -120,6 +121,9 @@ class Conversation:
     # ------------------------------------------------------------------ turn logic
     def decide(self, question: str) -> Turn:
         """Classify one user turn in the context of the conversation and update the slots."""
+        if guardrails.contains_sensitive_data(question):
+            return Turn(Intent("refer_personal_data"))
+        before = copy.deepcopy(self)
         intent = classify(question)
         if intent.name == "clarify":
             self.own_bill = True
@@ -137,6 +141,13 @@ class Conversation:
             # A complete new example: nothing "already paid" or "child" carries over from the previous one.
             self.slots.franchise_used_before, self.slots.person = None, "adult"
         bare = BARE_AMOUNT.match(q)
+        if bare and was_pending == "bill" and intent.franchise is not None and intent.bill is None:
+            bare = None
+        elif bare and was_pending == "franchise" and intent.bill is not None and intent.franchise is None:
+            bare = None
+        elif (bare and was_pending == "used" and (intent.franchise is not None or intent.bill is not None)
+              and paid_before(q) is None and not EXHAUSTED.search(q) and not NOTHING_PAID.search(q)):
+            bare = None
         answered_pending = False
         if bare and self.pending in ("bill", "franchise", "used"):
             value = _num(bare.group(1))
@@ -163,9 +174,26 @@ class Conversation:
         elif ADULT.search(q):
             self.slots.person = "adult"
 
+        if was_pending:
+            expected_field = "franchise_used_before" if was_pending == "used" else was_pending
+            expected_changed = getattr(self.slots, expected_field) != getattr(before.slots, expected_field)
+            numeric_reply = bool(intent.amounts) or bare is not None
+            if numeric_reply and not expected_changed:
+                self.__dict__.update(before.__dict__)
+                return self._invalid_numeric_follow_up(was_pending)
+            for field_name in ("bill", "franchise", "franchise_used_before"):
+                current_value = getattr(self.slots, field_name)
+                if current_value is None or current_value == getattr(before.slots, field_name):
+                    continue
+                field_slot = "used" if field_name == "franchise_used_before" else field_name
+                if not self._plausible_amount(field_slot, current_value):
+                    person = self.slots.person
+                    self.__dict__.update(before.__dict__)
+                    return self._invalid_numeric_follow_up(was_pending, person)
+
         substantive = not (bare or FOLLOW_UP.search(q)) or not self.topic
         if substantive and not answered_pending:
-            self.topic = question
+            self.topic = guardrails.privacy_safe_question(question)
         search = question if substantive and not answered_pending else f"{self.topic} {question}"
 
         has_numbers = self.slots.bill is not None or self.slots.franchise is not None
@@ -201,6 +229,49 @@ class Conversation:
         return Turn(Intent("calculate", self.slots.franchise, self.slots.bill, intent.amounts),
                     calc=calc, notes=notes, search=search)
 
+    def _plausible_amount(self, slot: str, amount: float) -> bool:
+        if slot == "bill":
+            return 0 < amount <= 1_000_000
+        if slot == "franchise":
+            tiers = CHILD_FRANCHISES if self.slots.person == "child" else ADULT_FRANCHISES
+            return amount in tiers
+        franchise = self.slots.franchise
+        return franchise is not None and 0 <= amount <= franchise
+
+    def _invalid_numeric_follow_up(self, slot: str, person: str | None = None) -> Turn:
+        ask = ASK[slot].get(self.lang, ASK[slot]["de"])
+        franchise_tiers = CHILD_FRANCHISES if (person or self.slots.person) == "child" else ADULT_FRANCHISES
+        tier_text = ", ".join(str(value) for value in franchise_tiers)
+        ranges = {
+            "de": {
+                "bill": "CHF 0.01 bis CHF 1'000'000",
+                "franchise": f"eine der gültigen Stufen: CHF {tier_text}",
+                "used": "einen Betrag zwischen CHF 0 und Ihrer Franchise",
+            },
+            "fr": {
+                "bill": "de CHF 0.01 à CHF 1'000'000",
+                "franchise": f"un des montants autorisés : CHF {tier_text}",
+                "used": "un montant entre CHF 0 et votre franchise",
+            },
+            "it": {
+                "bill": "da CHF 0.01 a CHF 1'000'000",
+                "franchise": f"uno degli importi consentiti: CHF {tier_text}",
+                "used": "un importo tra CHF 0 e la sua franchigia",
+            },
+        }
+        amount_range = ranges.get(self.lang, ranges["de"])[slot]
+        messages = {
+            "de": f"Bitte nennen Sie einen plausiblen Betrag ({amount_range}). Bitte senden Sie keine "
+                  f"Versichertennummer oder andere persönlichen Angaben. {ask}",
+            "fr": (f"Veuillez indiquer un montant plausible ({amount_range}). "
+                   "N'envoyez pas de numéro d'assuré ni d'autres données personnelles. "
+                   f"{ask}"),
+            "it": (f"Indichi un importo plausibile ({amount_range}). "
+                   "Non invii il numero d'assicurato né altri dati personali. "
+                   f"{ask}"),
+        }
+        return Turn(Intent("clarify"), ask=ask, fixed_response=messages.get(self.lang, messages["de"]))
+
     def _merge(self, intent: Intent, q: str) -> None:
         """Copy amounts named in this turn into the slots (newer values win)."""
         if intent.franchise is not None:
@@ -218,10 +289,11 @@ class Conversation:
 
     # ------------------------------------------------------------------ history
     def remember(self, question: str, answer_text: str, intent: str) -> None:
-        if intent == "refer_personal_data":
+        if (intent == "refer_personal_data" or guardrails.contains_sensitive_data(question)
+                or guardrails.contains_sensitive_data(answer_text)):
             return  # never store turns that may contain personal data
-        self.history.append({"role": "user", "content": question})
-        self.history.append({"role": "assistant", "content": answer_text})
+        self.history.append({"role": "user", "content": guardrails.privacy_safe_question(question)})
+        self.history.append({"role": "assistant", "content": guardrails.privacy_safe_question(answer_text)})
         del self.history[:-MAX_HISTORY_TURNS]
 
     def recent(self) -> list[dict]:
