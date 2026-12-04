@@ -134,3 +134,24 @@ def test_team_pipeline_extras_reach_the_web_ui(client):
     assert ev[0]["type"] == "meta" and isinstance(ev[0]["suggestions"], list)
     vis = [e for e in ev if e["type"] == "visual"]
     assert vis and vis[0]["svg"].startswith("<svg")   # sketchnote from infographic.py
+
+
+def test_fixed_replies_follow_the_ui_language(client):
+    # Bug (Jiaqi): asked in English with English selected, the off-topic reply came in German, because the
+    # guardrail replies only existed in de/fr. Every fixed reply, chip and sketchnote now has it/en too.
+    from css_voicebot import guardrails, suggestions
+    from css_voicebot.infographic import STATIC
+    from css_voicebot.pipeline import DOC_PROBLEM, NOT_CSS_OUTRO, OFF_TOPIC_OUTRO, REFER_PERSONAL_DATA
+
+    for lang in ("de", "fr", "it", "en"):
+        assert all(lang in r for r in guardrails.REPLIES.values())
+        assert all(lang in d for d in (REFER_PERSONAL_DATA, NOT_CSS_OUTRO, OFF_TOPIC_OUTRO, *DOC_PROBLEM.values()))
+        assert lang in suggestions.BANK and lang in STATIC
+    texts = {"en": "Hi Claire, do you understand English?", "it": "Ciao, capisci l'italiano?",
+             "fr": "Salut, tu comprends le français ?"}
+    starts = {"en": "Sorry", "it": "Purtroppo", "fr": "Je ne peux"}
+    for lang, q in texts.items():
+        r = client.post("/api/chat", json={"session": f"session-lang-{lang}", "text": q, "lang": lang})
+        ev = [json.loads(line) for line in r.text.splitlines() if line.strip()]
+        text = "".join(e.get("text", "") for e in ev if e["type"] in ("meta", "delta"))
+        assert text.startswith(starts[lang]), (lang, text[:80])
