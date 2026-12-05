@@ -539,3 +539,8 @@ when CUDA DLLs are missing.
   no premiums, so it shows how the rules work and never which franchise is better (no recommendation).
 - Jiaqi: "Why a piggy bank, not a penguin bank?" The Franchise bin is now a penguin money box (coin slot on its
   head), in the coin rain and in the sketchnote patch; kid mode says "Spar-Pinguin" instead of "Sparschwein".
+
+### 2026-12-05 · Jiaqi + Claude · Full screen fix
+- Full screen now opens the same chat, bigger (it used to jump into the voice picker, so the chat seemed gone). Voice mode stays in the "…" menu and on the welcome screen.
+- The penguin no longer shows "Zzz…" right after an answer (dozes after 20 s before any question, 90 s after an answer).
+- Tested in Chromium: full screen, a second question answered, exit works, no console errors.

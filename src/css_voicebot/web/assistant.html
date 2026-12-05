@@ -596,11 +596,13 @@ function setFull(on) {
   $("full").title = on ? T.shrink : T.full; $("full").setAttribute("aria-label", $("full").title);
   parent.postMessage({ type: "vb-full", on }, "*");
 }
-// Full screen opens the voice mode; "Als Chat" keeps full screen with the text chat.
+// Full screen = the same chat, bigger (Jiaqi expected that; it used to jump into the voice picker and the chat
+// seemed gone). Voice mode stays one tap away in the menu and on the welcome screen.
 $("full").addEventListener("click", () => {
   const on = !document.body.classList.contains("full");
+  if (!on && document.body.classList.contains("voice")) leaveVoice();
   setFull(on);
-  if (on) enterVoice(); else leaveVoice();
+  scroll();
 });
 
 function esc(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -1159,7 +1161,8 @@ function mood(m) {
   if ($("vstate")) $("vstate").textContent = m === "listening" ? T.tapStop : m === "idle" ? T.tapTalk : nm(T.moods[m] || "");
   say(m);
   clearTimeout(sleepTimer);
-  if (m === "idle") sleepTimer = setTimeout(() => say("sleep"), 3600);  // the penguin dozes off after ~3.5 s
+  // The penguin only dozes off when nobody has asked anything for a while, never right after an answer.
+  if (m === "idle") sleepTimer = setTimeout(() => say("sleep"), document.body.classList.contains("answered") ? 90000 : 20000);
 }
 say("idle");
 let P3D = null;
