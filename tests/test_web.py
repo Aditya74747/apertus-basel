@@ -102,24 +102,43 @@ def test_transcribe_accepts_an_upload(client, monkeypatch):
     assert r.status_code == 200 and r.json()["text"] == "Was ist der Selbstbehalt?"
 
 
-def test_transcribe_uses_the_ui_language(client, monkeypatch):
-    # English picked in the UI must reach speech recognition (it was auto-detected and came out German).
+def test_transcribe_detects_the_spoken_language_first(client, monkeypatch):
+    # Bug (Jiaqi): English picked, German spoken -> the forced English transcript was gibberish.
+    # Now the language is detected first; the picked one is only a fallback when detection is unsure.
     import css_voicebot.asr as asr
 
-    seen = {}
-
-    class T:
-        text, language = "What is the co-payment?", "en"
+    calls = []
+    said = {}
 
     def fake(path, language=None):
-        seen["language"] = language
-        return T()
+        calls.append(language)
+        r = said[language] if language in said else said[None]
+        return type("T", (), {"text": r[0], "language": r[1], "language_probability": r[2]})()
 
     monkeypatch.setattr(asr, "transcribe", fake)
-    r = client.post("/api/transcribe", data={"lang": "en"}, files={"audio": ("q.webm", b"\x1a\x45\xdf\xa3 fake", "audio/webm")})
-    assert r.status_code == 200 and seen["language"] == "en"
-    client.post("/api/transcribe", data={"lang": "xx"}, files={"audio": ("q.webm", b"\x1a\x45\xdf\xa3 fake", "audio/webm")})
-    assert seen["language"] is None  # unknown codes are ignored: auto-detect
+    post = lambda lang: client.post("/api/transcribe", data={"lang": lang},
+                                    files={"audio": ("q.webm", b"\x1a\x45\xdf\xa3 fake", "audio/webm")}).json()
+    said.update({None: ("Was ist der Selbstbehalt?", "deu", 0.97)})
+    assert post("en") == {"text": "Was ist der Selbstbehalt?", "language": "de"} and calls == [None]
+    calls.clear(); said.clear(); said.update({None: ("What is the co-payment?", "eng", 0.95)})
+    assert post("de")["language"] == "en" and calls == [None]
+    # unsure or an unserved language: retry with the picked language
+    calls.clear(); said.clear()
+    said.update({None: ("Wat is de franchise", "nld", 0.6), "en": ("What is the deductible", "eng", 0.9)})
+    assert post("en") == {"text": "What is the deductible", "language": "en"} and calls == [None, "en"]
+
+
+def test_german_question_in_english_mode_is_answered_in_english(monkeypatch):
+    # Jiaqi: "if you choose the language then you want the answer in that language, but you can ask in any".
+    from css_voicebot.config import settings
+    from css_voicebot.conversation import Conversation, respond_stream
+
+    monkeypatch.setattr(type(settings), "llm_configured", property(lambda self: False), raising=False)
+    conv = Conversation()
+    a = None
+    for a in respond_stream(conv, "Was ist der Unterschied zwischen Franchise und Selbstbehalt?", ui_lang="en"):
+        pass
+    assert conv.lang == "en" and a.lang == "en" and a.intent == "explain"
 
 
 def test_transcribe_rejects_oversized_upload_before_asr(client, monkeypatch):

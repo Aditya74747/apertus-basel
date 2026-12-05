@@ -329,25 +329,22 @@ class Conversation:
 def respond_stream(conv: Conversation, question: str, k: int | None = None, ui_lang: str | None = None) -> Iterator:
     """One chat turn: decide with the conversation state, then stream the pipeline's answer.
 
-    `ui_lang`: the language picked in the chat window. It is the answer language unless the question is
-    clearly written in another one (at least two function words of that language).
+    `ui_lang`: the language picked in the chat window. It is always the answer language (decided by Jiaqi,
+    2026-12-05: "if you choose the language then you want the answer in that language, but you can ask in any
+    language"). Without a picked language the answer follows the question.
     """
     from .intents import _fold
     from .pipeline import LANG_WORDS, answer_stream, detect_langs
 
     question = (question or "").strip()
-    lang, _ = detect_langs(question)
-    words = re.findall(r"[a-z]+", _fold(question))
-    count = lambda l: sum(w in LANG_WORDS.get(l, ()) for w in words)
-    clear = count(lang) >= 2
-    if ui_lang in LANG_WORDS and lang != ui_lang:
-        # The picked language wins unless the question is clearly in another one: at least two function
-        # words of it and clearly more than of the picked language (English questions with an "i" or a
-        # Swiss place name were answered in German).
-        if not (clear and count(lang) > 2 * count(ui_lang)):
-            lang = ui_lang
-    if not conv.history or (clear and len(question.split()) >= 4):
-        conv.lang = lang  # short replies ("300 Franken") keep the conversation's language
+    if ui_lang in LANG_WORDS:
+        conv.lang = ui_lang
+    else:
+        lang, _ = detect_langs(question)
+        words = re.findall(r"[a-z]+", _fold(question))
+        clear = sum(w in LANG_WORDS.get(lang, ()) for w in words) >= 2
+        if not conv.history or (clear and len(question.split()) >= 4):
+            conv.lang = lang  # short replies ("300 Franken") keep the conversation's language
     before = copy.deepcopy(conv)
     pending = conv.pending
     turn = conv.decide(question)

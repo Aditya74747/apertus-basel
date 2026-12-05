@@ -88,6 +88,15 @@ class SpeakIn(BaseModel):
 _lock = threading.Lock()
 
 
+ASR_LANGS = {"de": "de", "deu": "de", "ger": "de", "gsw": "de", "fr": "fr", "fra": "fr", "fre": "fr",
+             "it": "it", "ita": "it", "en": "en", "eng": "en"}
+
+
+def _asr_lang(code: str | None) -> str | None:
+    """de/fr/it/en from the speech recogniser's code (Whisper: 'de', ElevenLabs: 'deu'); None otherwise."""
+    return ASR_LANGS.get((code or "").lower().split("-")[0].split("_")[0])
+
+
 def _transcript(conv):
     from .summary import Transcript
 
@@ -351,13 +360,18 @@ def create_app():
             try:
                 # In a worker thread: Whisper can take seconds (or minutes on first use, when the model is
                 # downloaded). Called directly it blocked the whole server, so every page stayed blank.
-                # The language picked in the UI is the hint for speech recognition (de/fr/it/en);
-                # without it Whisper guessed, and English questions came out as German.
+                # Recognise the language first: forcing the picked language made a German question in
+                # English mode come out as English gibberish. Only if detection is unsure or finds a language
+                # we don't serve is the picked language (de/fr/it/en) used as the hint.
                 hint = lang if lang in ("de", "fr", "it", "en") else None
-                t = await run_in_threadpool(run_asr, tmp, hint)
+                t = await run_in_threadpool(run_asr, tmp, None)
+                found = _asr_lang(t.language)
+                if hint and (not t.text.strip() or found is None or (t.language_probability or 0) < 0.5):
+                    t = await run_in_threadpool(run_asr, tmp, hint)
+                    found = _asr_lang(t.language) or hint
             except Exception as e:
                 return JSONResponse({"error": f"Spracherkennung nicht verfügbar: {e}"[:300]}, status_code=503)
-            return {"text": t.text, "language": t.language}
+            return {"text": t.text, "language": found or t.language}
         finally:
             os.unlink(tmp)  # never keep recordings
 

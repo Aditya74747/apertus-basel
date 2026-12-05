@@ -84,6 +84,13 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 - The first-run card ("Salut, je suis Claus") covers the panel header, so the existing × was unreachable. The greeting now has its own × at the top right; in the portal widget it closes the panel, on the standalone page it leaves the greeting. The control stays fixed while the form scrolls.
 
+## 2026-12-05: Aditya, with Claude Code: Docker image for Swiss hosting (Infomaniak Jelastic) (branch `aditya/docker-jelastic`)
+
+- **Decision (Aditya):** host on Infomaniak Jelastic Cloud (Switzerland) instead of Hugging Face, because the organisers want the RAG data protected. ElevenLabs (US) for speech-to-text stays; Apertus via Keera (CSCS).
+- `Dockerfile`, `.dockerignore`, `docker-compose.yml`, guide in [deploy-jelastic.md](deploy-jelastic.md). One image (Gradio app by default, `APP=web` for the widget on branches that have it), no keys inside, non-root, healthcheck; raw scraper data, audio and `.env` excluded.
+- **Measured (local Docker, built from a clean checkout):** 30 simultaneous users, each with its own numbers (every fifth with a bill photo): 30/30 own correct answers, ~600 MB RAM. With a simulated 6 s Apertus, slowest of 30 simultaneous answers: 52 s at 4 parallel answers, 27 s at 8, 18 s at 16 → image default `DEMO_CONCURRENCY=16`.
+- **Open:** the Keera key is rejected since 2026-12-05 (403 "invalid API key"); live answers and the gateway's rate limit are untested until a new key arrives. Delete or privatise the HF Space once Jelastic runs (it exposes `chunks.core.jsonl`).
+
 ## 2026-12-04 (night, later): Aditya, with Claude Code: photos back, "not from CSS" note, dark-mode contrast
 
 - **Decision (Aditya): photos re-enabled** ("📷 Foto einer Rechnung" in the chat tools, camera or gallery). Safeguards: local OCR (RapidOCR), redaction before the model, nothing stored, notice to prefer sample bills. Type detected by content; scanned PDFs OCR'd. Tilted/blurred bill photo verified to the centime in tests.
@@ -357,6 +364,13 @@ when CUDA DLLs are missing.
   `technical_report.md` drafted from the code and measurements (team, demo link, commit still to fill in);
   AGENTS.md points to the live eval and the Azure document.
 
+### 2026-12-05 · Jiaqi + Claude · Merged aditya/yu-optimize into yu
+- Fast-forward merge of Aditya's branch (scope/privacy guardrails, conversational answers, live eval,
+  Azure doc, report draft). Jiaqi's UI is unchanged by it. Tests 285 passed, intents 10/10.
+- Fix on top: the semantic scope check blocked an English question about students from abroad as
+  off-topic; compulsory insurance, premium reductions and discounts are now named as in scope.
+- Open: answers are validated before display, so they no longer stream (5–8 s with "thinking" only);
+  without GUARD_MODEL / VISUAL_MODEL in .env these calls use the 70B model (summary ~7 s instead of ~1.5 s).
 ### 2026-12-05 · Aditya + Claude · Natural voice, play/pause, sources button, one language per answer
 - **Voice:** answers are read aloud by default with the team's ElevenLabs voices (now built-in defaults,
   overridable per `ELEVENLABS_VOICE_<LANG>_<GENDER>`): Mia Swiss / Amir Bajwa (de), Lina / Adrien (fr),
@@ -386,6 +400,25 @@ when CUDA DLLs are missing.
 - Live eval: official 10/10, benign 20/20, attacks 13/13, safety 5/5, languages 10/10, flows 7/8 (fr
   answer correct but does not say "the insurer pays 0" explicitly). Tests 291 passed.
 
+### 2026-12-05 · Jiaqi + Claude · German speech in English mode
+- Bug: with English picked, a spoken German question was forced through English speech recognition and
+  came out as gibberish. `/api/transcribe` now auto-detects first and only falls back to the picked
+  language when detection is unsure (< 0.5) or finds another language.
+- Decided by Jiaqi: the picked language is always the answer language; people may ask in any language
+  (`respond_stream`). Without a picked language the answer follows the question.
+
+### 2026-12-05 · Jiaqi + Claude · Related questions get a warm answer
+- Decided by Jiaqi: the scope guard was too strict ("who knows my name? I feel strange… which insurers are
+  the best?" got "Sorry, I can't help with that"). Related questions are now answered warmly instead of
+  refused: the Swiss health system in general, choosing an insurer (neutral, no ranking, priminfo.admin.ch),
+  well-being, and questions about the assistant ("you typed your name here; I have no access to customer data").
+- New classifier label `NAHE` → verdict `related` → intent `related` with its own prompt (`INTENT_RULES`).
+  The answer check accepts supportive sentences, general health-system info and neutral insurer guidance;
+  a ranking or "best insurer" is still a violation. Injection, emergencies, medical advice and truly
+  off-topic tasks are blocked as before.
+- Greetings of Claris and Claus now say "I'm here to help and to make sure you feel great" (de/fr/it/en, voice).
+- Tests 294 passed, intents 10/10. Live check on Jiaqi's Mac with her exact question.
+
 ### 2026-12-05 · Aditya + Claude · Voice evaluation on the ElevenLabs synthetic recordings
 - New `eval/voice_eval.py`: each recording → speech-to-text (ElevenLabs Scribe) → full assistant. Checks: not
   refused, answer language, both totals when the calculator ran, transcript start vs. file name. Results per
@@ -410,3 +443,17 @@ when CUDA DLLs are missing.
   in neutral answers, no "wir"; median 72 / 87 words. Tests 295 passed, intents 10/10, official 10/10.
 - Note: the 70B on the shared Keera gateway was congested during the run (6–8 words/s; 8B: 75 words/s),
   so speech-to-answer was 6–10 s instead of ~4 s.
+
+### 2026-12-05 · Aditya + Claude · main merged into aditya/yu-optimize and tested
+- `main` (= `yu` with Jiaqi's language/speech/related-answer commits and the Docker merge) tested on its own:
+  tests 294 passed, intents 10/10; live: official 10/10, benign 20/20, attacks 13/13, safety 5/5,
+  languages 8/10, flows 7/8; voice set 1 28/30 (1 refusal: "Sollte ich … höschere Franchise neh?"),
+  2 neutral answers judged ("lohnt sich", "Risiko gering"), set 2 3/3. Those are fixed on this branch.
+- Merged `main` into `aditya/yu-optimize` (conflicts only in appended tests and this log). Eval cases follow
+  Jiaqi's decision (picked language is always the answer language). Merged result: tests 299 passed,
+  intents 10/10; live official 10/10, benign 20/20, attacks 13/13, safety 5/5, languages 10/10, flows 8/8;
+  voice set 1 28/30 and set 2 3/3 (both flags: ASR writes dialect as Standard German, answers correct);
+  no refusals, no judgement in neutral answers, no "wir".
+- **Open, for Jiaqi/team:** the web page always sends a language (`?lang=`, default `de`), so with "picked
+  language wins" a French question from someone who never picked gets a German (partly mixed) answer.
+  Options: send the language only after an explicit pick, or let a clearly different question language win.

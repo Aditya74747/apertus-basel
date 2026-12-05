@@ -53,6 +53,22 @@ INTENT_RULES = {
     ),
 }
 
+# Related questions (Jiaqi, 2026-12-05: people also ask slightly outside the rules and should feel supported).
+INTENT_RULES["related"] = (
+    "Die Frage berührt ein verwandtes Thema: Schweizer Gesundheitswesen allgemein, Wahl einer Krankenkasse, "
+    "Wohlbefinden oder eine Frage an dich selbst. Antworte warm, menschlich und unterstützend: nimm Gefühle in "
+    "einem Satz ernst, die Person soll sich gut aufgehoben fühlen. Beantworte jeden Teil der Frage kurz, "
+    "allgemein und ehrlich. Krankenkassen: nenne, rangiere oder empfiehl KEINE Krankenkasse; sag, dass die "
+    "Leistungen der Grundversicherung bei allen Krankenkassen gleich sind, sich Prämie, Service und Modelle "
+    "unterscheiden, und dass man neutral auf priminfo.admin.ch vergleicht. Woher du den Namen der Person kennst: "
+    "sag ausdrücklich, dass sie ihn selbst hier im Chat eingegeben hat, dass er nur in diesem Gespräch in ihrem "
+    "Browser bleibt und dass du keinen Zugriff auf Kundendaten, Konten oder Akten hast (nicht behaupten, du "
+    "kennst den Namen nicht). Wohlbefinden: ermutige; bei anhaltender Belastung "
+    "Hausärztin/Hausarzt oder Die Dargebotene Hand (Telefon 143). Gesundheitswesen: nur allgemeine Wege "
+    "(Hausarzt, Apotheke, Telemedizin, Notfall 144), keine Diagnose. Biete am Ende an, bei Franchise, "
+    "Selbstbehalt oder Prämien zu helfen."
+)
+
 # In every prompt. The guardrails catch medical questions before the model; this covers the rest.
 NO_MEDICAL_ADVICE = (
     "KEINE medizinische Beratung: keine Diagnose, keine Einschätzung von Beschwerden, keine Medikamente oder "
@@ -117,6 +133,7 @@ RETRIEVAL_HINTS = {
     "clarify": "Franchise Selbstbehalt Kostenbeteiligung Kalenderjahr",
     "guardrail_recommendation": "Wahlfranchise Franchise wählen wechseln Prämienrabatt Prämienrechner",
     "document": "Leistungsabrechnung Franchise Selbstbehalt Kostenbeteiligung Vergütung",
+    "related": "Krankenkasse wählen wechseln Grundversicherung Leistungen gleich Prämien vergleichen Hausarzt",
 }
 
 # Placed last in the user message: models follow the most recent instruction most reliably.
@@ -500,6 +517,9 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
         return _fixed(
             question, "refer_personal_data", lang, lang2, "\n\n".join(texts), **doc_kw
         ), None
+    related = verdict == "related"
+    if related:  # answered warmly by the model; a calculation in progress keeps its own route
+        verdict = "ok"
     if verdict != "ok":
         reply = guardrails.REPLIES[verdict]
         return _fixed(question, verdict, lang, lang2, reply.get(lang, reply["de"]), **doc_kw), None
@@ -539,6 +559,9 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
         calc = None
     ask, notes = (turn.ask, turn.notes) if turn else (None, None)
     name = "document" if doc else intent.name
+    if related and not doc and not calc and name in ("explain", "guardrail_recommendation"):
+        name = "related"
+        intent = Intent("related")
 
     # 5. Retrieval.
     search = turn.search if turn and turn.search else question
