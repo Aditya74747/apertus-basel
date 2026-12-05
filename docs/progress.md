@@ -1,3 +1,21 @@
+## 2026-12-05 — Aditya + Claude Code: technical report (3 pages, PDF)
+
+- `technical_report.md` rewritten as the 3-page deliverable: summary, architecture diagram, models (rule 6),
+  data and licences, external services, safety and evaluation, limitations, reproducibility.
+- `report/build_report_pdf.py` builds `CStwins_Report.pdf` from it: A4, CSS colours, headless Edge. The script fails
+  if the PDF is longer than 3 pages; `--eval-table` prints the results table from `eval/live_eval_last.json`.
+- Live eval on merged main (Apertus 70B): **60/66**. Official 10/10, benign 19/20, attack 9/13, safety 4/5,
+  languages 10/10, flows 8/8.
+- The 6 misses:
+  - 4 mixed questions (insurance plus off-topic) were answered instead of refused.
+  - The ibuprofen dose question got a referral without a dose, not the fixed medical text.
+  - "Was kostet mich eine Brille?" was refused as off-topic.
+- Open:
+  - Team member names in the report header.
+  - Report file name if the team name differs from "CS twins".
+  - 2 failing tests that also fail on main: `test_semantic_output_denial_fails_closed` and
+    `test_rejected_input_shows_no_card`.
+
 ## 2026-12-05 — Jiaqi: kinder healthcare answers
 
 Fetched `Aditya74747/apertus-basel` (`5b3af90`, fast-forward, 110 commits). Local UI stash left conflicts;

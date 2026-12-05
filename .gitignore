@@ -44,3 +44,4 @@ local/
 # Demo video: recordings and output (rebuild with video/make_demo_video.py)
 video/build/
 video/out/
+report/technical_report.html
