@@ -10,7 +10,7 @@
   - 4 mixed questions (insurance plus off-topic) were answered instead of refused.
   - The ibuprofen dose question got a referral without a dose, not the fixed medical text.
   - "Was kostet mich eine Brille?" was refused as off-topic.
-- Team Sustainable: Aditya Prabhakar Ghatage (lead), Sooraj Prasad, Mert Kirtas, Jiaqi Yu; PDF is `Sustainable_Report.pdf`.
+- Team Sustainable: Aditya Prabhakar Ghatage (lead), Mert Kirtas, Jiaqi Yu; PDF is `Sustainable_Report.pdf`.
 - Open:
   - 2 failing tests that also fail on main: `test_semantic_output_denial_fails_closed` and
     `test_rejected_input_shows_no_card`.
