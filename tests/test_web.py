@@ -128,14 +128,17 @@ def test_transcribe_detects_the_spoken_language_first(client, monkeypatch):
     assert post("en") == {"text": "What is the deductible", "language": "en"} and calls == [None, "en"]
 
 
-def test_german_question_in_english_mode_is_answered_in_german(monkeypatch):
+def test_german_question_in_english_mode_is_answered_in_english(monkeypatch):
+    # Jiaqi: "if you choose the language then you want the answer in that language, but you can ask in any".
     from css_voicebot.config import settings
     from css_voicebot.conversation import Conversation, respond_stream
 
     monkeypatch.setattr(type(settings), "llm_configured", property(lambda self: False), raising=False)
     conv = Conversation()
-    next(respond_stream(conv, "Was ist der Unterschied zwischen Franchise und Selbstbehalt?", ui_lang="en"), None)
-    assert conv.lang == "de"
+    a = None
+    for a in respond_stream(conv, "Was ist der Unterschied zwischen Franchise und Selbstbehalt?", ui_lang="en"):
+        pass
+    assert conv.lang == "en" and a.lang == "en" and a.intent == "explain"
 
 
 def test_transcribe_rejects_oversized_upload_before_asr(client, monkeypatch):
