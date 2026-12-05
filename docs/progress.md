@@ -353,3 +353,6 @@ when CUDA DLLs are missing.
 - Branch cleanup: deleted 8 `aditya/*` branches already merged into main.
 - Open: answers are buffered (checked before display), so no token streaming; glasses answer for adults
   imprecise (knowledge base); clarify sometimes asks for all missing values in one question.
+- Follow-up: `features.md` updated (status of every feature, new sections 9–13, recommended next steps in 14);
+  `technical_report.md` drafted from the code and measurements (team, demo link, commit still to fill in);
+  AGENTS.md points to the live eval and the Azure document.

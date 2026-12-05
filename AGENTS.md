@@ -67,6 +67,7 @@ uv run css-voicebot ask "Was ist der Selbstbehalt?"
 uv run css-voicebot calc --bill 1000 --franchise 300
 uv run css-voicebot voice data/02_basel_frage02.wav
 uv run css-voicebot eval [--answers]       # intents on the 10 test cases (+ full answers)
+uv run python eval/live_eval.py            # 61 live questions through the full stack (needs the key); read the answers
 uv run css-voicebot asr-eval --backend elevenlabs -v   # or whisper: WER, latency, intent per dialect
 uv run css-voicebot ui [--share]           # browser demo; --share = public HTTPS link + QR code
 uv run pytest                              # voicebot + scraper tests
@@ -94,7 +95,8 @@ Without `LLM_API_KEY` the bot runs offline and prints intent, calculation and re
 | `scraper/` | crawler + curation + `build-rag` + `publish` (writes `knowledge/`); raw crawl in `scraper/data/` is git-ignored (~7.7 GB) |
 | `scraper/curated/answers_{de,fr}.md` | hand-written answers with their official sources; merged as tier `core` |
 | `eval/test_questions.jsonl` | the 10 test cases with intent and expected source hints |
-| `docs/` | architecture, deployment (live demo, QR, privacy), progress log |
+| `docs/` | architecture, deployment (live demo, QR, privacy), progress log; `azure-deployment-security.md` = data flow and controls for CSS's Azure tenant |
+| `features.md` | built features, open ideas and the recommended next steps |
 | `technical_report.md` | deliverable, to be filled in (≤ 6 pages as PDF `TeamName_Report.pdf`) |
 
 ## 6. Known pitfalls (learned the hard way)
@@ -105,6 +107,7 @@ Without `LLM_API_KEY` the bot runs offline and prints intent, calculation and re
 - **Model facts:** the 8B model it once claimed "below the franchise you don't pay yourself" (wrong). The clarify prompt now states the core rule explicitly. Always read real outputs after prompt changes.
 - **Amounts from speech:** ElevenLabs writes `1.000 Franken`; the parser once read that as CHF 1. Covered by tests now; add a test for any new format.
 - **Router overfits:** the regex rules were written against the 10 known questions (10/10). Paraphrases fail, e.g. "Muss ich die selber bezahlen?" → `explain` instead of `clarify`. An Apertus-based classifier is an open task.
+- **Guardrails that refuse good answers cost as much as leaks.** The answer check (`check_answer`) is tuned on 51 texts (0 false alarms, 0 misses with 70B; the 8B missed 3/30), so keep `GUARD_MODEL` on 70B. After changing a guard prompt, rerun `eval/live_eval.py` and look at `rejected_by_output_check`.
 - **The CSS page "Kostenbeteiligung" contains a franchise recommendation.** Never let the bot repeat it.
 - **Windows + Whisper GPU:** CUDA loads but `cublas64_12.dll` is missing at run time → automatic CPU fallback (~19 s per question). PyAV 19 broke faster-whisper's decoder → we decode audio ourselves (`_load_16k`).
 - **Hugging Face downloads stall at 0 bytes** (Xet backend): set `HF_HUB_DISABLE_XET=1`.
