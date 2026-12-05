@@ -208,7 +208,7 @@
   .bot p { margin:0 0 8px; } .bot p:last-child { margin:0; }
   .typing { color:var(--muted); font-style:italic; }
   .tag { display:inline-block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
-  /* Coin rain: the bill pours coins first into the Franchise piggy bank, then 10 % into the Selbstbehalt jar,
+  /* Coin rain: the bill pours coins first into the Franchise penguin, then 10 % into the Selbstbehalt jar,
      the rest to the health insurer. Amounts come from calculator.py; the animation only shows them. */
   .coins { position:relative; height:150px; margin:-2px -2px 8px; border-radius:10px; overflow:hidden;
            background:linear-gradient(180deg,#f3fbfe 0%,#fffaf0 100%); }
@@ -217,6 +217,7 @@
   .coins .bins { position:absolute; left:0; right:0; bottom:6px; display:grid; grid-template-columns:repeat(3,1fr); text-align:center; }
   .coins .bin { display:flex; flex-direction:column; align-items:center; gap:1px; font-size:11.5px; color:var(--muted); line-height:1.2; }
   .coins .bin .ic { font-size:30px; line-height:1; transition:transform .15s; }
+  .coins .bin .ic img { width:34px; height:34px; display:block; border-radius:50%; }
   .coins .bin.bump .ic { transform:scale(1.22) rotate(-6deg); }
   .coins .bin b { color:var(--ink); font-size:13px; font-variant-numeric:tabular-nums; }
   .coin { position:absolute; left:0; top:0; width:20px; height:20px; border-radius:50%; pointer-events:none;
@@ -770,7 +771,8 @@ function greet() {
   renderMemory(null);
 }
 
-const BIN_ICON = ["🐷", "🫙", "🛡️"];
+// The franchise is saved up in the penguin (Claris or Claus, whoever is talking), not in a piggy bank.
+const BIN_ICON = [() => `<img src="/static/penguin-${pal}.svg" alt="">`, () => "🫙", () => "🛡️"];
 // Coins per part, 12 in all, in proportion to the amounts (every part that is not zero gets at least one).
 function coinSplit(c) {
   const parts = [c.franchise_part, c.selbstbehalt_part, c.insurer_total].map(x => Math.max(0, +x || 0));
@@ -781,7 +783,7 @@ function coinSplit(c) {
 function coinStage(c) {
   const names = [T.franchisePart, T.sbPart, T.insurerPart];
   return `<div class="coins" aria-hidden="true"><span class="src">🧾 CHF ${chf(c.bill)}</span><div class="bins">` +
-    names.map((nm, i) => `<div class="bin"><span class="ic">${BIN_ICON[i]}</span><span>${esc(nm)}</span><b data-i="${i}">CHF ${chf([c.franchise_part, c.selbstbehalt_part, c.insurer_total][i])}</b></div>`).join("") +
+    names.map((nm, i) => `<div class="bin"><span class="ic">${BIN_ICON[i]()}</span><span>${esc(nm)}</span><b data-i="${i}">CHF ${chf([c.franchise_part, c.selbstbehalt_part, c.insurer_total][i])}</b></div>`).join("") +
     "</div></div>";
 }
 function runCoins(box, c) {

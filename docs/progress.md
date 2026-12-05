@@ -550,3 +550,18 @@ when CUDA DLLs are missing.
   300–2500, child 0–600), drag the year's medical costs 0–10'000, and the split updates live, with a
   "cap reached" note. Numbers from `calculator.py` via `GET /api/whatif` (no LLM, nothing stored). Costs only,
   no premiums, so it shows how the rules work and never which franchise is better (no recommendation).
+
+### 2026-12-05 · Aditya + Claude · Demo video v2 (persona Max, CSS blue, penguin savings)
+- Video (`video/make_demo_video.py`, 2:01, 1080p), changed after Aditya's review:
+  - flat background in the exact CSS blue #00A5DF (= the penguins' colour in `penguin3d.js`), navy #00327D
+    for highlights, no underline;
+  - opening: "CSS" → the SS light up and hop like twins → one S spins away → "CS twin";
+  - persona Max (24, studies in Basel, works on the side, a bit stressed) asks about his own bill
+    (franchise 1500, 1200 paid, bill 900 → CHF 360 / insurer 540);
+  - ending: the summary sheet in the phone next to "Max's bill, explained" (numbers from `calculator.py`).
+- App: the franchise coins now fall into the penguin (Claris/Claus) instead of a piggy bank; the summary
+  board's "piggybank" sticker is now a penguin savings bank (name kept, so Apertus' icon choice still works).
+- Prompt (`INTENT_RULES["calculate"]`): if the person mentions stress, worry or tight money, start with one
+  short, genuine half-sentence and end with a next step; numbers stay complete. Max now gets "Hoi Max, ich
+  verstehe, dass das gerade stressig ist …". Tests 304 passed, intents 10/10, live official 10/10.
+- Open: the answer sometimes switches from "du" to "Sie" mid-answer when the person uses "du".

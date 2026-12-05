@@ -22,7 +22,7 @@ ICONS = {
     "money": "💰", "bill": "🧾", "doctor": "🩺", "hospital": "🏥", "calendar": "📅", "shield": "🛡️",
     "scale": "⚖️", "law": "📜", "idea": "💡", "warning": "⚠️", "phone": "📞", "person": "👤",
     "family": "👨‍👩‍👧", "child": "🧒", "pill": "💊", "chart": "📊", "check": "✅", "question": "❓",
-    "swiss": "🇨🇭", "insurance": "🏛️", "calculator": "🧮", "piggybank": "🐷", "clock": "⏰", "lock": "🔒",
+    "swiss": "🇨🇭", "insurance": "🏛️", "calculator": "🧮", "piggybank": "🐧", "clock": "⏰", "lock": "🔒",
     "search": "🔎", "handshake": "🤝", "document": "📄", "percent": "💯", "stop": "🛑", "heart": "❤️",
 }
 MARKERS = ["#fde68a", "#bfdbfe", "#bbf7d0", "#fbcfe8", "#ddd6fe"]

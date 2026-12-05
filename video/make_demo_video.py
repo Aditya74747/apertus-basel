@@ -1,12 +1,13 @@
 """Make the ~2-minute 1080p demo video for CS twins (Claris & Claus).
 
 The storyboard:
-  1. "CSS" in white on CSS navy (colours of css.ch)
-  2. the two S light up as the twins (underlined), then "CSS twin"
+  1. "CSS" in white on the CSS blue (= the penguins' colour)
+  2. the SS light up and hop like twins; one S jumps away and "twin" bounces in: "CS twin"
   3. the penguins: "Hey, I'm Claris" / "Hey, I'm Claus"
   4. "We are CS twins. We are here to help you and make sure you feel great.
      Ask us anything about your health insurance."
-  5. product demo, chat, in a phone frame
+  5. product demo, chat, in a phone frame: the persona Max (24, studies in Basel, works on the side,
+     a bit stressed) asks about his own bill
   6. product demo, call (voice mode), in a phone frame
   7. end of the chat: the summary sheet in the phone, next to the user's own bill as one picture
   8. outro
@@ -54,18 +55,24 @@ sys.path.insert(0, str(ROOT / "src"))
 W, H, FPS = 1920, 1080, 30
 # Colours of css.ch (read from the live page's computed styles): navy #00327D is the brand colour,
 # #00A4E0 the cyan of the header, #0078BB the link blue, #4D70A4 the secondary blue, #F2F2ED the sand.
-BLUE = (0, 50, 125)          # CSS navy; also the backdrop the penguins are recorded on
+BG = (0, 165, 223)           # CSS blue = Claris & Claus (penguin3d.js BLUE 0x00a5df): the background
+NAVY = (0, 50, 125)          # CSS navy: highlights
+BLUE = NAVY                  # backdrop the penguins are recorded on (must differ from their body colour)
 BLUE_DARK = (0, 26, 70)
 WHITE = (255, 255, 255)
-ACCENT = (0, 164, 224)       # CSS cyan
+ACCENT = NAVY
+SOFT = (232, 246, 253)       # secondary text on the blue
 LINK = (0, 120, 187)
 MID = (77, 112, 164)
 SAND = (242, 242, 237)
 
 # The call-demo question: Swiss German, synthetic voice (ElevenLabs), from data/.
 CALL_AUDIO = ROOT / "data" / "elevenlabs synthetic data" / "ElevenLabs_audio_elevenlabs-v4_Mini Franchise _2026-12-05T08_14_05.mp3"
-CHAT_Q1 = ("Ich bin Studentin und habe die Franchise 1500 Franken. Dieses Jahr habe ich schon 1200 Franken "
-           "selber bezahlt. Jetzt kam eine Rechnung über 900 Franken. Wie viel muss ich noch zahlen?")
+# The persona: Max, 24, studies in Basel and works on the side; his own numbers and his own mood.
+PERSONA = "Max"
+CHAT_Q1 = ("Hoi, ich bin Max, 24, ich studiere in Basel und arbeite nebenbei. Meine Franchise ist 1500 Franken "
+           "und dieses Jahr habe ich schon 1200 Franken selber bezahlt. Jetzt kam eine Rechnung über 900 Franken "
+           "und ehrlich gesagt bin ich etwas gestresst. Wie viel muss ich noch zahlen?")
 CHAT_CASE = {"bill": 900.0, "franchise": 1500.0, "paid": 1200.0}   # the numbers in CHAT_Q1
 CHAT_Q2 = "Welche Franchise empfehlen Sie mir?"
 VO_LINES = [  # (key, penguin, text): English voice-over for the title cards
@@ -176,6 +183,7 @@ async def capture(base: str, channel: str) -> None:
     frames: list[tuple[float, str]] = []
     marks: dict[str, float] = {}
     events: list[dict] = []
+    answers: list[str] = []   # the chat answers as shown, saved for checking
 
     def mark(name: str) -> None:
         marks[name] = time.time()
@@ -224,7 +232,7 @@ async def capture(base: str, channel: str) -> None:
         mark("intro")
         await page.wait_for_timeout(2200)
         await page.click("#nick")
-        await page.keyboard.type("Lea", delay=140)
+        await page.keyboard.type(PERSONA, delay=140)
         await page.wait_for_timeout(500)
         await page.click("input[name=pal][value=claris] + span")
         await page.wait_for_timeout(500)
@@ -248,8 +256,9 @@ async def capture(base: str, channel: str) -> None:
         await idle()
         await page.wait_for_timeout(600)
         # Read through the answer from its top while Claris speaks, then open the sources.
+        answers.append(await page.evaluate("() => [...document.querySelectorAll('#log .bot')].pop().innerText"))
         await page.evaluate("""() => { const b = [...document.querySelectorAll('#log .bot')].pop();
-            log.style.scrollBehavior = 'auto'; log.scrollTop = b.offsetTop - 70; }""")
+            log.style.scrollBehavior = 'auto'; b.scrollIntoView({ block: 'start' }); }""")
         await page.wait_for_timeout(3500)
         for _ in range(16):
             await page.evaluate("() => { log.scrollTop += 14; }")
@@ -277,8 +286,9 @@ async def capture(base: str, channel: str) -> None:
         mark("ans2")
         await idle()
         await page.wait_for_timeout(600)
+        answers.append(await page.evaluate("() => [...document.querySelectorAll('#log .bot')].pop().innerText"))
         await page.evaluate("""() => { const b = [...document.querySelectorAll('#log .bot')].pop();
-            log.scrollTop = b.offsetTop - 70; }""")
+            b.scrollIntoView({ block: 'start' }); }""")
         await page.wait_for_timeout(7000)
         mark("chat_end")
 
@@ -328,7 +338,7 @@ async def capture(base: str, channel: str) -> None:
         await page.locator("#sumBoard").screenshot(path=str(BUILD / "summary.png"))
         await browser.close()
 
-    (BUILD / "capture.json").write_text(json.dumps({"frames": frames, "marks": marks, "events": events}, indent=1))
+    (BUILD / "capture.json").write_text(json.dumps({"frames": frames, "marks": marks, "events": events, "answers": answers}, indent=1))
     print(f"  {len(frames)} frames, {len(events)} audio events")
 
 
@@ -429,25 +439,12 @@ def ease_back(t: float, s: float = 1.7) -> float:
     return 1 + t * t * ((s + 1) * t + s)
 
 
-AW, AH = 320, 180
-_YY, _XX = np.mgrid[0:AH, 0:AW].astype(np.float32)
-_YY /= AH
-_XX /= AW
-_TOP, _BOTTOM = np.array((0, 50, 125), np.float32), np.array((0, 22, 62), np.float32)
-_BASE = _TOP * (1 - _YY[..., None]) + _BOTTOM * _YY[..., None]
-_VIGNETTE = 1 - 0.42 * (((_XX - 0.5) * 1.3) ** 2 + (_YY - 0.5) ** 2)
+_FLAT = np.full((H, W, 3), BG, np.uint8)
 
 
 def aurora(t: float, calm: float = 1.0) -> np.ndarray:
-    img = _BASE.copy()
-    lights = [(LINK, 0.25 + 0.09 * math.sin(t * 0.23), 0.32 + 0.12 * math.cos(t * 0.19), 0.30, 0.80),
-              (ACCENT, 0.76 + 0.08 * math.cos(t * 0.21 + 1), 0.72 + 0.10 * math.sin(t * 0.17), 0.26, 0.55),
-              (MID, 0.55 + 0.12 * math.sin(t * 0.13 + 2), 0.10 + 0.07 * math.cos(t * 0.29), 0.22, 0.50)]
-    for col, cx, cy, r, k in lights:
-        g = np.exp(-(((_XX - cx) * 16 / 9) ** 2 + (_YY - cy) ** 2) / (2 * r * r)) * k * calm
-        img += (np.array(col, np.float32) - img) * g[..., None]
-    img *= _VIGNETTE[..., None]
-    return cv2.resize(np.clip(img, 0, 255).astype(np.uint8), (W, H), interpolation=cv2.INTER_CUBIC)
+    """The background: the exact CSS / penguin blue, flat."""
+    return _FLAT.copy()
 
 
 def blend(base: np.ndarray, rgba: np.ndarray, x: int, y: int, alpha: float = 1.0) -> np.ndarray:
@@ -487,13 +484,15 @@ def text_layer(s: str, weight: str, size: int, fill=WHITE) -> Image.Image:
 
 
 def put(base: np.ndarray, layer: Image.Image, cx: float, cy: float, alpha: float = 1.0, blur: float = 0.0,
-        scale: float = 1.0, glow: tuple | None = None) -> np.ndarray:
-    """Paste a layer centred at (cx, cy), with optional blur, scale and a soft coloured glow behind it."""
+        scale: float = 1.0, glow: tuple | None = None, rotate: float = 0.0) -> np.ndarray:
+    """Paste a layer centred at (cx, cy), with optional blur, scale, rotation and a soft glow behind it."""
     if alpha <= 0.003:
         return base
     im = layer
     if abs(scale - 1) > 0.002:
         im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.LANCZOS)
+    if abs(rotate) > 0.2:
+        im = im.rotate(rotate, resample=Image.BICUBIC, expand=True)
     if glow:
         g = Image.new("RGBA", im.size, tuple(glow[0]) + (0,))
         g.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(glow[2])).point(lambda v: int(v * glow[1])))
@@ -550,7 +549,7 @@ def penguin_cutout(pen: Track, t: float, pal: str) -> Image.Image:
             _MATTE.clear()
         x = PEN_DIVS[pal]
         arr = np.asarray(pen.at(t).crop((x - 300, 0, x + 300, PEN_VIEW[1]))).astype(np.float32)
-        blue = np.array(BLUE, np.float32)
+        blue = np.array(BLUE, np.float32)   # the recording backdrop
         a = np.clip((np.abs(arr - blue).sum(-1) - 14) / 70, 0, 1)[..., None]
         rgb = np.clip((arr - (1 - a) * blue) / np.maximum(a, 1e-3), 0, 255)   # remove the blue fringe
         _MATTE[key] = Image.fromarray(np.dstack([rgb, a * 255]).astype(np.uint8), "RGBA")
@@ -563,50 +562,61 @@ CS_SIZE = 290
 
 
 def scene_cs(t: float, base: np.ndarray) -> np.ndarray:
-    """'CSS' rises in; the two S light up in CSS cyan as the twins, underlined; then 'twin' types on."""
+    """'CSS' rises in. The SS turn navy and hop like twins; the second S jumps off with a spin and 'twin'
+    bounces in: 'CS twin'."""
     fb, fl = font("black", CS_SIZE), font("light", CS_SIZE)
-    letters = [("C", fb.getlength("C")), ("S", fb.getlength("S")), ("S", fb.getlength("S"))]
+    w_c, w_s = fb.getlength("C"), fb.getlength("S")
     w_t = [fl.getlength(c) for c in "twin"]
-    gap, cy = 70, H / 2 - 20
+    gap, cy = 64, H / 2 - 20
+    shadow = (NAVY, 0.35, 22)
+    k_away = ease((t - 4.4) / 0.9)                  # second S leaves
     k_twin = ease((t - 4.7) / 0.9)                  # room for "twin"
-    k_out = ease((t - 9.35) / 0.65)                 # exit: blur up and fade
-    w_css = sum(w for _, w in letters)
-    x = W / 2 - (w_css + (gap + sum(w_t)) * k_twin) / 2
+    k_out = ease((t - 9.35) / 0.65)
     alpha_all, blur_all, dy_all = 1 - k_out, 14 * k_out, -40 * k_out
-    glow = ((0, 140, 230), 0.55, 26)
-    cyan_glow = (ACCENT, 0.85, 30)
+    width = w_c + w_s + w_s * (1 - k_away) + (gap + sum(w_t)) * k_twin
+    x = W / 2 - width / 2
 
-    lx = x
-    for i, (ch, w_) in enumerate(letters):
-        k = ease((t - 0.25 - 0.18 * i) / 0.95)
-        spread = (1 - k) * (i - 1) * 110
-        cx, cy_ = lx + w_ / 2 + spread, cy + (1 - k) * 130 + dy_all
-        tint = ease((t - 2.5 - 0.35 * (i - 1)) / 0.5) if i else 0.0     # the twins: S, then S
-        pop = 1 + 0.07 * math.sin(math.pi * clamp01((t - 2.5 - 0.35 * (i - 1)) / 0.5)) if i else 1.0
-        blur = (1 - k) * 22 + blur_all
-        put(base, text_layer(ch, "black", CS_SIZE), cx, cy_, alpha=k * alpha_all * (1 - tint), blur=blur,
-            scale=pop, glow=glow if k > 0.2 else None)
-        if tint > 0:
-            put(base, text_layer(ch, "black", CS_SIZE, ACCENT), cx, cy_, alpha=k * alpha_all * tint, blur=blur,
-                scale=pop, glow=cyan_glow)
-        lx += w_
-    # "twin", letter by letter
-    tx = x + w_css + gap
+    def hop(start: float, height: float = 60) -> float:      # one little jump
+        u = (t - start) / 0.42
+        return -height * math.sin(math.pi * u) if 0 <= u <= 1 else 0.0
+
+    def navy(start: float, end: float) -> float:              # highlight in, then (optionally) out
+        return ease((t - start) / 0.35) * (1 - ease((t - end) / 0.4))
+
+    # C
+    k = ease((t - 0.25) / 0.95)
+    put(base, text_layer("C", "black", CS_SIZE), x + w_c / 2 - (1 - k) * 110, cy + (1 - k) * 130 + dy_all,
+        alpha=k * alpha_all, blur=(1 - k) * 22 + blur_all, glow=shadow)
+    # first S: highlighted, hops, tilts towards its twin, turns white again when it becomes "CS"
+    k = ease((t - 0.43) / 0.95)
+    s1x = x + w_c + w_s / 2
+    s1y = cy + (1 - k) * 130 + dy_all + hop(2.4) + hop(3.25, 40) + hop(3.8, 30)
+    tilt1 = -8 * math.sin(math.pi * clamp01((t - 3.8) / 0.5))
+    n1 = navy(2.2, 5.0)
+    put(base, text_layer("S", "black", CS_SIZE), s1x, s1y, alpha=k * alpha_all * (1 - n1),
+        blur=(1 - k) * 22 + blur_all, glow=shadow, rotate=tilt1)
+    put(base, text_layer("S", "black", CS_SIZE, NAVY), s1x, s1y, alpha=k * alpha_all * n1, blur=blur_all,
+        glow=((255, 255, 255), 0.45, 24), rotate=tilt1)
+    # second S: highlighted, hops, then jumps away up and to the right with a spin
+    k = ease((t - 0.61) / 0.95)
+    s2x = x + w_c + w_s + w_s / 2 + (1 - k) * 110 + k_away * 520
+    s2y = cy + (1 - k) * 130 + dy_all + hop(2.65) + hop(3.45, 40) + hop(3.8, 30) - 300 * math.sin(math.pi * k_away * 0.6)
+    tilt2 = 8 * math.sin(math.pi * clamp01((t - 3.8) / 0.5)) - 360 * k_away
+    if k_away < 0.98:
+        n2 = navy(2.45, 99)
+        a2 = k * alpha_all * (1 - k_away)
+        put(base, text_layer("S", "black", CS_SIZE), s2x, s2y, alpha=a2 * (1 - n2), blur=(1 - k) * 22 + blur_all,
+            glow=shadow, rotate=tilt2, scale=1 - 0.6 * k_away)
+        put(base, text_layer("S", "black", CS_SIZE, NAVY), s2x, s2y, alpha=a2 * n2, glow=((255, 255, 255), 0.45, 24),
+            rotate=tilt2, scale=1 - 0.6 * k_away)
+    # "twin": letters drop in one by one with a bounce, in CSS navy
+    tx = x + w_c + w_s + w_s * (1 - k_away) + gap
     for i, (c, w_) in enumerate(zip("twin", w_t)):
-        k = ease((t - 4.9 - 0.11 * i) / 0.6)
-        put(base, text_layer(c, "light", CS_SIZE), tx + w_ / 2, cy + (1 - k) * 50 + dy_all, alpha=k * alpha_all,
-            blur=(1 - k) * 10 + blur_all)
+        k = ease_back((t - 4.9 - 0.13 * i) / 0.55, 2.2)
+        settle = hop(6.4 + 0.12 * i, 22)
+        put(base, text_layer(c, "light", CS_SIZE, NAVY), tx + w_ / 2, cy - (1 - k) * 160 + dy_all + settle,
+            alpha=clamp01(k * 2) * alpha_all, blur=blur_all, glow=((255, 255, 255), 0.35, 20))
         tx += w_
-    # underline under the twins (SS), sweeping in with a glow
-    u = ease((t - 3.3) / 0.7)
-    if u > 0 and alpha_all > 0:
-        x0 = x + letters[0][1] + 8
-        length = (letters[1][1] + letters[2][1] - 16) * u
-        bar = Image.new("RGBA", (int(length) + 120, 140), (0, 0, 0, 0))
-        ImageDraw.Draw(bar).rounded_rectangle((60, 60, 60 + length, 80), radius=10, fill=ACCENT + (255,))
-        y = int(cy + CS_SIZE * 0.52 - 70 + dy_all)
-        blend(base, to_rgba(bar.filter(ImageFilter.GaussianBlur(16))), int(x0 - 60), y, 0.9 * alpha_all)
-        blend(base, to_rgba(bar), int(x0 - 60), y, alpha_all)
     return base
 
 
@@ -632,6 +642,16 @@ def bubble(base: np.ndarray, cx: float, y: float, s: str, k: float) -> None:
 
 
 PEN_Y = 330   # top of the penguin recording on the penguin card
+_HALO: dict = {}
+
+
+def halo(size: int) -> Image.Image:
+    """Soft white disc: lifts the blue penguins off the blue background."""
+    if size not in _HALO:
+        im = Image.new("RGBA", (size + 200, size + 200), (255, 255, 255, 0))
+        ImageDraw.Draw(im).ellipse((100, 100, 100 + size, 100 + size), fill=(255, 255, 255, 150))
+        _HALO[size] = im.filter(ImageFilter.GaussianBlur(40))
+    return _HALO[size]
 
 
 def scene_penguins(t: float, base: np.ndarray, pen: Track, tl: dict) -> np.ndarray:
@@ -640,6 +660,7 @@ def scene_penguins(t: float, base: np.ndarray, pen: Track, tl: dict) -> np.ndarr
         if k <= 0.01:
             continue
         cut = penguin_cutout(pen, t, pal)
+        put(base, halo(520), PEN_DIVS[pal], PEN_Y + cut.height / 2 + 20, alpha=clamp01(k * 1.5) * 0.55, scale=0.7 + 0.3 * k)
         put(base, cut, PEN_DIVS[pal], PEN_Y + cut.height / 2 + (1 - min(k, 1)) * 80, alpha=clamp01(k * 1.5),
             scale=0.7 + 0.3 * k)
     bubble(base, PEN_DIVS["claris"], 250, "Hey, I'm Claris", ease_back((t - tl["claris"]) / 0.45))
@@ -655,6 +676,7 @@ HIGHLIGHT = {"CS", "twins.", "feel", "great.", "health", "insurance."}
 def penguin_pair(base: np.ndarray, pen: Track, t: float, cy: float, scale: float, alpha: float = 1.0) -> None:
     for pal, dx in (("claris", -1), ("claus", 1)):
         cut = penguin_cutout(pen, t, pal)
+        put(base, halo(520), W / 2 + dx * cut.width * scale * 0.52, cy + 20 * scale, alpha=alpha * 0.5, scale=scale)
         put(base, cut, W / 2 + dx * cut.width * scale * 0.52, cy, alpha=alpha, scale=scale)
 
 
@@ -671,7 +693,7 @@ def scene_tagline(t: float, base: np.ndarray, pen: Track, tl: dict) -> np.ndarra
         per = tl["vlen"][key] * 0.8 / len(words)
         for j, (w_, ww) in enumerate(zip(words, widths)):
             k = ease((t - start - j * per) / 0.4)
-            colour = (90, 200, 245) if w_ in HIGHLIGHT else WHITE
+            colour = NAVY if w_ in HIGHLIGHT else WHITE
             layer = text_layer(w_, weight, size, colour)
             # centre of the ink box: the layer is padded, so place it by its own centre
             put(base, layer, x + ww / 2, y + size * 0.55 + (1 - k) * 28, alpha=k, blur=(1 - k) * 8)
@@ -695,21 +717,20 @@ def info_panel(t: float) -> np.ndarray:
     x, y = 110, 170
     f = font("bold", 28)
     step = "YOUR QUESTION, IN ONE PICTURE"
-    d.rounded_rectangle((x, y, x + f.getlength(step) + 44, y + 50), radius=25, fill=ACCENT + (45,),
-                        outline=ACCENT + (220,), width=2)
-    d.text((x + 22, y + 25), step, font=f, fill=(120, 215, 250, 255), anchor="lm")
-    d.text((x, y + 80), "The student’s bill, explained", font=font("black", 64), fill=WHITE + (255,))
+    d.rounded_rectangle((x, y, x + f.getlength(step) + 44, y + 50), radius=25, fill=NAVY + (255,))
+    d.text((x + 22, y + 25), step, font=f, fill=WHITE + (255,), anchor="lm")
+    d.text((x, y + 84), "Max’s bill, explained", font=font("black", 54), fill=WHITE + (255,))
     d.text((x, y + 170), f"Franchise CHF {chf_text(c.franchise)}  ·  already paid CHF {chf_text(c.franchise_used_before)}",
-           font=font("regular", 34), fill=(205, 222, 245, 255))
+           font=font("regular", 34), fill=SOFT + (255,))
     d.text((x, y + 214), f"New bill: CHF {chf_text(c.bill)}", font=font("semi", 34), fill=WHITE + (255,))
 
     # glass card with the bar
-    cx0, cy0, cx1, cy1 = x, y + 290, x + 820, y + 640
-    d.rounded_rectangle((cx0, cy0, cx1, cy1), radius=28, fill=(255, 255, 255, 22), outline=(255, 255, 255, 60), width=2)
-    parts = [("Rest of the franchise", c.franchise_part, ACCENT), ("Selbstbehalt 10 %", c.selbstbehalt_part, (140, 220, 250)),
-             ("CSS pays", c.insurer_total, SAND)]
+    cx0, cy0, cx1, cy1 = x, y + 290, x + 800, y + 640
+    d.rounded_rectangle((cx0, cy0, cx1, cy1), radius=28, fill=(255, 255, 255, 45), outline=(255, 255, 255, 110), width=2)
+    parts = [("Rest of the franchise", c.franchise_part, NAVY), ("Selbstbehalt 10 %", c.selbstbehalt_part, MID),
+             ("CSS pays", c.insurer_total, WHITE)]
     bx0, bx1, by = cx0 + 40, cx1 - 40, cy0 + 50
-    d.rounded_rectangle((bx0, by, bx1, by + 56), radius=28, fill=(255, 255, 255, 30))
+    d.rounded_rectangle((bx0, by, bx1, by + 56), radius=28, fill=(0, 50, 125, 40))
     pos = bx0
     grow = a(0.4)
     for i, (label, amount, col) in enumerate(parts):
@@ -726,7 +747,7 @@ def info_panel(t: float) -> np.ndarray:
     # the answer, big
     k = a(1.8)
     d.text((x, cy1 + 40), f"You pay CHF {chf_text(c.patient_total)}", font=font("black", 70),
-           fill=(120, 215, 250, int(255 * k)))
+           fill=NAVY + (int(255 * k),))
     d.text((x, cy1 + 130), "Calculated in code, explained by Apertus, nothing stored.", font=font("regular", 32),
            fill=(205, 222, 245, int(255 * a(2.2))))
     return np.array(img)
@@ -736,16 +757,16 @@ def scene_outro(t: float, base: np.ndarray, length: float, pen: Track, tl: dict)
     k = ease_back(t / 0.8, 1.0)
     penguin_pair(base, pen, tl["pen"] + tl["tag"] - 1.8 + min(t, 1.7), 250, 0.62 * (0.8 + 0.2 * k), alpha=clamp01(t / 0.5))
     a = lambda d: ease((t - d) / 0.6)
-    cs, tw_ = text_layer("CS", "black", 150), text_layer("twins", "light", 150)
+    cs, tw_ = text_layer("CS", "black", 150), text_layer("twins", "light", 150, NAVY)
     fb, fl = font("black", 150), font("light", 150)
     w1, w2, gap = fb.getlength("CS"), fl.getlength("twins"), 40
     x0 = W / 2 - (w1 + gap + w2) / 2
-    put(base, cs, x0 + w1 / 2, 590, alpha=a(0.1), blur=(1 - a(0.1)) * 12, glow=(ACCENT, 0.5, 26))
+    put(base, cs, x0 + w1 / 2, 590, alpha=a(0.1), blur=(1 - a(0.1)) * 12, glow=(NAVY, 0.3, 22))
     put(base, tw_, x0 + w1 + gap + w2 / 2, 590, alpha=a(0.3), blur=(1 - a(0.3)) * 12)
     lines = [("Claris & Claus  ·  your health insurance, explained", "semi", 48, WHITE, 0.6, 745),
-             ("Prototype · Hack Apertus Basel 2026 · Powered by Apertus v1.5 (Swiss AI)", "regular", 34, (190, 212, 245), 0.9, 845),
+             ("Prototype · Hack Apertus Basel 2026 · Powered by Apertus v1.5 (Swiss AI)", "regular", 34, SOFT, 0.9, 845),
              ("Official sources  ·  exact maths in code  ·  no recommendations  ·  no personal data", "regular", 30,
-              (190, 212, 245), 1.1, 895)]
+              SOFT, 1.1, 895)]
     for s, wgt, size, colour, d, y in lines:
         put(base, text_layer(s, wgt, size, colour), W / 2, y, alpha=a(d))
     fade = ease((t - (length - 1.0)) / 1.0)
@@ -787,8 +808,8 @@ def caption_layer(title: str, lines: list[str], step: str) -> np.ndarray:
     x, y = 110, 320
     f = font("bold", 28)
     pw = f.getlength(step) + 44
-    d.rounded_rectangle((x, y, x + pw, y + 50), radius=25, fill=ACCENT + (45,), outline=ACCENT + (220,), width=2)
-    d.text((x + 22, y + 25), step, font=f, fill=(120, 215, 250, 255), anchor="lm")
+    d.rounded_rectangle((x, y, x + pw, y + 50), radius=25, fill=NAVY + (255,))
+    d.text((x + 22, y + 25), step, font=f, fill=WHITE + (255,), anchor="lm")
     y += 82
     for line in wrap(d, title, font("black", 76), 800):
         d.text((x, y), line, font=font("black", 76), fill=WHITE + (255,))
@@ -796,7 +817,7 @@ def caption_layer(title: str, lines: list[str], step: str) -> np.ndarray:
     y += 22
     for s in lines:
         for line in wrap(d, s, font("regular", 40), 760):
-            d.text((x, y), line, font=font("regular", 40), fill=(215, 230, 250, 255))
+            d.text((x, y), line, font=font("regular", 40), fill=SOFT + (255,))
             y += 54
         y += 10
     return np.array(img)
@@ -812,12 +833,12 @@ def over(base: np.ndarray, layer: np.ndarray, alpha: float) -> np.ndarray:
 # ------------------------------------------------------------------------------------- the edit
 
 CAPTIONS = {
-    "chat": ("Chat: ask about your own situation", ["Not just the suggested questions: your franchise, what you",
-                                                      "already paid, your bill. In any Swiss language."],
+    "chat": ("Meet Max", ["24, studies in Basel and works on the side.",
+                           "He asks in his own words, about his own bill, and says he is a bit stressed."],
              "PRODUCT DEMO · CHAT"),
-    "calc": ("Your situation, calculated in code", ["CHF 1’200 of the CHF 1’500 franchise already paid:",
-                                                     "CHF 300 franchise + 10 % of the rest = CHF 360.",
-                                                     "Apertus explains, sources one tap away."],
+    "calc": ("Kind, personal and exact", ["Claris greets Max by name and takes his stress seriously.",
+                                           "CHF 300 franchise + 10 % of CHF 600 = CHF 360, calculated in code.",
+                                           "The franchise is saved up in the penguin. Sources one tap away."],
              "PRODUCT DEMO · CHAT"),
     "neutral": ("Neutral, never selling", ["No franchise or insurer is recommended.",
                                            "Instead: the factors, and the official comparison priminfo.admin.ch."],

@@ -100,11 +100,16 @@ DRAW: dict[str, str] = {
         f'<rect x="20" y="13" width="24" height="11" rx="2" fill="{SKY}"/>'
         + "".join(f'<rect x="{x}" y="{y}" width="6" height="5" rx="1.5" fill="{BLUE if (x, y) == (38, 47) else NAVY}" stroke="none"/>'
                   for x in (20, 29, 38) for y in (31, 39, 47))),
+    # Savings are kept in a penguin (our mascots), not a piggy bank: blue body, white belly, coin slot.
     "piggybank": (
-        f'<ellipse cx="31" cy="36" rx="21" ry="16" fill="{PINK}"/><path d="M19 23l-2-8 9 5" fill="{PINK}"/>'
-        f'<rect x="49" y="31" width="9" height="9" rx="3" fill="{PINK}"/><path d="M20 49v7M38 49v7"/>'
-        f'<path d="M26 26h10"/><circle cx="43" cy="31" r="1.8" fill="{NAVY}" stroke="none"/>'
-        f'<circle cx="31" cy="11" r="6" fill="{YELLOW}"/>'),
+        f'<ellipse cx="22" cy="58" rx="6" ry="3" fill="{SKY}"/><ellipse cx="42" cy="58" rx="6" ry="3" fill="{SKY}"/>'
+        f'<path d="M14 36c-5 4-7 10-6 15 4-1 8-5 9-10" fill="{BLUE}"/><path d="M50 36c5 4 7 10 6 15-4-1-8-5-9-10" fill="{BLUE}"/>'
+        f'<ellipse cx="32" cy="36" rx="19" ry="22" fill="{BLUE}"/>'
+        f'<ellipse cx="32" cy="45" rx="11" ry="11" fill="{PAPER}"/>'
+        f'<circle cx="25.5" cy="25" r="4.2" fill="{PAPER}" stroke-width="1.5"/><circle cx="38.5" cy="25" r="4.2" fill="{PAPER}" stroke-width="1.5"/>'
+        f'<circle cx="26" cy="25.5" r="2" fill="{NAVY}" stroke="none"/><circle cx="38" cy="25.5" r="2" fill="{NAVY}" stroke="none"/>'
+        f'<path d="M29 31h6l-3 4z" fill="{YELLOW}" stroke-width="1.5"/><path d="M28 18h8" stroke-width="3"/>'
+        f'<circle cx="32" cy="7" r="5" fill="{YELLOW}"/>'),
     "clock": (
         f'<circle cx="32" cy="33" r="23" fill="{PAPER}"/><path d="M32 20v13l9 6" stroke="{BLUE}" stroke-width="4"/>'
         f'<path d="M12 12l6 5M52 12l-6 5"/>'),
@@ -142,7 +147,7 @@ EMOJI = {
     "💰": "money", "🧾": "bill", "🩺": "doctor", "🏥": "hospital", "📅": "calendar", "🛡️": "shield",
     "⚖️": "scale", "📜": "law", "💡": "idea", "⚠️": "warning", "📞": "phone", "👤": "person",
     "👨‍👩‍👧": "family", "🧒": "child", "💊": "pill", "📊": "chart", "✅": "check", "❓": "question",
-    "🇨🇭": "swiss", "🏛️": "insurance", "🧮": "calculator", "🐷": "piggybank", "⏰": "clock", "🔒": "lock",
+    "🇨🇭": "swiss", "🏛️": "insurance", "🧮": "calculator", "🐷": "piggybank", "🐧": "piggybank", "⏰": "clock", "🔒": "lock",
     "🔎": "search", "🤝": "handshake", "📄": "document", "💯": "percent", "🛑": "stop", "❤️": "heart",
     "🚨": "emergency", "🚑": "emergency", "🆘": "emergency", "☠️": "poison", "💬": "talk",
 }

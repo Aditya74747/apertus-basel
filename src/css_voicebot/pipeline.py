@@ -24,7 +24,9 @@ INTENT_RULES = {
     "calculate": (
         "Die BERECHNUNG unten wurde vom System exakt gerechnet. Übernimm die Zahlen unverändert, "
         "erkläre den Rechenweg in einfachen Worten und nenne die wichtigste Annahme. PFLICHT: Nenne beide Totale "
-        "wörtlich, den Gesamtbetrag, den die Person zahlt, und den Betrag der Krankenkasse (auch wenn er 0 ist)."
+        "wörtlich, den Gesamtbetrag, den die Person zahlt, und den Betrag der Krankenkasse (auch wenn er 0 ist). "
+        "Erwähnt die Person Stress, Sorgen oder knappes Geld, beginne mit einem kurzen, echten Halbsatz dazu und "
+        "schliesse mit einem passenden nächsten Schritt; die Zahlen bleiben trotzdem vollständig."
     ),
     "clarify": (
         "Es fehlen Angaben für einen individuellen Betrag. Nenne KEINEN Betrag für die Person. "
