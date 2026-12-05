@@ -70,6 +70,12 @@ class ChatIn(BaseModel):
     pal: str | None = Field(default=None, pattern="^(claris|claus)$")  # the penguin shown on the sketchnote
 
 
+class SummaryIn(BaseModel):
+    session: str = Field(min_length=8, max_length=64)
+    lang: str | None = Field(default=None, pattern="^(de|fr|it|en)$")
+    pal: str | None = Field(default=None, pattern="^(claris|claus)$")
+
+
 class ResetIn(BaseModel):
     session: str = Field(min_length=8, max_length=64)
 
@@ -80,6 +86,14 @@ class SpeakIn(BaseModel):
     pal: str = Field(default="claris", pattern="^(claris|claus)$")  # Claris female, Claus male
 
 _lock = threading.Lock()
+
+
+def _transcript(conv):
+    from .summary import Transcript
+
+    if not hasattr(conv, "transcript"):
+        conv.transcript = Transcript()
+    return conv.transcript
 
 
 def _conversation(session: str):
@@ -277,19 +291,32 @@ def create_app():
                 yield json.dumps({"type": "done", "text": final, "slots": _slots_json(conv),
                                   "outro": getattr(a, "outro", None) if a is not None else None},
                                  ensure_ascii=False) + "\n"
-                # The team pipeline's sketchnote infographic, after the text (may take one small model call).
-                if a is not None and (a.visual or getattr(a, "visual_messages", None)):
-                    try:
-                        from .infographic import to_svg
-                        from .pipeline import make_visual
-
-                        yield json.dumps({"type": "visual", "svg": to_svg(make_visual(a), lang=a.lang, pal=body.pal, logo=logo)}, ensure_ascii=False) + "\n"
-                    except Exception:
-                        pass
+                # Kept for the one summary picture at the end (see /api/summary); nothing personal is kept.
+                if a is not None:
+                    _transcript(conv).add(body.text, final, a.intent, a.lang, a.calculation)
             except Exception as e:  # endpoint down, timeout ...: say so instead of a broken stream
                 yield json.dumps({"type": "error", "message": f"{type(e).__name__}: {e}"[:300]}) + "\n"
 
         return StreamingResponse(events(), media_type="application/x-ndjson")
+
+    @app.post("/api/summary")
+    def summary(body: SummaryIn, request: Request):
+        """One picture for the whole conversation, when the user finishes (Apertus condenses it)."""
+        from .infographic import logo_uri, to_svg
+        from .summary import summarize
+
+        conv = _conversation(body.session)
+        chat_fn = None
+        if settings.llm_configured:
+            from . import llm
+
+            chat_fn = lambda m: llm.chat(m, temperature=0.2, max_tokens=500, model=settings.visual_model)
+        lang = body.lang or getattr(conv, "lang", None) or "de"
+        v = summarize(_transcript(conv), lang, chat_fn)
+        if v is None:
+            return JSONResponse({"error": "nothing to summarise yet"}, status_code=404)
+        logo = logo_uri(LOCAL) if _is_local(request) else None
+        return {"svg": to_svg(v, lang=lang, pal=body.pal, logo=logo), "questions": len(_transcript(conv).turns)}
 
     @app.post("/api/reset")
     def reset(body: ResetIn):

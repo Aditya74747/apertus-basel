@@ -24,8 +24,8 @@ def _done(ev):
     return next(e for e in ev if e["type"] == "done")
 
 
-def chat(client, session, text):
-    r = client.post("/api/chat", json={"session": session, "text": text})
+def chat(client, session, text, lang=None):
+    r = client.post("/api/chat", json={"session": session, "text": text, **({"lang": lang} if lang else {})})
     assert r.status_code == 200
     return [json.loads(l) for l in r.text.splitlines() if l.strip()]
 
@@ -132,8 +132,18 @@ def test_backdrop_is_local_only(client):
 def test_team_pipeline_extras_reach_the_web_ui(client):
     ev = chat(client, "session-extras-1", "Franchise 300, Rechnung 1000 Franken, was zahle ich?")
     assert ev[0]["type"] == "meta" and isinstance(ev[0]["suggestions"], list)
-    vis = [e for e in ev if e["type"] == "visual"]
-    assert vis and vis[0]["svg"].startswith("<svg")   # sketchnote from infographic.py
+    assert not [e for e in ev if e["type"] == "visual"]   # no picture per answer any more
+
+
+def test_one_summary_picture_at_the_end(client):
+    assert client.post("/api/summary", json={"session": "session-sum-1", "lang": "en"}).status_code == 404
+    chat(client, "session-sum-1", "What is the difference between the deductible and the co-payment?", lang="en")
+    chat(client, "session-sum-1", "My deductible is 300 francs and the bill is 1000 francs. How much do I pay?", lang="en")
+    r = client.post("/api/summary", json={"session": "session-sum-1", "lang": "en", "pal": "claris"})
+    assert r.status_code == 200
+    svg = r.json()["svg"]
+    assert svg.startswith("<svg") and "Your conversation at a glance" in svg
+    assert "CHF 370.00" in svg and "CHF 630.00" in svg and "Claris explains" in svg
 
 
 def test_fixed_replies_follow_the_ui_language(client):
