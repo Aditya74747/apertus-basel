@@ -22,7 +22,8 @@ INTENT_RULES = {
     "explain": "Erkläre verständlich, Schritt für Schritt, mit Quellenangaben.",
     "calculate": (
         "Die BERECHNUNG unten wurde vom System exakt gerechnet. Übernimm die Zahlen unverändert, "
-        "erkläre den Rechenweg in einfachen Worten, nenne die Annahmen und die Quelle der Regel."
+        "erkläre den Rechenweg in einfachen Worten und nenne die wichtigste Annahme. PFLICHT: Nenne beide Totale "
+        "wörtlich, den Gesamtbetrag, den die Person zahlt, und den Betrag der Krankenkasse (auch wenn er 0 ist)."
     ),
     "clarify": (
         "Es fehlen Angaben für einen individuellen Betrag. Nenne KEINEN Betrag für die Person. "
@@ -30,7 +31,8 @@ INTENT_RULES = {
         "Person die Kosten SELBST; erst darüber zahlt die Versicherung, abzüglich 10 % Selbstbehalt. "
         "Erkläre kurz das Prinzip und stelle EINE gezielte Rückfrage (Höhe der Franchise, Rechnungsbetrag, "
         "im laufenden Kalenderjahr bereits bezahlte Kosten). Biete alternativ ein allgemeines Beispiel an. "
-        "Beende die Antwort mit genau dieser einen Frage an die Person."
+        "Höchstens 3 Sätze, keine weiteren Fakten (kein Spitalbeitrag, keine Kinderwerte). Die Kosten übernimmt "
+        "«die Krankenkasse», nie «wir». Beende die Antwort mit genau dieser einen Frage an die Person."
     ),
     "document": (
         "Die Person hat ein Dokument geöffnet (DOKUMENT, persönliche Daten wurden entfernt). "
@@ -70,7 +72,12 @@ KEY_FACTS = (
     "monatliche Prämie unterscheidet sich nach Krankenkasse, Wohnkanton und Prämienregion, Altersgruppe (Kinder "
     "bis 18, junge Erwachsene 19 bis 25, Erwachsene ab 26), Versicherungsmodell (Hausarzt, HMO, Telmed sind "
     "günstiger als das Standardmodell), Franchise (eine höhere Franchise senkt die Prämie, dafür zahlt man im "
-    "Krankheitsfall mehr selbst) und Unfalldeckung. Prämien vergleichen: priminfo.admin.ch."
+    "Krankheitsfall mehr selbst) und Unfalldeckung. Prämien vergleichen: priminfo.admin.ch. LEBENSLAGEN: Wer in "
+    "die Schweiz zieht, muss sich innert 3 Monaten versichern. Junge Erwachsene (19 bis 25) zahlen meist tiefere "
+    "Prämien. Wer wenig verdient (oft Studierende), kann beim Wohnkanton eine Prämienverbilligung beantragen. "
+    "Ausländische Studierende mit gleichwertiger Versicherung können sich beim Kanton befreien lassen. Wer pro "
+    "Woche mindestens 8 Stunden bei einem Arbeitgeber arbeitet, ist dort gegen Unfall versichert und kann die "
+    "Unfalldeckung der Krankenkasse weglassen."
 )
 
 # How the answer should sound: a conversation, not an encyclopedia entry. Read aloud by the web assistant.
@@ -78,7 +85,9 @@ STYLE = (
     "STIL: Antworte so, wie eine freundliche, kompetente Beraterin es am Telefon sagen würde, nicht wie ein "
     "Lexikon oder ein Gesetzestext. Sprich die Person direkt an (Deutsch: Sie, Französisch: vous, Italienisch: "
     "Lei, Englisch: you). Beantworte zuerst genau das, was gefragt wurde, im ersten Satz; dann das Wichtigste dazu. "
-    "Bleib beim gefragten Thema: keine Zusatzthemen, nach denen niemand gefragt hat. "
+    "Bleib beim gefragten Thema: keine Zusatzthemen, nach denen niemand gefragt hat. Ist die Frage allgemein "
+    "(«was muss ich wissen?»), nenne nur die 2 bis 3 wichtigsten Punkte für die Lage der Person und biete an, "
+    "einen davon genauer zu erklären. "
     "Keine Floskeln wie «Gerne erkläre ich Ihnen», keine Überschriften, kein Fettdruck. Kurze Sätze, "
     "Alltagssprache, ein konkretes Beispiel statt abstrakter Regeln; erkläre einen Fachbegriff beim ersten Mal in "
     "wenigen Worten. Widersprich dir nicht. Höchstens etwa 90 Wörter, denn die Antwort wird auf dem Handy gelesen "
@@ -116,7 +125,16 @@ ANSWER_IN = {
            "(Prämie), cost sharing."),
 }
 
-FR_RETRIEVAL_HINT = "franchise quote-part participation aux coûts année civile"
+# Repeated next to the language line: placed only in the system prompt, the length limit was ignored for broad
+# questions (~145 words). In the answer language, so it does not pull the answer into German.
+SHORT = {
+    "de": "Höchstens 90 Wörter, die 2 bis 3 wichtigsten Punkte, ohne Aufzählung von Nebensächlichem.",
+    "fr": "90 mots au maximum : les 2 ou 3 points les plus importants, sans détails secondaires.",
+    "it": "Al massimo 90 parole: i 2 o 3 punti più importanti, senza dettagli secondari.",
+    "en": "At most 90 words: the 2 or 3 most important points, no side details.",
+}
+
+FR_RETRIEVAL_HINT ="franchise quote-part participation aux coûts année civile"
 
 # Shown before the answer when a question contained personal health details (removed before the model).
 PRIVACY_NOTICE = {
@@ -165,7 +183,7 @@ LANG_WORDS = {
         quoi comment combien pourquoi pour avec dans sur facture assurance payer quote part merci bonjour
         deja encore cette ce dois faut annee quel quelle quels quelles votre vos au aux est-ce plait
         conseillez recommandez caisse maladie enfants aussi rembourse francs""".split()),
-    "it": set("""io sono che non della il lo la le gli per con mia mio quanto fattura franchigia grazie buongiorno
+    "it": set("""io sono che non della il lo la gli per con mia mio quanto fattura franchigia grazie buongiorno
         devo pagare assicurazione anche ho questa anno di del dei delle se cosa come quale quali perche pago
         costa franchi cassa malati aliquota percentuale questo quella posso nel alla al una sul""".split()),
     "en": set("""the is are my what how much does have has pay paid bill insurance deductible should which you your
@@ -307,7 +325,7 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
     elif calc:
         user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(calc.steps())
         user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS + (notes or [])) + "\n\n"
-    user += f"FRAGE: {question}\n\n{ANSWER_IN[lang]}"
+    user += f"FRAGE: {question}\n\n{SHORT[lang]} {ANSWER_IN[lang]}"
     if lang2:
         user += f" {SUMMARY_IN[lang2]}"
     return [{"role": "system", "content": system}, *(history or []),

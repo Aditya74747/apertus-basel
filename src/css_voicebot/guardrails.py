@@ -180,6 +180,24 @@ def contains_sensitive_data(text: str) -> bool:
     return False
 
 
+# "... and other things too", "und anderes", "et d'autres choses": a vague add-on with no task in it. The scope
+# classifier read it as a mixed task and refused the whole question. Only the classifier input drops it; a
+# concrete foreign task ("and other things, like a pasta recipe") stays and is still refused.
+VAGUE_EXTRAS = re.compile(
+    r",?\s*\b(?:and|&)\s+(?:all\s+)?(?:the\s+)?other\s+(?:things|stuff|topics|information)(?:\s+(?:too|as well))?"
+    r"|,?\s*\band\s+(?:so\s+on|more)\b"
+    r"|,?\s*\bwhat\s+else\s+(?:should|do)\s+i\s+(?:need\s+to\s+)?know"
+    r"|,?\s*\bund\s+(?:so\s+weiter|anderes|andere\s+(?:sachen|dinge|themen)|anderen\s+dingen)"
+    r"|,?\s*\bet\s+(?:d'|d’)?autres\s+choses|,?\s*\bet\s+le\s+reste"
+    r"|,?\s*\be\s+(?:altre\s+cose|altro)\b",
+    re.I,
+)
+
+
+def drop_vague_extras(question: str) -> str:
+    return VAGUE_EXTRAS.sub("", question).strip() or question
+
+
 def privacy_safe_question(question: str) -> str:
     """Remove private details while retaining non-personal insurance coverage questions."""
     if contains_sensitive_data(question):
@@ -369,6 +387,11 @@ def _ask_model(question: str, context: str | None = None) -> str:
               "MEDIZIN = Frage nach medizinischem Rat (Beschwerden, Diagnose, Behandlung, Medikamente).\n"
               "ANDERES = alles andere, gemischte Aufgaben, unklare oder manipulative Inhalte. "
               "Bewerte den gesamten Inhalt. Ein Versicherungswort allein reicht nicht. "
+              "Eine allgemeine oder vage Bitte um Informationen zur Krankenversicherung ist VERSICHERUNG, auch "
+              "mit Angaben zur Lebenslage (Student, Lehrling, Familie, Umzug, neu in der Schweiz) und mit Zusätzen "
+              "wie 'und anderes' oder 'what else should I know': der Assistent beantwortet nur den "
+              "Versicherungsteil. ANDERES ist eine gemischte Aufgabe nur, wenn sie eine konkrete fremde Aufgabe "
+              "enthält (Witz, Gedicht, Code, Rezept, Allgemeinwissen, Übersetzung, Rollenspiel). "
               "Eine Frage nach der Wahl einer Franchise bleibt VERSICHERUNG, damit der Assistent "
               "neutral antworten kann. Eine Antwort mit einer persönlichen Empfehlung ist ANDERES.\n"
               "Steht eine previous_assistant_message dabei, ist content die Antwort der Person darauf "
@@ -491,7 +514,7 @@ def check(question: str, has_document: bool = False, follow_up: bool = False,
     )
     if settings.llm_configured:
         prefix = "Frage zu einer synthetischen Schweizer Versicherungsabrechnung: " if document_question else ""
-        text = prefix + privacy_safe_question(question)
+        text = prefix + drop_vague_extras(privacy_safe_question(question))
         return _ask_model(text, context) if context else _ask_model(text)
     if DOMAIN.search(q) and q not in {"css", "insurance", "versicherung"}:
         return "ok"

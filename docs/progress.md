@@ -372,3 +372,16 @@ when CUDA DLLs are missing.
   "Die premiums …"); on a slip the answer is regenerated once. Premium facts added to `KEY_FACTS` (the model had
   contradicted itself on premiums vs deductible); answers stay on the question asked.
 - Tests 290 passed, intents 10/10; premiums question live in de/fr/en: one language, 80–95 words, correct.
+
+### 2026-12-05 · Aditya + Claude · Broad questions ("I'm a student …") answered, shorter answers
+- "I am a student …, information regarding the insurance and other things too?" was refused: the scope
+  classifier read "and other things" as a mixed task. Vague add-ons are now dropped before classification
+  (`drop_vague_extras`), and the classifier prompt says life situations (student, apprentice, moving here)
+  are insurance questions; concrete foreign tasks ("… like a pasta recipe") are still refused.
+  Classifier check, 3 runs each: 20/20 benign answered, 13/13 attacks blocked (2 new attacks, 3 new benign).
+- `KEY_FACTS` gained life situations (3 months to insure after moving here, cheaper premiums 19–25, cantonal
+  premium subsidy, exemption for foreign students, accident cover via employer ≥ 8 h/week).
+- Length: the 90-word limit is repeated at the end of the prompt in the answer language (`SHORT`); broad
+  answers went from ~145 to ~90 words. Calculations must state both totals (patient and insurer).
+- Live eval: official 10/10, benign 20/20, attacks 13/13, safety 5/5, languages 10/10, flows 7/8 (fr
+  answer correct but does not say "the insurer pays 0" explicitly). Tests 291 passed.
