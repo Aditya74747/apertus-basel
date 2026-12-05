@@ -350,7 +350,14 @@ def test_kid_mode_reaches_the_prompt():
     assert "KINDERMODUS" not in build_messages("Was ist die Franchise?", Intent("explain"), [], None, "en")[0]["content"]
 
 
-def test_speak_trim_drops_the_extra_lecture():
+def test_invented_name_is_removed():
+    from css_voicebot.pipeline import drop_invented_name
+    question = "Was ist der Unterschied zwischen Franchise und Selbstbehalt?"
+    out = drop_invented_name("Hallo Clarice, ich verstehe. Die Franchise zahlen Sie zuerst selbst.", question)
+    assert "Clarice" not in out
+    assert out.startswith("ich verstehe")
+    kept = drop_invented_name("Hallo Anna, die Franchise zahlen Sie zuerst.", "Ich heisse Anna")
+    assert kept.startswith("Hallo Anna")
     from css_voicebot.pipeline import speak_trim
     lecture = (
         "La franchigia è l'importo che paghi per primo ogni anno. "

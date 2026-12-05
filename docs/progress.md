@@ -22,6 +22,9 @@ call fails, and a finished answer is kept if only the output check is down. Not 
 Answers for a plain question are capped at about 70 words and 4 sentences, spoken like a conversation.
 The model was listing every amount plus Hausarzt, HMO and Telmed after a simple difference question.
 
+The model greeted the person as "Clarice". That name is removed unless they wrote it, and the prompt
+forbids inventing a first name. Claris and Claus are the penguins, not the person.
+
 ## Status at a glance (2026-12-04)
 
 | Area | State |
