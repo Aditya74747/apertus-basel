@@ -10,7 +10,7 @@ The storyboard:
   5. product demo, chat, in a phone frame: the persona Max (24, studies in Basel, works on the side,
      a bit stressed) asks about his own bill
   6. product demo, call (voice mode), in a phone frame
-  7. end of the chat: the summary sheet in the phone, next to the user's own bill as one picture
+  7. the end: Max's own cost picture from the chat in the phone, next to his bill as one card
   8. outro
 
 Steps 5-7 are the REAL app, recorded in headless Microsoft Edge (Playwright + the Chrome DevTools
@@ -829,6 +829,33 @@ def info_panel(t: float) -> np.ndarray:
 
 ACCENT_TEXT = (0, 120, 187)
 
+END_SHOT_AT = 2.85              # seconds after Max's answer: the coins have landed, the page has not scrolled yet
+JAR_BOX = (172, 376, 190, 401)  # where the app draws the Selbstbehalt jar (390 x 844 recording)
+
+
+def end_screen(cap: dict) -> np.ndarray:
+    """The phone at the end: Max's own cost picture from the chat (penguin bank, CHF 300 / 60 / 540, you pay 360),
+    the same split as the card next to it. Windows 10 has no glyph for the jar emoji, so the jar is drawn here."""
+    times = [f[0] for f in cap["frames"]]
+    i = max(0, int(np.searchsorted(times, cap["marks"]["ans1"] + END_SHOT_AT, side="right")) - 1)
+    rec = Image.open(BUILD / "frames" / cap["frames"][i][1]).convert("RGB")
+    sx = SCREEN_W / rec.width
+    img = rec.resize((SCREEN_W, PHONE_H), Image.LANCZOS)
+    x0, y0, x1, y1 = JAR_BOX
+    box = np.asarray(rec.convert("L"))[y0:y1, x0:x1]
+    if (box < 140).mean() > 0.05:                       # an empty box (missing glyph): paint the jar over it
+        d = ImageDraw.Draw(img)
+        bg = rec.getpixel((x0 - 6, (y0 + y1) // 2))
+        d.rectangle(((x0 - 3) * sx, (y0 - 3) * sx, (x1 + 3) * sx, (y1 + 3) * sx), fill=bg)
+        cx, top, s = (x0 + x1) / 2 * sx, y0 * sx, sx
+        d.rounded_rectangle((cx - 7 * s, top, cx + 7 * s, top + 5 * s), radius=2 * s, fill=NAVY)        # lid
+        d.rounded_rectangle((cx - 10 * s, top + 4 * s, cx + 10 * s, top + 25 * s), radius=6 * s,
+                            fill=(214, 238, 249), outline=MID, width=max(2, round(1.4 * s)))             # glass
+        for dx, dy in ((-4, 19), (3, 17), (-1, 13)):                                                       # coins
+            d.ellipse((cx + (dx - 4) * s, top + (dy - 2.4) * s, cx + (dx + 4) * s, top + (dy + 2.4) * s),
+                      fill=(244, 190, 40), outline=(196, 140, 20), width=max(1, round(0.8 * s)))
+    return np.asarray(img)
+
 
 def badge_layer() -> np.ndarray:
     """Small permanent note in the corner: who writes the answers."""
@@ -1219,6 +1246,7 @@ def compose(max_call_answer: float = 14.0) -> Path:
                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium",
                             "-crf", "18", "-pix_fmt", "yuv420p", str(silent)], stdin=subprocess.PIPE)
     screens: dict[str, np.ndarray] = {}
+    final = end_screen(cap)
 
     def screen(src_t: float) -> np.ndarray:
         i = max(0, int(np.searchsorted(app.times, src_t, side="right")) - 1)
@@ -1240,7 +1268,7 @@ def compose(max_call_answer: float = 14.0) -> Path:
     def app_frame(t: float) -> np.ndarray:
         s = next(x for x in reversed(plan) if x["out"] <= t)
         f = blend(aurora(t), phone, px0, py0)
-        scr = screen(seg_src(s, t)).astype(np.float32)
+        scr = (final if s["cap"] == "summary" else screen(seg_src(s, t))).astype(np.float32)
         if s["jump"] and t - s["out"] < XCUT:
             prev = plan[plan.index(s) - 1]
             k_ = ease((t - s["out"]) / XCUT)
