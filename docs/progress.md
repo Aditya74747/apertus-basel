@@ -396,5 +396,6 @@ when CUDA DLLs are missing.
 ### 2026-12-05 · Jiaqi + Claude · German speech in English mode
 - Bug: with English picked, a spoken German question was forced through English speech recognition and
   came out as gibberish. `/api/transcribe` now auto-detects first and only falls back to the picked
-  language when detection is unsure (< 0.5) or finds another language. The answer language then follows
-  the question (picked language wins only when the question is not clearly in another language).
+  language when detection is unsure (< 0.5) or finds another language.
+- Decided by Jiaqi: the picked language is always the answer language; people may ask in any language
+  (`respond_stream`). Without a picked language the answer follows the question.
