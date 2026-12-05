@@ -117,7 +117,7 @@ STYLE = (
     "5. Ein konkreter nächster Schritt, der zur Lage passt: eigene Rechnungen, Belege und Vertragsdaten in myCSS "
     "(App oder Kundenportal); Prämien neutral vergleichen auf priminfo.admin.ch; Gesundheitsinformationen des "
     "Bundes auf bag.admin.ch; bei gesundheitlichen Fragen Hausärztin/Hausarzt, Apotheke oder die medizinische "
-    "Beratung von CSS (+41 58 277 77 77), im Notfall 144.\n"
+    "Beratung von CSS (+41 58 277 77 77, nur für Gesundheitsfragen, nie für Rechnungen), im Notfall 144.\n"
     "6. Sag offen, wann ein Mensch besser hilft (Streit über eine Rechnung, Zahlungsschwierigkeiten, Wechsel oder "
     "Kündigung, Unfall, Behandlung im Ausland, eine Lage, die unklar bleibt): das CSS-Kundencenter. Als Angebot, "
     "nicht als Abwimmeln.\n"
@@ -154,11 +154,23 @@ KIDS_STYLE = (
     "höchstens CHF 350 Selbstbehalt pro Jahr. Die Franchise «zahlst du selbst» (nicht «geht an dich»). Nenne keine "
     "Abläufe oder Unterlagen, die nicht in den QUELLEN stehen. HÖCHSTENS 60 WÖRTER und nur EIN nächster Schritt."
 )
-KIDS_SHORT = {
-    "de": "Kindermodus: du-Form, sehr kurze Sätze, höchstens 60 Wörter, ein spielerischer Vergleich.",
-    "fr": "Mode enfant : tutoiement, phrases très courtes, 60 mots au maximum, une comparaison ludique.",
-    "it": "Modalità bambini: dare del tu, frasi brevissime, al massimo 60 parole, un paragone giocoso.",
-    "en": "Kid mode: very short sentences, at most 60 words, one playful everyday comparison.",
+KIDS_SHORT = {   # last in the user message, where the model follows instructions most reliably
+    "de": ("Kindermodus: du-Form, sehr kurze Sätze, STRIKT höchstens 60 Wörter, ein Vergleich ohne ihn anzukündigen, "
+           "genau EIN nächster Schritt. Fakten: Erwachsene ab 19 Franchise CHF 300 bis 2500 (300 ist das Minimum); "
+           "Kinder CHF 0 bis 600 und höchstens CHF 350 Selbstbehalt. Rechnungen: myCSS oder Kundencenter, nie die "
+           "medizinische Beratung. Keine Annahme als Tatsache."),
+    "fr": ("Mode enfant : tutoiement, phrases très courtes, STRICTEMENT 60 mots au maximum, une comparaison sans "
+           "l'annoncer, UNE seule prochaine étape. Faits : adultes dès 19 ans franchise de 300 à 2500 CHF (300 est le "
+           "minimum) ; enfants de 0 à 600 CHF et quote-part de 350 CHF au plus. Factures : myCSS ou service clientèle, "
+           "jamais le conseil médical. Aucune supposition présentée comme un fait."),
+    "it": ("Modalità bambini: dare del tu, frasi brevissime, RIGOROSAMENTE al massimo 60 parole, un paragone senza "
+           "annunciarlo, UN solo passo successivo. Fatti: adulti dai 19 anni franchigia da 300 a 2500 CHF (300 è il "
+           "minimo); bambini da 0 a 600 CHF e al massimo 350 CHF di aliquota. Fatture: myCSS o servizio clienti, mai "
+           "la consulenza medica. Nessuna supposizione presentata come fatto."),
+    "en": ("Kid mode: very short sentences, STRICTLY at most 60 words, one comparison without announcing it, exactly "
+           "ONE next step. Facts: adults from 19 have a deductible of CHF 300 to 2500 (300 is the minimum); children "
+           "CHF 0 to 600 and at most CHF 350 co-payment. Bills: myCSS or the customer centre, never the medical line. "
+           "No assumption stated as a fact."),
 }
 
 # Some variety in wording (answers felt the same every time); facts and numbers are fixed by the prompt, the
