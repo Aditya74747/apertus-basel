@@ -16,10 +16,46 @@
   /* Full screen: same content, in a calm centred column. */
   /* Opened on its own in a browser tab: the same calm centred column, and a clear way back. */
   .acts .hello-play { width:auto; display:inline-flex; align-items:center; gap:6px; padding:4px 10px; font-size:13px; }
+  /* Finish → one summary picture for the whole conversation. */
+  #finish { display:none; margin:0 auto 8px; font:inherit; font-size:13px; font-weight:600; color:#0B3C5D; background:#fff;
+            border:1px solid #cfe3ef; border-radius:18px; padding:7px 14px 7px 10px; cursor:pointer; align-items:center; gap:6px;
+            box-shadow:0 2px 10px rgba(11,60,93,.08); transition:transform .15s, box-shadow .15s; }
+  #finish:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(11,60,93,.14); }
+  #finish svg { width:16px; height:16px; color:#00A5DF; }
+  body.answered #finish { display:inline-flex; }
+  .finrow { text-align:center; }
+  #sum { position:fixed; inset:0; z-index:60; display:none; flex-direction:column; background:linear-gradient(180deg,#EAF7FC 0%,#F7FBFD 38%,#fff 100%);
+         overflow:auto; }
+  #sum.on { display:flex; animation:sumIn .35s cubic-bezier(.2,.8,.2,1); }
+  @keyframes sumIn { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+  #sum .sbar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 4px; }
+  #sum .sbar b { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#00A5DF; }
+  #sum .sx { width:36px; height:36px; border-radius:50%; border:1px solid #cfe3ef; background:#fff; color:#0B3C5D; cursor:pointer;
+             display:grid; place-items:center; }
+  #sum .sx svg { width:18px; height:18px; }
+  #sum .shead { text-align:center; padding:4px 22px 10px; }
+  #sum h2 { margin:4px 0 4px; font-size:22px; color:#0B3C5D; letter-spacing:-.01em; }
+  #sum .shead p { margin:0; color:var(--muted); font-size:14px; }
+  #sum .board { width:min(720px, calc(100% - 28px)); margin:8px auto 0; border-radius:26px; background:#fff;
+                box-shadow:0 18px 50px rgba(11,60,93,.16), 0 2px 6px rgba(11,60,93,.06); overflow:hidden; }
+  #sum .board svg { display:block; width:100%; height:auto; }
+  #sum .wait { display:flex; flex-direction:column; align-items:center; gap:14px; padding:36px 20px 40px; color:#0B3C5D; font-weight:600; }
+  #sum .wait img { width:96px; height:96px; animation:bob 1.2s ease-in-out infinite; }
+  @keyframes bob { 50% { transform:translateY(-8px) rotate(-3deg); } }
+  #sum .shim { width:min(520px,90%); height:12px; border-radius:6px; background:linear-gradient(90deg,#e8f4fa 0%,#d3ecf7 50%,#e8f4fa 100%);
+               background-size:200% 100%; animation:shim 1.2s linear infinite; }
+  #sum .shim.s2 { width:min(380px,70%); }
+  @keyframes shim { to { background-position:-200% 0; } }
+  #sum .sacts { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; padding:18px 16px 26px; }
+  #sum .sacts button, #sum .sacts a { font:inherit; font-size:14px; font-weight:600; border-radius:22px; padding:10px 18px; cursor:pointer;
+                                      border:1px solid #cfe3ef; background:#fff; color:#0B3C5D; text-decoration:none; }
+  #sum .sacts .primary { background:#0B3C5D; border-color:#0B3C5D; color:#fff; }
+  #sum .sacts .primary:hover { background:#124e78; }
   #home { display:none; }
   body.page #home { display:inline-flex; align-items:center; gap:6px; background:#0B3C5D; color:#fff; text-decoration:none;
                     font-size:13px; font-weight:600; padding:8px 14px; border-radius:18px; white-space:nowrap; }
   body.page #home:hover { background:#124e78; }
+  @media (max-width:600px) { body.page #home span { display:none; } body.page #home { padding:8px 10px; } }
   body.page #log, body.page form#f, body.page .status, body.page .foot, body.page #memory { width:min(780px,100%); margin-left:auto; margin-right:auto; }
   body.full #log, body.full form#f, body.full .status, body.full .foot, body.full #memory { width:min(780px,100%); margin-left:auto; margin-right:auto; }
 
@@ -87,7 +123,6 @@
   #voice #minVoice { background:#0B3C5D; color:#fff; border-color:#0B3C5D; font-weight:600; padding:10px 16px; font-size:15px; }
   #voice #minVoice:hover { background:#124e78; }
   #voice #minVoice span { color:#fff; font-size:15px; }
-  #voice #endVoice { display:none; }
   #full .lbl { display:none; }
   body.full #full { width:auto; padding:0 14px 0 10px; gap:6px; background:#0B3C5D; color:#fff; border-radius:18px; display:inline-flex; align-items:center; }
   body.full #full .lbl { display:inline; font-size:13px; font-weight:600; white-space:nowrap; }
@@ -232,11 +267,18 @@
 <div class="menu" id="menu" role="menu">
   <button type="button" role="menuitemcheckbox" id="autoread" aria-checked="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg><span data-t="autoRead"></span><span class="sw" aria-hidden="true"></span></button>
   <button type="button" role="menuitem" id="new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span data-t="newChat"></span></button>
+  <button type="button" role="menuitem" id="finishItem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 18.5 12 15.6 7 18.5l1.4-5.7L4 9l5.8-.7z"/></svg><span data-t="finish"></span></button>
   <button type="button" role="menuitem" id="voiceItem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></svg><span data-t="voiceMode"></span></button>
   <button type="button" role="menuitem" id="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-t="profile"></span></button>
   <hr>
   <a role="menuitem" id="human2" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-t="human"></span></a>
 </div>
+<section id="sum" aria-labelledby="sumTitle" role="dialog">
+  <div class="sbar"><b id="sumEyebrow">CSTwin</b><button type="button" class="sx" id="sumClose" data-title="sumBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="shead"><h2 id="sumTitle" data-t="sumTitle"></h2><p data-t="sumSub"></p></div>
+  <div class="board" id="sumBoard"></div>
+  <div class="sacts"><button type="button" id="sumBack" data-t="sumBack"></button><a id="sumSave" download="summary.svg" data-t="sumSave"></a><button type="button" class="primary" id="sumNew" data-t="sumNew"></button></div>
+</section>
 <section id="intro" aria-labelledby="introTitle">
   <button class="icon" id="introClose" type="button" data-title="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="iscroll">
@@ -291,6 +333,7 @@
 <p class="notice" data-t="notice"></p>
 <div id="log" aria-live="polite"></div>
 <div id="memory"></div>
+<div class="finrow"><button type="button" id="finish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 18.5 12 15.6 7 18.5l1.4-5.7L4 9l5.8-.7z"/></svg><span data-t="finish"></span></button></div>
 <form id="f" autocomplete="off">
   <button class="round" id="mic" type="button" data-title="mic" data-pal="claris" data-m="0"><svg viewBox="3 4 42 42" aria-hidden="true" class="pface">
     <defs>
@@ -337,7 +380,7 @@ const TXT = {
         listening:"Ich höre zu… wenn Sie eine Pause machen, antworte ich.", transcribing:"Transkribiere…", checkTranscript:"Bitte prüfen und bei Bedarf korrigieren, dann senden.",
         noMic:"Kein Mikrofon verfügbar. Bitte tippen Sie Ihre Frage.", thinking:"Suche in den Quellen…", error:"Das hat nicht geklappt. Bitte nochmals versuchen oder mit einer Person sprechen.",
         moods:{ idle:"Fragen Sie mich etwas, ich höre gern zu.", sleep:"Zzz… Psst, einfach fragen, dann bin ich wach!", listening:"Ich höre zu…", thinking:"Ich denke nach und suche Quellen…", talking:"Ich erkläre es Ihnen.", happy:"Gerechnet! So teilt sich die Rechnung auf." },
-        more:"Mehr", backHome:"Zur Startseite", visual:"Infografik anzeigen", voiceMode:"Sprechmodus (Vollbild)", pickTitle:"Mit wem möchten Sie sprechen?", pickSub:"Wählen Sie Ihren Pinguin. Beide erklären dasselbe, nur die Stimme ist anders.", palF:"weibliche Stimme", palM:"männliche Stimme", askPal:"Ihr Pinguin", tapTalk:"Tippen und sprechen", tapStop:"Tippen, wenn Sie fertig sind", heard:"Sie", toChat:"Als Chat", endVoice:"Beenden", switchPal:"Wechseln", readOn:"Ton an", readOff:"Ton aus", vhint:"Sprechmodus · Antworten mit Quellen im Chat", full:"Vollbild", shrink:"Verkleinern", autoRead:"Antworten vorlesen", profile:"Name & Sprache ändern",
+        more:"Mehr", finish:"Gespräch beenden", sumTitle:"Ihre Zusammenfassung", sumSub:"Das Wichtigste aus unserem Gespräch, auf einen Blick.", sumWait:"{pal} fasst Ihr Gespräch zusammen …", sumSave:"Bild speichern", sumBack:"Weiter fragen", sumNew:"Neues Gespräch", sumErr:"Die Zusammenfassung ist gerade nicht verfügbar.", sumEnd:"Beenden", backHome:"Zur Startseite", visual:"Infografik anzeigen", voiceMode:"Sprechmodus (Vollbild)", pickTitle:"Mit wem möchten Sie sprechen?", pickSub:"Wählen Sie Ihren Pinguin. Beide erklären dasselbe, nur die Stimme ist anders.", palF:"weibliche Stimme", palM:"männliche Stimme", askPal:"Ihr Pinguin", tapTalk:"Tippen und sprechen", tapStop:"Tippen, wenn Sie fertig sind", heard:"Sie", toChat:"Als Chat", endVoice:"Beenden", switchPal:"Wechseln", readOn:"Ton an", readOff:"Ton aus", vhint:"Sprechmodus · Antworten mit Quellen im Chat", full:"Vollbild", shrink:"Verkleinern", autoRead:"Antworten vorlesen", profile:"Name & Sprache ändern",
         introTitle:"Hoi! Ich bin <em>Claris</em>.", introSub:"Kurz vorab, dann erkläre ich Ihnen Franchise & Selbstbehalt.",
         askName:"Wie darf ich Sie nennen? (optional)", nameHint:"Nur ein Vorname. Er bleibt in diesem Browser-Tab und wird nicht an den Server geschickt.",
         askFor:"Für wen fragen Sie?", forMe:"Für mich (ab 19 Jahren)", forChild:"Für ein Kind (0–18 Jahre)", askLang:"Sprache", go:"Los geht's",
@@ -354,7 +397,7 @@ const TXT = {
         listening:"J'écoute… quand vous faites une pause, je réponds.", transcribing:"Transcription…", checkTranscript:"Vérifiez et corrigez si nécessaire, puis envoyez.",
         noMic:"Pas de microphone disponible. Veuillez écrire votre question.", thinking:"Recherche dans les sources…", error:"Cela n'a pas fonctionné. Réessayez ou parlez à une personne.",
         moods:{ idle:"Posez-moi une question, je vous écoute.", sleep:"Zzz… Psst, posez une question et je me réveille !", listening:"Je vous écoute…", thinking:"Je réfléchis et je cherche des sources…", talking:"Je vous explique.", happy:"Calculé ! Voici la répartition." },
-        more:"Plus", backHome:"Page d'accueil", visual:"Afficher l'infographie", voiceMode:"Mode vocal (plein écran)", pickTitle:"Avec qui voulez-vous parler ?", pickSub:"Choisissez votre pingouin. Les deux expliquent la même chose, seule la voix change.", palF:"voix féminine", palM:"voix masculine", askPal:"Votre pingouin", tapTalk:"Touchez et parlez", tapStop:"Touchez quand vous avez fini", heard:"Vous", toChat:"En chat", endVoice:"Terminer", switchPal:"Changer", readOn:"Son activé", readOff:"Son coupé", vhint:"Mode vocal · réponses avec sources dans le chat", full:"Plein écran", shrink:"Réduire", autoRead:"Lire les réponses à voix haute", profile:"Changer nom et langue",
+        more:"Plus", finish:"Terminer l'échange", sumTitle:"Votre résumé", sumSub:"L'essentiel de notre échange, en un coup d'œil.", sumWait:"{pal} résume votre échange …", sumSave:"Enregistrer l'image", sumBack:"Continuer", sumNew:"Nouvel échange", sumErr:"Le résumé n'est pas disponible pour le moment.", sumEnd:"Terminer", backHome:"Page d'accueil", visual:"Afficher l'infographie", voiceMode:"Mode vocal (plein écran)", pickTitle:"Avec qui voulez-vous parler ?", pickSub:"Choisissez votre pingouin. Les deux expliquent la même chose, seule la voix change.", palF:"voix féminine", palM:"voix masculine", askPal:"Votre pingouin", tapTalk:"Touchez et parlez", tapStop:"Touchez quand vous avez fini", heard:"Vous", toChat:"En chat", endVoice:"Terminer", switchPal:"Changer", readOn:"Son activé", readOff:"Son coupé", vhint:"Mode vocal · réponses avec sources dans le chat", full:"Plein écran", shrink:"Réduire", autoRead:"Lire les réponses à voix haute", profile:"Changer nom et langue",
         introTitle:"Salut ! Je suis <em>Claris</em>.", introSub:"Deux petites choses, puis je vous explique franchise et quote-part.",
         askName:"Comment puis-je vous appeler ? (facultatif)", nameHint:"Seulement un prénom. Il reste dans cet onglet et n'est pas envoyé au serveur.",
         askFor:"Pour qui posez-vous la question ?", forMe:"Pour moi (dès 19 ans)", forChild:"Pour un enfant (0–18 ans)", askLang:"Langue", go:"C'est parti",
@@ -372,7 +415,7 @@ TXT.it = { title:"Claris", subtitle:"Il suo pinguino per franchigia e aliquota p
         listening:"Ascolto… quando fa una pausa, rispondo.", transcribing:"Trascrizione…", checkTranscript:"Controlli e corregga se necessario, poi invii.",
         noMic:"Nessun microfono disponibile. Scriva la sua domanda.", thinking:"Cerco nelle fonti…", error:"Non ha funzionato. Riprovi o parli con una persona.",
         moods:{ idle:"Mi chieda qualcosa, l'ascolto volentieri.", sleep:"Zzz… Psst, basta chiedere e mi sveglio!", listening:"Ascolto…", thinking:"Rifletto e cerco le fonti…", talking:"Glielo spiego.", happy:"Calcolato! Ecco come si divide la fattura." },
-        more:"Altro", backHome:"Pagina iniziale", visual:"Mostra l'infografica", voiceMode:"Modalità voce (schermo intero)", pickTitle:"Con chi vuole parlare?", pickSub:"Scelga il suo pinguino. Spiegano la stessa cosa, cambia solo la voce.", palF:"voce femminile", palM:"voce maschile", askPal:"Il suo pinguino", tapTalk:"Tocchi e parli", tapStop:"Tocchi quando ha finito", heard:"Lei", toChat:"Come chat", endVoice:"Termina", switchPal:"Cambia", readOn:"Audio attivo", readOff:"Audio disattivato", vhint:"Modalità voce · risposte con fonti nella chat", full:"Schermo intero", shrink:"Riduci", autoRead:"Leggere le risposte ad alta voce", profile:"Cambiare nome e lingua",
+        more:"Altro", finish:"Termina la conversazione", sumTitle:"Il suo riepilogo", sumSub:"L'essenziale della nostra conversazione, a colpo d'occhio.", sumWait:"{pal} riassume la conversazione …", sumSave:"Salva l'immagine", sumBack:"Continua", sumNew:"Nuova conversazione", sumErr:"Il riepilogo non è disponibile al momento.", sumEnd:"Termina", backHome:"Pagina iniziale", visual:"Mostra l'infografica", voiceMode:"Modalità voce (schermo intero)", pickTitle:"Con chi vuole parlare?", pickSub:"Scelga il suo pinguino. Spiegano la stessa cosa, cambia solo la voce.", palF:"voce femminile", palM:"voce maschile", askPal:"Il suo pinguino", tapTalk:"Tocchi e parli", tapStop:"Tocchi quando ha finito", heard:"Lei", toChat:"Come chat", endVoice:"Termina", switchPal:"Cambia", readOn:"Audio attivo", readOff:"Audio disattivato", vhint:"Modalità voce · risposte con fonti nella chat", full:"Schermo intero", shrink:"Riduci", autoRead:"Leggere le risposte ad alta voce", profile:"Cambiare nome e lingua",
         introTitle:"Ciao! Sono <em>Claris</em>.", introSub:"Due cose veloci, poi le spiego franchigia e aliquota percentuale.",
         askName:"Come posso chiamarla? (facoltativo)", nameHint:"Solo un nome. Resta in questa scheda del browser e non viene inviato al server.",
         askFor:"Per chi chiede?", forMe:"Per me (dai 19 anni)", forChild:"Per un bambino (0–18 anni)", askLang:"Lingua", go:"Iniziamo",
@@ -389,7 +432,7 @@ TXT.en = { title:"Claris", subtitle:"Your penguin for Franchise & Selbstbehalt",
         listening:"Listening… when you pause, I'll answer.", transcribing:"Transcribing…", checkTranscript:"Please check and correct if needed, then send.",
         noMic:"No microphone available. Please type your question.", thinking:"Searching the sources…", error:"That didn't work. Please try again or talk to a person.",
         moods:{ idle:"Ask me anything, I'm all ears.", sleep:"Zzz… Psst, just ask and I'll wake up!", listening:"I'm listening…", thinking:"Thinking and looking up sources…", talking:"Let me explain.", happy:"Done! Here's how the bill splits." },
-        more:"More", backHome:"Back to start page", visual:"Show infographic", voiceMode:"Voice mode (full screen)", pickTitle:"Who would you like to talk to?", pickSub:"Pick your penguin. Both explain the same things, only the voice differs.", palF:"female voice", palM:"male voice", askPal:"Your penguin", tapTalk:"Tap and speak", tapStop:"Tap when you're done", heard:"You", toChat:"Chat view", endVoice:"End", switchPal:"Switch", readOn:"Sound on", readOff:"Sound off", vhint:"Voice mode · answers with sources in the chat", full:"Full screen", shrink:"Exit full screen", autoRead:"Read answers aloud", profile:"Change name & language",
+        more:"More", finish:"Finish conversation", sumTitle:"Your summary", sumSub:"The key points of our conversation, at a glance.", sumWait:"{pal} is summing up your conversation …", sumSave:"Save picture", sumBack:"Keep asking", sumNew:"New conversation", sumErr:"The summary isn't available right now.", sumEnd:"Finish", backHome:"Back to start page", visual:"Show infographic", voiceMode:"Voice mode (full screen)", pickTitle:"Who would you like to talk to?", pickSub:"Pick your penguin. Both explain the same things, only the voice differs.", palF:"female voice", palM:"male voice", askPal:"Your penguin", tapTalk:"Tap and speak", tapStop:"Tap when you're done", heard:"You", toChat:"Chat view", endVoice:"End", switchPal:"Switch", readOn:"Sound on", readOff:"Sound off", vhint:"Voice mode · answers with sources in the chat", full:"Full screen", shrink:"Exit full screen", autoRead:"Read answers aloud", profile:"Change name & language",
         introTitle:"Hi! I'm <em>Claris</em>.", introSub:"Two quick things, then I'll explain Franchise & Selbstbehalt.",
         askName:"What should I call you? (optional)", nameHint:"First name only. It stays in this browser tab and is not sent to the server.",
         askFor:"Who are you asking for?", forMe:"For me (19 or older)", forChild:"For a child (0–18)", askLang:"Language", go:"Let's go",
@@ -410,7 +453,8 @@ document.querySelectorAll("[data-ph]").forEach(el => el.placeholder = T[el.datas
 const $ = id => document.getElementById(id);
 const log = $("log"), q = $("q"), send = $("send"), mic = $("mic"), statusEl = $("status"), memory = $("memory");
 let session = null, links = {}, busy = false;
-["pickTitle", "pickSub", "toChat", "endVoice", "switchPal", "vhint"].forEach(id => $(id).textContent = T[id]);
+["pickTitle", "pickSub", "toChat", "switchPal", "vhint"].forEach(id => $(id).textContent = T[id]);
+$("endVoice").textContent = T.finish;   // ends the call and shows the summary
 $("vread").textContent = "🔊 " + T.readOn;
 names();
 if (params.get("embedded") !== "1") {
@@ -639,6 +683,7 @@ async function ask(text, voice = false) {
           if (voice) { const you = $("caption").querySelector(".you"); $("caption").innerHTML = (you ? you.outerHTML : "") + md(answer); } }
         else if (ev.type === "done") {
           answer = ev.text || answer; paint(); renderMemory(ev.slots);
+          if (meta && meta.intent !== "refer_personal_data") { answered++; document.body.classList.add("answered"); }
           if (ev.outro) { const o = document.createElement("p"); o.className = "outro"; o.innerHTML = md(ev.outro); b.appendChild(o); }
           addActions(b, () => answer, meta && meta.lang);
           // Follow-up questions from the team pipeline (suggestions.py), as tappable chips.
@@ -657,12 +702,6 @@ async function ask(text, voice = false) {
           else if (meta && meta.actions && meta.actions.length) { mood("idle"); penguin && penguin.wave(); }
           else setTimeout(() => mood("idle"), 600);
         }
-        else if (ev.type === "visual" && ev.svg) {
-          // Sketchnote infographic drawn by the team pipeline (infographic.py; text is escaped server-side).
-          const v = document.createElement("details"); v.className = "vis";
-          v.innerHTML = `<summary>${esc(T.visual)}</summary>` + ev.svg;
-          b.insertBefore(v, b.querySelector(".acts") || null); scroll();
-        }
         else if (ev.type === "error") { throw new Error(ev.message); }
       }
     }
@@ -676,6 +715,7 @@ async function ask(text, voice = false) {
 }
 
 async function reset() {
+  answered = 0; summarised = false; document.body.classList.remove("answered"); $("sum").classList.remove("on");
   if (session) fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session }) });
   session = crypto.getRandomValues(new Uint32Array(4)).join("-");
   greet();
@@ -898,7 +938,7 @@ $("switchPal").addEventListener("click", showPicker);
 function minimizeVoice() { leaveVoice(); if (document.body.classList.contains("full")) setFull(false); }
 $("toChat").addEventListener("click", () => { leaveVoice(); });
 $("minVoice").addEventListener("click", minimizeVoice);
-$("endVoice").addEventListener("click", minimizeVoice);
+$("endVoice").addEventListener("click", () => { minimizeVoice(); if (answered) showSummary(); });
 // The launcher's "full-screen conversation" entry opens the panel straight into the picker.
 function openVoiceFull() { if (params.get("embedded") === "1" && !document.body.classList.contains("full")) setFull(true); enterVoice(); }
 window.addEventListener("message", e => {
@@ -980,7 +1020,8 @@ document.addEventListener("click", e => { if (!menuEl.contains(e.target)) closeM
 // Esc always steps back: voice mode → chat, full screen → panel, menu → closed.
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  if (document.body.classList.contains("voice")) minimizeVoice();
+  if ($("sum").classList.contains("on")) $("sum").classList.remove("on");
+  else if (document.body.classList.contains("voice")) minimizeVoice();
   else if (document.body.classList.contains("full")) setFull(false);
   else closeMenu();
 });
@@ -1056,8 +1097,38 @@ $("go").addEventListener("click", () => {
   sayHello();
   q.focus();
 });
+// One summary picture for the whole conversation (server: /api/summary). Shown on "Finish conversation",
+// on ending a voice call, and the first time the panel is closed after an answer.
+let answered = 0, summarised = false;
+async function showSummary() {
+  closeMenu(); stopSpeak();
+  summarised = true;
+  $("sumEyebrow").textContent = "CSTwin · " + palName();
+  const sheet = $("sum"), board = $("sumBoard");
+  board.innerHTML = `<div class="wait"><img src="/static/penguin-${pal}.svg" alt=""><span>${esc(T.sumWait.replace("{pal}", palName()))}</span><div class="shim"></div><div class="shim s2"></div></div>`;
+  $("sumSave").style.display = "none";
+  sheet.classList.add("on"); sheet.scrollTop = 0;
+  try {
+    const r = await fetch("/api/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, lang, pal }) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    board.innerHTML = j.svg;
+    $("sumSave").href = URL.createObjectURL(new Blob([j.svg], { type: "image/svg+xml" }));
+    $("sumSave").style.display = "";
+  } catch (e) {
+    console.error(e);
+    board.innerHTML = `<div class="wait"><img src="/static/penguin-${pal}.svg" alt="" style="animation:none"><span>${esc(T.sumErr)}</span></div>`;
+  }
+}
+$("finish").addEventListener("click", showSummary);
+$("finishItem").addEventListener("click", () => { if (answered) showSummary(); else { closeMenu(); setStatus(T.sumErr); } });
+$("sumBack").addEventListener("click", () => $("sum").classList.remove("on"));
+$("sumClose").addEventListener("click", () => $("sum").classList.remove("on"));
+$("sumNew").addEventListener("click", () => { reset(); if (penguin) penguin.wave(); q.focus(); });
 function closePanel() {
   stopSpeak();
+  if (answered && !summarised && !$("intro").classList.contains("on")) { showSummary(); return; }   // the summary comes first
+  $("sum").classList.remove("on");
   if (params.get("embedded") === "1") parent.postMessage({ type: "vb-close" }, "*");
   else if ($("intro").classList.contains("on")) {
     sessionStorage.setItem("claris-intro", "done");
