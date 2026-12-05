@@ -315,3 +315,16 @@ def test_transcript_tidy_removes_chinese_punctuation_and_fillers():
     assert tidy("1.000 Franken, was zahle ich?") == "1.000 Franken, was zahle ich?"
     assert tidy("um 10 Uhr") == "Um 10 Uhr"
     assert tidy("我的保险费是多少？") == "我的保险费是多少?"
+
+
+def test_summary_report_has_questions_and_numbers():
+    from css_voicebot.calculator import split_bill
+    from css_voicebot.summary import Transcript, report
+    t = Transcript()
+    t.add("Was ist der Selbstbehalt?", "Der **Selbstbehalt** ist 10 % der Kosten [Q1]. Höchstens CHF 700 pro Jahr. "
+          "Mehr dazu auf bag.admin.ch.", "explain", "de", None)
+    t.add("Franchise 300, Rechnung 1000?", "Sie zahlen 370 Franken.", "calculate", "de", split_bill(1000, 300))
+    r = report(t, "en")
+    assert [q["label"] for q in r["questions"]] == ["Explained", "Worked out"]
+    assert "[Q1]" not in r["questions"][0]["a"] and "**" not in r["questions"][0]["a"]
+    assert r["calcs"][0]["patient"] == "370.00" and r["calcs"][0]["insurer"] == "630.00"

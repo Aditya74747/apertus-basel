@@ -50,6 +50,33 @@
   #sum .sacts button, #sum .sacts a { font:inherit; font-size:14px; font-weight:600; border-radius:22px; padding:10px 18px; cursor:pointer;
                                       border:1px solid #cfe3ef; background:#fff; color:#0B3C5D; text-decoration:none; }
   #sum .sacts .primary { background:#0B3C5D; border-color:#0B3C5D; color:#fff; }
+  #sum .sacts .primary { display:inline-flex; align-items:center; gap:8px; box-shadow:0 6px 18px rgba(11,60,93,.22); }
+  #sum .sacts .primary svg { width:17px; height:17px; }
+  /* The written summary under the picture (also what "Save as PDF" prints). */
+  #sum .report { width:min(720px, calc(100% - 28px)); margin:14px auto 0; display:grid; gap:12px; }
+  #sum .report:empty { display:none; }
+  .rp-card { background:#fff; border:1px solid #e1eef5; border-radius:20px; padding:16px 18px; box-shadow:0 10px 30px rgba(11,60,93,.06); }
+  .rp-card h3 { margin:0 0 10px; font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:#00A5DF; display:flex; align-items:center; gap:8px; }
+  .rp-card h3::before { content:""; width:18px; height:2px; border-radius:2px; background:#00A5DF; }
+  .rp-q { display:grid; grid-template-columns:28px 1fr; gap:4px 10px; padding:10px 0; border-top:1px solid #eef5f9; }
+  .rp-q:first-of-type { border-top:0; padding-top:2px; }
+  .rp-n { grid-row:span 2; width:26px; height:26px; border-radius:50%; background:#E6F6FC; color:#0077b6; font-weight:700; font-size:13px; display:grid; place-items:center; }
+  .rp-q b { color:#0B3C5D; font-size:14.5px; line-height:1.4; }
+  .rp-q b small { display:inline-block; margin-left:6px; font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#0077b6; background:#E6F6FC; border-radius:8px; padding:1px 7px; vertical-align:2px; }
+  .rp-q p { margin:0; color:#33566e; font-size:14px; line-height:1.55; }
+  .rp-calc { display:grid; gap:8px; padding:10px 0; border-top:1px solid #eef5f9; }
+  .rp-calc:first-of-type { border-top:0; padding-top:2px; }
+  .rp-calc .top { display:flex; justify-content:space-between; gap:10px; font-size:14px; color:#33566e; }
+  .rp-calc .top b { color:#0B3C5D; }
+  .rp-bar { display:flex; height:12px; border-radius:6px; overflow:hidden; background:#eef5f9; }
+  .rp-bar i { display:block; height:100%; }
+  .rp-bar .you { background:#0B3C5D; } .rp-bar .ins { background:#00A5DF; }
+  .rp-legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:#33566e; }
+  .rp-legend span::before { content:""; display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px; background:var(--c); }
+  .rp-next { margin:0; padding:0; list-style:none; display:grid; gap:8px; }
+  .rp-next li { display:grid; grid-template-columns:22px 1fr; gap:8px; font-size:14px; line-height:1.5; color:#33566e; }
+  .rp-next li::before { content:"✓"; width:20px; height:20px; border-radius:50%; background:#E6F6FC; color:#0077b6; font-size:12px; font-weight:700; display:grid; place-items:center; margin-top:1px; }
+  .rp-note { text-align:center; font-size:12px; color:#7b93a3; line-height:1.5; padding:2px 10px 0; }
   #sum .sacts .primary:hover { background:#124e78; }
   #home { display:none; }
   body.page #home { display:inline-flex; align-items:center; gap:6px; background:#0B3C5D; color:#fff; text-decoration:none;
@@ -368,7 +395,8 @@
   <div class="sbar"><b id="sumEyebrow">CSTwins</b><button type="button" class="sx" id="sumClose" data-title="sumBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="shead"><h2 id="sumTitle" data-t="sumTitle"></h2><p data-t="sumSub"></p></div>
   <div class="board" id="sumBoard"></div>
-  <div class="sacts"><button type="button" id="sumBack" data-t="sumBack"></button><a id="sumSave" download="summary.svg" data-t="sumSave"></a><button type="button" class="primary" id="sumNew" data-t="sumNew"></button></div>
+  <div class="report" id="sumReport"></div>
+  <div class="sacts"><button type="button" id="sumBack" data-t="sumBack"></button><a id="sumSave" download="summary.svg" data-t="sumSave"></a><button type="button" id="sumNew" data-t="sumNew"></button><button type="button" class="primary" id="sumPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14l3 3 3-3"/></svg><span data-t="sumPdf"></span></button></div>
 </section>
 <section id="intro" aria-labelledby="introTitle">
   <button class="icon" id="introClose" type="button" data-title="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -507,7 +535,7 @@ const TXT = {
         listening:"Ich höre zu… wenn Sie eine Pause machen, antworte ich.", transcribing:"Transkribiere…", checkTranscript:"Bitte prüfen und bei Bedarf korrigieren, dann senden.",
         noMic:"Kein Mikrofon verfügbar. Bitte tippen Sie Ihre Frage.", thinking:"Suche in den Quellen…", error:"Das hat nicht geklappt. Bitte nochmals versuchen oder mit einer Person sprechen.",
         moods:{ idle:"Fragen Sie mich etwas, ich höre gern zu.", sleep:"Zzz… Psst, einfach fragen, dann bin ich wach!", listening:"Ich höre zu…", thinking:"Ich denke nach und suche Quellen…", talking:"Ich erkläre es Ihnen.", happy:"Gerechnet! So teilt sich die Rechnung auf." },
-        more:"Mehr", finish:"Gespräch beenden", sumTitle:"Ihre Zusammenfassung", sumSub:"Das Wichtigste aus unserem Gespräch, auf einen Blick.", sumWait:"{pal} fasst Ihr Gespräch zusammen …", sumSave:"Bild speichern", sumBack:"Weiter fragen", sumNew:"Neues Gespräch", sumErr:"Die Zusammenfassung ist gerade nicht verfügbar.", sumEnd:"Beenden", backHome:"Zur Startseite", visual:"Infografik anzeigen", voiceMode:"Sprechmodus (Vollbild)", pickTitle:"Mit wem möchten Sie sprechen?", pickSub:"Wählen Sie Ihren Pinguin. Beide erklären dasselbe, nur die Stimme ist anders.", palF:"weibliche Stimme", palM:"männliche Stimme", askPal:"Ihr Pinguin", tapTalk:"Tippen und sprechen", tapStop:"Tippen, wenn Sie fertig sind", heard:"Sie", alsoAsk:"Sie könnten mich zum Beispiel auch fragen:", toChat:"Als Chat", endVoice:"Beenden", switchPal:"Wechseln", readOn:"Ton an", readOff:"Ton aus", vhint:"Sprechmodus · Antworten mit Quellen im Chat", full:"Vollbild", shrink:"Verkleinern", autoRead:"Antworten vorlesen", profile:"Name & Sprache ändern",
+        more:"Mehr", finish:"Gespräch beenden", sumTitle:"Ihre Zusammenfassung", sumSub:"Das Wichtigste aus unserem Gespräch, auf einen Blick.", sumWait:"{pal} fasst Ihr Gespräch zusammen …", sumSave:"Bild speichern", sumBack:"Weiter fragen", sumNew:"Neues Gespräch", sumErr:"Die Zusammenfassung ist gerade nicht verfügbar.", sumEnd:"Beenden", backHome:"Zur Startseite", visual:"Infografik anzeigen", voiceMode:"Sprechmodus (Vollbild)", pickTitle:"Mit wem möchten Sie sprechen?", pickSub:"Wählen Sie Ihren Pinguin. Beide erklären dasselbe, nur die Stimme ist anders.", palF:"weibliche Stimme", palM:"männliche Stimme", askPal:"Ihr Pinguin", tapTalk:"Tippen und sprechen", tapStop:"Tippen, wenn Sie fertig sind", heard:"Sie", sumPdf:"Als PDF speichern", sumQs:"Ihre Fragen", sumNums:"Ihre Zahlen", sumNext:"So geht es weiter", sumBill:"Rechnung", sumFr:"Franchise", sumYou:"Sie zahlen", sumIns:"Krankenkasse zahlt", sumNote:"Allgemeine Informationen zur Schweizer Grundversicherung, keine persönliche Beratung. Prototyp, keine offizielle Auskunft von CSS.", sumOn:"Erstellt am", sumNextList:["Ihre Franchise, Rechnungen und Abrechnungen sehen Sie jederzeit in myCSS.","Prämien neutral vergleichen: priminfo.admin.ch vom Bundesamt für Gesundheit.","Persönliche Fragen zu Ihrem Vertrag klärt das CSS-Kundencenter gern mit Ihnen.","Gesundheitsfragen: Ihre Hausärztin, Ihr Hausarzt oder die medizinische Beratung von CSS, rund um die Uhr +41 58 277 77 77. Im Notfall 144."], alsoAsk:"Sie könnten mich zum Beispiel auch fragen:", toChat:"Als Chat", endVoice:"Beenden", switchPal:"Wechseln", readOn:"Ton an", readOff:"Ton aus", vhint:"Sprechmodus · Antworten mit Quellen im Chat", full:"Vollbild", shrink:"Verkleinern", autoRead:"Antworten vorlesen", profile:"Name & Sprache ändern",
         introTitle:"Hoi! Ich bin <em>Claris</em>.", introSub:"Kurz vorab, dann erkläre ich Ihnen Franchise & Selbstbehalt.",
         askName:"Wie darf ich Sie nennen? (optional)", nameHint:"Nur ein Vorname. Er bleibt in diesem Browser-Tab und wird nicht an den Server geschickt.",
         askFor:"Für wen fragen Sie?", forMe:"Für mich (ab 19 Jahren)", forChild:"Für ein Kind (0–18 Jahre) · Kindermodus 🐧", askLang:"Sprache", go:"Los geht's",
@@ -524,7 +552,7 @@ const TXT = {
         listening:"J'écoute… quand vous faites une pause, je réponds.", transcribing:"Transcription…", checkTranscript:"Vérifiez et corrigez si nécessaire, puis envoyez.",
         noMic:"Pas de microphone disponible. Veuillez écrire votre question.", thinking:"Recherche dans les sources…", error:"Cela n'a pas fonctionné. Réessayez ou parlez à une personne.",
         moods:{ idle:"Posez-moi une question, je vous écoute.", sleep:"Zzz… Psst, posez une question et je me réveille !", listening:"Je vous écoute…", thinking:"Je réfléchis et je cherche des sources…", talking:"Je vous explique.", happy:"Calculé ! Voici la répartition." },
-        more:"Plus", finish:"Terminer l'échange", sumTitle:"Votre résumé", sumSub:"L'essentiel de notre échange, en un coup d'œil.", sumWait:"{pal} résume votre échange …", sumSave:"Enregistrer l'image", sumBack:"Continuer", sumNew:"Nouvel échange", sumErr:"Le résumé n'est pas disponible pour le moment.", sumEnd:"Terminer", backHome:"Page d'accueil", visual:"Afficher l'infographie", voiceMode:"Mode vocal (plein écran)", pickTitle:"Avec qui voulez-vous parler ?", pickSub:"Choisissez votre pingouin. Les deux expliquent la même chose, seule la voix change.", palF:"voix féminine", palM:"voix masculine", askPal:"Votre pingouin", tapTalk:"Touchez et parlez", tapStop:"Touchez quand vous avez fini", heard:"Vous", alsoAsk:"Vous pourriez aussi me demander :", toChat:"En chat", endVoice:"Terminer", switchPal:"Changer", readOn:"Son activé", readOff:"Son coupé", vhint:"Mode vocal · réponses avec sources dans le chat", full:"Plein écran", shrink:"Réduire", autoRead:"Lire les réponses à voix haute", profile:"Changer nom et langue",
+        more:"Plus", finish:"Terminer l'échange", sumTitle:"Votre résumé", sumSub:"L'essentiel de notre échange, en un coup d'œil.", sumWait:"{pal} résume votre échange …", sumSave:"Enregistrer l'image", sumBack:"Continuer", sumNew:"Nouvel échange", sumErr:"Le résumé n'est pas disponible pour le moment.", sumEnd:"Terminer", backHome:"Page d'accueil", visual:"Afficher l'infographie", voiceMode:"Mode vocal (plein écran)", pickTitle:"Avec qui voulez-vous parler ?", pickSub:"Choisissez votre pingouin. Les deux expliquent la même chose, seule la voix change.", palF:"voix féminine", palM:"voix masculine", askPal:"Votre pingouin", tapTalk:"Touchez et parlez", tapStop:"Touchez quand vous avez fini", heard:"Vous", sumPdf:"Enregistrer en PDF", sumQs:"Vos questions", sumNums:"Vos chiffres", sumNext:"Et ensuite", sumBill:"Facture", sumFr:"Franchise", sumYou:"Vous payez", sumIns:"La caisse paie", sumNote:"Informations générales sur l'assurance de base suisse, pas de conseil personnel. Prototype, pas une information officielle de la CSS.", sumOn:"Créé le", sumNextList:["Votre franchise, vos factures et décomptes sont toujours visibles dans myCSS.","Comparer les primes de façon neutre : priminfo.admin.ch, de l'Office fédéral de la santé publique.","Pour les questions personnelles sur votre contrat, le service clientèle CSS vous aide volontiers.","Questions de santé : votre médecin de famille ou le conseil médical CSS, 24 h sur 24, +41 58 277 77 77. En cas d'urgence, le 144."], alsoAsk:"Vous pourriez aussi me demander :", toChat:"En chat", endVoice:"Terminer", switchPal:"Changer", readOn:"Son activé", readOff:"Son coupé", vhint:"Mode vocal · réponses avec sources dans le chat", full:"Plein écran", shrink:"Réduire", autoRead:"Lire les réponses à voix haute", profile:"Changer nom et langue",
         introTitle:"Salut ! Je suis <em>Claris</em>.", introSub:"Deux petites choses, puis je vous explique franchise et quote-part.",
         askName:"Comment puis-je vous appeler ? (facultatif)", nameHint:"Seulement un prénom. Il reste dans cet onglet et n'est pas envoyé au serveur.",
         askFor:"Pour qui posez-vous la question ?", forMe:"Pour moi (dès 19 ans)", forChild:"Pour un enfant (0–18 ans) · mode enfant 🐧", askLang:"Langue", go:"C'est parti",
@@ -542,7 +570,7 @@ TXT.it = { title:"Claris", subtitle:"Il suo pinguino per franchigia e aliquota p
         listening:"Ascolto… quando fa una pausa, rispondo.", transcribing:"Trascrizione…", checkTranscript:"Controlli e corregga se necessario, poi invii.",
         noMic:"Nessun microfono disponibile. Scriva la sua domanda.", thinking:"Cerco nelle fonti…", error:"Non ha funzionato. Riprovi o parli con una persona.",
         moods:{ idle:"Mi chieda qualcosa, l'ascolto volentieri.", sleep:"Zzz… Psst, basta chiedere e mi sveglio!", listening:"Ascolto…", thinking:"Rifletto e cerco le fonti…", talking:"Glielo spiego.", happy:"Calcolato! Ecco come si divide la fattura." },
-        more:"Altro", finish:"Termina la conversazione", sumTitle:"Il suo riepilogo", sumSub:"L'essenziale della nostra conversazione, a colpo d'occhio.", sumWait:"{pal} riassume la conversazione …", sumSave:"Salva l'immagine", sumBack:"Continua", sumNew:"Nuova conversazione", sumErr:"Il riepilogo non è disponibile al momento.", sumEnd:"Termina", backHome:"Pagina iniziale", visual:"Mostra l'infografica", voiceMode:"Modalità voce (schermo intero)", pickTitle:"Con chi vuole parlare?", pickSub:"Scelga il suo pinguino. Spiegano la stessa cosa, cambia solo la voce.", palF:"voce femminile", palM:"voce maschile", askPal:"Il suo pinguino", tapTalk:"Tocchi e parli", tapStop:"Tocchi quando ha finito", heard:"Lei", alsoAsk:"Potrebbe anche chiedermi:", toChat:"Come chat", endVoice:"Termina", switchPal:"Cambia", readOn:"Audio attivo", readOff:"Audio disattivato", vhint:"Modalità voce · risposte con fonti nella chat", full:"Schermo intero", shrink:"Riduci", autoRead:"Leggere le risposte ad alta voce", profile:"Cambiare nome e lingua",
+        more:"Altro", finish:"Termina la conversazione", sumTitle:"Il suo riepilogo", sumSub:"L'essenziale della nostra conversazione, a colpo d'occhio.", sumWait:"{pal} riassume la conversazione …", sumSave:"Salva l'immagine", sumBack:"Continua", sumNew:"Nuova conversazione", sumErr:"Il riepilogo non è disponibile al momento.", sumEnd:"Termina", backHome:"Pagina iniziale", visual:"Mostra l'infografica", voiceMode:"Modalità voce (schermo intero)", pickTitle:"Con chi vuole parlare?", pickSub:"Scelga il suo pinguino. Spiegano la stessa cosa, cambia solo la voce.", palF:"voce femminile", palM:"voce maschile", askPal:"Il suo pinguino", tapTalk:"Tocchi e parli", tapStop:"Tocchi quando ha finito", heard:"Lei", sumPdf:"Salva come PDF", sumQs:"Le sue domande", sumNums:"I suoi numeri", sumNext:"I prossimi passi", sumBill:"Fattura", sumFr:"Franchigia", sumYou:"Lei paga", sumIns:"La cassa paga", sumNote:"Informazioni generali sull'assicurazione di base svizzera, nessuna consulenza personale. Prototipo, non un'informazione ufficiale della CSS.", sumOn:"Creato il", sumNextList:["Franchigia, fatture e conteggi sono sempre visibili in myCSS.","Confrontare i premi in modo neutrale: priminfo.admin.ch dell'Ufficio federale della sanità pubblica.","Per domande personali sul suo contratto, il servizio clienti CSS la aiuta volentieri.","Domande sulla salute: il suo medico di famiglia o la consulenza medica CSS, 24 ore su 24, +41 58 277 77 77. In caso di emergenza, il 144."], alsoAsk:"Potrebbe anche chiedermi:", toChat:"Come chat", endVoice:"Termina", switchPal:"Cambia", readOn:"Audio attivo", readOff:"Audio disattivato", vhint:"Modalità voce · risposte con fonti nella chat", full:"Schermo intero", shrink:"Riduci", autoRead:"Leggere le risposte ad alta voce", profile:"Cambiare nome e lingua",
         introTitle:"Ciao! Sono <em>Claris</em>.", introSub:"Due cose veloci, poi le spiego franchigia e aliquota percentuale.",
         askName:"Come posso chiamarla? (facoltativo)", nameHint:"Solo un nome. Resta in questa scheda del browser e non viene inviato al server.",
         askFor:"Per chi chiede?", forMe:"Per me (dai 19 anni)", forChild:"Per un bambino (0–18 anni) · modalità bambini 🐧", askLang:"Lingua", go:"Iniziamo",
@@ -559,7 +587,7 @@ TXT.en = { title:"Claris", subtitle:"Your penguin for Franchise & Selbstbehalt",
         listening:"Listening… when you pause, I'll answer.", transcribing:"Transcribing…", checkTranscript:"Please check and correct if needed, then send.",
         noMic:"No microphone available. Please type your question.", thinking:"Searching the sources…", error:"That didn't work. Please try again or talk to a person.",
         moods:{ idle:"Ask me anything, I'm all ears.", sleep:"Zzz… Psst, just ask and I'll wake up!", listening:"I'm listening…", thinking:"Thinking and looking up sources…", talking:"Let me explain.", happy:"Done! Here's how the bill splits." },
-        more:"More", finish:"Finish conversation", sumTitle:"Your summary", sumSub:"The key points of our conversation, at a glance.", sumWait:"{pal} is summing up your conversation …", sumSave:"Save picture", sumBack:"Keep asking", sumNew:"New conversation", sumErr:"The summary isn't available right now.", sumEnd:"Finish", backHome:"Back to start page", visual:"Show infographic", voiceMode:"Voice mode (full screen)", pickTitle:"Who would you like to talk to?", pickSub:"Pick your penguin. Both explain the same things, only the voice differs.", palF:"female voice", palM:"male voice", askPal:"Your penguin", tapTalk:"Tap and speak", tapStop:"Tap when you're done", heard:"You", alsoAsk:"You could also ask me:", toChat:"Chat view", endVoice:"End", switchPal:"Switch", readOn:"Sound on", readOff:"Sound off", vhint:"Voice mode · answers with sources in the chat", full:"Full screen", shrink:"Exit full screen", autoRead:"Read answers aloud", profile:"Change name & language",
+        more:"More", finish:"Finish conversation", sumTitle:"Your summary", sumSub:"The key points of our conversation, at a glance.", sumWait:"{pal} is summing up your conversation …", sumSave:"Save picture", sumBack:"Keep asking", sumNew:"New conversation", sumErr:"The summary isn't available right now.", sumEnd:"Finish", backHome:"Back to start page", visual:"Show infographic", voiceMode:"Voice mode (full screen)", pickTitle:"Who would you like to talk to?", pickSub:"Pick your penguin. Both explain the same things, only the voice differs.", palF:"female voice", palM:"male voice", askPal:"Your penguin", tapTalk:"Tap and speak", tapStop:"Tap when you're done", heard:"You", sumPdf:"Save as PDF", sumQs:"Your questions", sumNums:"Your numbers", sumNext:"What you can do next", sumBill:"Bill", sumFr:"Deductible", sumYou:"You pay", sumIns:"Your insurer pays", sumNote:"General information about Swiss basic health insurance, not personal advice. Prototype, not official information from CSS.", sumOn:"Created on", sumNextList:["You can see your deductible, bills and statements any time in myCSS.","Compare premiums neutrally on priminfo.admin.ch, run by the Federal Office of Public Health.","For personal questions about your policy, CSS customer service is happy to help.","Health questions: your family doctor or the CSS medical advice line, around the clock, +41 58 277 77 77. In an emergency, call 144."], alsoAsk:"You could also ask me:", toChat:"Chat view", endVoice:"End", switchPal:"Switch", readOn:"Sound on", readOff:"Sound off", vhint:"Voice mode · answers with sources in the chat", full:"Full screen", shrink:"Exit full screen", autoRead:"Read answers aloud", profile:"Change name & language",
         introTitle:"Hi! I'm <em>Claris</em>.", introSub:"Two quick things, then I'll explain Franchise & Selbstbehalt.",
         askName:"What should I call you? (optional)", nameHint:"First name only. It stays in this browser tab and is not sent to the server.",
         askFor:"Who are you asking for?", forMe:"For me (19 or older)", forChild:"For a child (0–18) · kid mode 🐧", askLang:"Language", go:"Let's go",
@@ -1462,7 +1490,7 @@ async function showSummary() {
   $("sumEyebrow").textContent = "CSTwins · " + palName();
   const sheet = $("sum"), board = $("sumBoard");
   board.innerHTML = `<div class="wait"><img src="/static/penguin-${pal}.svg" alt=""><span>${esc(T.sumWait.replace("{pal}", palName()))}</span><div class="shim"></div><div class="shim s2"></div></div>`;
-  $("sumSave").style.display = "none";
+  $("sumSave").style.display = "none"; $("sumPdf").style.display = "none"; $("sumReport").innerHTML = "";
   sheet.classList.add("on"); sheet.scrollTop = 0;
   try {
     const r = await fetch("/api/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, lang, pal }) });
@@ -1471,11 +1499,72 @@ async function showSummary() {
     board.innerHTML = j.svg;
     $("sumSave").href = URL.createObjectURL(new Blob([j.svg], { type: "image/svg+xml" }));
     $("sumSave").style.display = "";
+    $("sumReport").innerHTML = reportHtml(j.report);
+    $("sumPdf").style.display = "";
   } catch (e) {
     console.error(e);
     board.innerHTML = `<div class="wait"><img src="/static/penguin-${pal}.svg" alt="" style="animation:none"><span>${esc(T.sumErr)}</span></div>`;
   }
 }
+// The written summary: each question with the gist of its answer, the numbers (from calculator.py), next steps.
+function reportHtml(rep) {
+  if (!rep) return "";
+  const num = x => parseFloat(String(x).replace(/[^0-9.]/g, "")) || 0;
+  let h = "";
+  if (rep.questions && rep.questions.length) {
+    h += `<section class="rp-card"><h3>${esc(T.sumQs)}</h3>` + rep.questions.map((x, i) =>
+      `<div class="rp-q"><span class="rp-n">${i + 1}</span><b>${esc(x.q)} <small>${esc(x.label)}</small></b><p>${esc(x.a)}</p></div>`).join("") + "</section>";
+  }
+  if (rep.calcs && rep.calcs.length) {
+    h += `<section class="rp-card"><h3>${esc(T.sumNums)}</h3>` + rep.calcs.map(c => {
+      const you = num(c.patient), ins = num(c.insurer), tot = (you + ins) || 1;
+      return `<div class="rp-calc"><div class="top"><span>${esc(T.sumBill)} <b>CHF ${esc(c.bill)}</b> · ${esc(T.sumFr)} CHF ${esc(c.franchise)}</span></div>
+        <div class="rp-bar"><i class="you" style="width:${(100 * you / tot).toFixed(1)}%"></i><i class="ins" style="width:${(100 * ins / tot).toFixed(1)}%"></i></div>
+        <div class="rp-legend"><span style="--c:#0B3C5D">${esc(T.sumYou)}: <b>CHF ${esc(c.patient)}</b></span><span style="--c:#00A5DF">${esc(T.sumIns)}: <b>CHF ${esc(c.insurer)}</b></span></div></div>`;
+    }).join("") + "</section>";
+  }
+  h += `<section class="rp-card"><h3>${esc(T.sumNext)}</h3><ul class="rp-next">${T.sumNextList.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ul></section>`;
+  h += `<p class="rp-note">${esc(T.sumNote)}</p>`;
+  return h;
+}
+// Save as PDF: a clean A4 page in a new window and the browser's print dialog ("Save as PDF" on every system).
+// Nothing is uploaded: the page is built here from what is already on screen.
+function savePdf() {
+  const date = new Date().toLocaleDateString(lang === "en" ? "en-GB" : lang + "-CH", { day: "numeric", month: "long", year: "numeric" });
+  const css = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules].map(r => r.cssText); } catch (e) { return []; } })
+    .filter(t => /^\.rp-|^#sum \.board svg/.test(t)).join("\n").replace(/#sum /g, "");
+  const title = `CSTwins · ${T.sumTitle} · ${new Date().toISOString().slice(0, 10)}`;
+  const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    @page { size:A4; margin:14mm 14mm 16mm; }
+    * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:#0B3C5D; background:#fff; }
+    .doc { max-width:760px; margin:0 auto; padding:24px 20px; }
+    header { display:flex; align-items:center; gap:14px; padding-bottom:14px; border-bottom:3px solid #00A5DF; margin-bottom:18px; }
+    header img { width:54px; height:54px; }
+    header .t b { display:block; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#00A5DF; }
+    header .t h1 { margin:2px 0 2px; font-size:24px; letter-spacing:-.01em; }
+    header .t span { font-size:12.5px; color:#5d7a8c; }
+    .board { border:1px solid #e1eef5; border-radius:18px; overflow:hidden; margin-bottom:14px; break-inside:avoid; }
+    .board svg { display:block; width:100%; height:auto; }
+    .report { display:grid; gap:12px; }
+    .rp-card, .rp-q, .rp-calc { break-inside:avoid; }
+    .rp-card { box-shadow:none !important; }
+    footer { margin-top:18px; padding-top:10px; border-top:1px solid #e1eef5; font-size:10.5px; color:#7b93a3; display:flex; justify-content:space-between; }
+    ${css}
+  </style></head><body><div class="doc">
+    <header><img src="${location.origin}/static/penguin-${pal}.svg" alt=""><div class="t"><b>CSTwins · ${esc(palName())}</b><h1>${esc(T.sumTitle)}</h1><span>${esc(T.sumOn)} ${esc(date)}</span></div></header>
+    <div class="board">${$("sumBoard").innerHTML}</div>
+    <div class="report">${$("sumReport").innerHTML.replace(/<p class="rp-note">.*?<\/p>/s, "")}</div>
+    <footer><span>${esc(T.sumNote)}</span><span>bag.admin.ch · priminfo.admin.ch</span></footer>
+  </div><script>window.onload=()=>setTimeout(()=>{window.focus();window.print();},300);<\/script></body></html>`;
+  const w = window.open("", "_blank");
+  if (w) { w.document.open(); w.document.write(html); w.document.close(); return; }
+  // Pop-ups blocked: download the page instead; opened, it prints itself.
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.download = title.replace(/[^\w\- ]+/g, "").trim() + ".html";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+$("sumPdf").addEventListener("click", savePdf);
 $("finish").addEventListener("click", showSummary);
 $("finishItem").addEventListener("click", () => { if (answered) showSummary(); else { closeMenu(); setStatus(T.sumErr); } });
 $("sumBack").addEventListener("click", () => $("sum").classList.remove("on"));

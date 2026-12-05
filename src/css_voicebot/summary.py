@@ -188,3 +188,46 @@ def summarize(transcript: Transcript, lang: str, chat=None, validate=None) -> Vi
         panels.append(Branch("check", w["intent"].get(t.intent, w["intent"]["explain"]), [_first_sentence(t.answer)]))
     footer = w["total"].format(x=chf(calc.patient_total)) if calc else ""
     return Visual(w["title"], "talk", center, panels[:4], footer=footer)
+
+
+# --------------------------------------------------------------------------- the written summary (and its PDF)
+# Jiaqi, 2026-12-05: besides the picture, people want a clear written summary they can keep (Save as PDF).
+# Built from the same safe turns, without another model call: each question with the gist of its answer,
+# the calculations from calculator.py, nothing personal (turns with personal data never reach the transcript).
+
+def _plain(text: str) -> str:
+    t = re.sub(r"\[(?:Q)?\d+\]", "", text or "")
+    t = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", t)
+    t = re.sub(r"[*_#>`]", "", t)
+    t = re.sub(r"^\s*(?:[-•]|\d+\.)\s+", "", t, flags=re.M)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def _gist(text: str, n: int = 260) -> str:
+    """The first sentences of an answer, up to about n characters, never cut mid-sentence if avoidable."""
+    out = ""
+    for s in re.split(r"(?<=[.!?])\s+", _plain(text)):
+        if out and len(out) + len(s) > n:
+            break
+        out = f"{out} {s}".strip()
+    return out if len(out) <= n + 80 else out[: n - 1].rstrip() + "…"
+
+
+def report(transcript: Transcript, lang: str) -> dict:
+    turns = [t for t in transcript.turns if _safe_turn(t.question, t.answer, t.intent)]
+    w = W.get(lang, W["de"])
+    calcs = []
+    for t in turns:
+        c = t.calc
+        if c is None:
+            continue
+        item = {"bill": chf(c.bill), "franchise": chf(c.franchise), "franchise_part": chf(c.franchise_part),
+                "selbstbehalt_part": chf(c.selbstbehalt_part), "patient": chf(c.patient_total),
+                "insurer": chf(c.insurer_total)}
+        if item not in calcs:
+            calcs.append(item)
+    return {
+        "questions": [{"q": _plain(t.question), "a": _gist(t.answer),
+                       "label": w["intent"].get(t.intent, w["intent"]["explain"])} for t in turns],
+        "calcs": calcs[-3:],
+    }

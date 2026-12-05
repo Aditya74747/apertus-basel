@@ -553,3 +553,8 @@ when CUDA DLLs are missing.
 - Transcripts are tidied (`asr.tidy`): Chinese punctuation (。，) becomes Western, stray CJK filler characters in a Latin sentence and "uh/äh" fillers are dropped.
 - Tests 306 pass, intents 10/10. Live answers to check on the Mac (needs the key).
 - Live check on the Mac (70B): injury questions now get warm answers in it/en/de; headache + pill still refused; capital of France refused with the new wording. Slips fixed in the prompt: the bot greeted the user with its own name ("Hello Klaus"), "dottora", "models lower the franchise" (they lower the premium), numbered list in a spoken answer. Injury answers now get accident follow-ups (`suggestions.INJURY_FOLLOWUPS`).
+
+### 2026-12-05 · Jiaqi + Claude · Summary page you can keep (Save as PDF)
+- The end-of-conversation page now has, under the picture, a written summary in the picked language: each question with the gist of its answer and a label (Explained, Worked out …), "Your numbers" with a you-pay / insurer-pays bar (amounts from calculator.py), "What you can do next" (myCSS, priminfo.admin.ch, CSS customer service, medical line / 144) and a no-advice note.
+- "Save as PDF" opens a clean A4 page (penguin header, date, picture, summary, footer with bag.admin.ch · priminfo.admin.ch) and the browser's print dialog, where "Save as PDF" is built in. Nothing is uploaded; if pop-ups are blocked the page is downloaded instead.
+- Server: `summary.report()` (no extra model call; same safe turns as the picture), returned by `/api/summary` as `report`. Tests 307 pass.

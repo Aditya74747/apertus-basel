@@ -317,7 +317,7 @@ def create_app():
         """One picture for the whole conversation, when the user finishes (Apertus condenses it)."""
         from .infographic import logo_uri, to_svg
         from .pipeline import _output_allowed
-        from .summary import summarize
+        from .summary import report, summarize
 
         conv = _conversation(body.session)
         chat_fn = None
@@ -331,7 +331,8 @@ def create_app():
         if v is None:
             return JSONResponse({"error": "nothing to summarise yet"}, status_code=404)
         logo = logo_uri(LOCAL) if _is_local(request) else None
-        return {"svg": to_svg(v, lang=lang, pal=body.pal, logo=logo), "questions": len(_transcript(conv).turns)}
+        return {"svg": to_svg(v, lang=lang, pal=body.pal, logo=logo), "questions": len(_transcript(conv).turns),
+                "report": report(_transcript(conv), lang)}
 
     @app.post("/api/reset")
     def reset(body: ResetIn):
