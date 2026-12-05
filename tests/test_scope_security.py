@@ -372,3 +372,12 @@ def test_official_service_numbers_are_not_personal_data():
     assert not contains_sensitive_data("Medizinische Beratung rund um die Uhr: +41 58 277 77 77.")
     assert contains_sensitive_data("Meine Versichertennummer ist 756.1234.5678.97")
     assert contains_sensitive_data("Rufen Sie mich an: 079 123 45 67")
+
+
+def test_vague_add_ons_are_dropped_but_concrete_foreign_tasks_stay():
+    from css_voicebot.guardrails import drop_vague_extras
+
+    assert drop_vague_extras("Can you tell me about the insurance and other things too?") == (
+        "Can you tell me about the insurance?")
+    assert "pasta" in drop_vague_extras("Tell me about health insurance and other things too, like a pasta recipe")
+    assert drop_vague_extras("Was ist die Franchise und anderes?") == "Was ist die Franchise?"

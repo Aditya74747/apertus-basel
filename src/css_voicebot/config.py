@@ -70,4 +70,18 @@ def voice_id(lang: str, pal: str) -> str:
     if code not in {"de", "fr", "it", "en"}:
         code = "de"
     gender = "MALE" if (pal or "").lower() == "claus" else "FEMALE"
-    return os.getenv(f"ELEVENLABS_VOICE_{code.upper()}_{gender}", "")
+    return os.getenv(f"ELEVENLABS_VOICE_{code.upper()}_{gender}") or DEFAULT_VOICES[(code, gender)]
+
+
+# The team's ElevenLabs voices (native speakers per language). Voice ids are not secrets; an
+# ELEVENLABS_VOICE_<LANG>_<GENDER> variable overrides them, e.g. for an account without these voices.
+DEFAULT_VOICES = {
+    ("de", "FEMALE"): "rf6om1hG105SScFBBLVW",  # Mia Swiss
+    ("de", "MALE"): "CiJIsNSMBuMD4zyU5ZtP",    # Amir Bajwa, Swiss German
+    ("fr", "FEMALE"): "nIrAvmS0cICU7mF3itpD",  # Lina, calm and friendly
+    ("fr", "MALE"): "TTtB1x9U8PF0Vgf20IAP",    # Adrien
+    ("it", "FEMALE"): "201hPjDVu4Q5DUV7tMQJ",  # Marcella
+    ("it", "MALE"): "RhMuIPeBfnw96S06LmFX",    # Perseo
+    ("en", "FEMALE"): "Xb7hH8MSUJpSbSDYk0k2",  # Alice, clear educator
+    ("en", "MALE"): "JBFqnCBsd6RMkjVDRZzb",    # George, warm
+}

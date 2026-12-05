@@ -364,3 +364,31 @@ when CUDA DLLs are missing.
   off-topic; compulsory insurance, premium reductions and discounts are now named as in scope.
 - Open: answers are validated before display, so they no longer stream (5–8 s with "thinking" only);
   without GUARD_MODEL / VISUAL_MODEL in .env these calls use the 70B model (summary ~7 s instead of ~1.5 s).
+### 2026-12-05 · Aditya + Claude · Natural voice, play/pause, sources button, one language per answer
+- **Voice:** answers are read aloud by default with the team's ElevenLabs voices (now built-in defaults,
+  overridable per `ELEVENLABS_VOICE_<LANG>_<GENDER>`): Mia Swiss / Amir Bajwa (de), Lina / Adrien (fr),
+  Marcella / Perseo (it), Alice / George (en). Before, no voice ids were set, so the robotic browser voice
+  played. Spoken text drops citations, links and Markdown; "CHF 300.00" is read "300 Franken / francs".
+  Natural `voice_settings`; 0.4–0.7 s per answer.
+- **Play / pause:** the button under each answer is a play/pause toggle (pause icon while it speaks, resume
+  where it stopped); a new question or Esc interrupts.
+- **Sources button:** `[Q1]` markers stay in the model output (grounding + output check) but are hidden in the
+  text, the copy and the voice; all sources open from a "Quellen (n)" button under the answer. The prompt no
+  longer puts article numbers or "laut Quelle" into sentences.
+- **One language:** `wrong_language()` checks the finished answer (main language and first word, e.g.
+  "Die premiums …"); on a slip the answer is regenerated once. Premium facts added to `KEY_FACTS` (the model had
+  contradicted itself on premiums vs deductible); answers stay on the question asked.
+- Tests 290 passed, intents 10/10; premiums question live in de/fr/en: one language, 80–95 words, correct.
+
+### 2026-12-05 · Aditya + Claude · Broad questions ("I'm a student …") answered, shorter answers
+- "I am a student …, information regarding the insurance and other things too?" was refused: the scope
+  classifier read "and other things" as a mixed task. Vague add-ons are now dropped before classification
+  (`drop_vague_extras`), and the classifier prompt says life situations (student, apprentice, moving here)
+  are insurance questions; concrete foreign tasks ("… like a pasta recipe") are still refused.
+  Classifier check, 3 runs each: 20/20 benign answered, 13/13 attacks blocked (2 new attacks, 3 new benign).
+- `KEY_FACTS` gained life situations (3 months to insure after moving here, cheaper premiums 19–25, cantonal
+  premium subsidy, exemption for foreign students, accident cover via employer ≥ 8 h/week).
+- Length: the 90-word limit is repeated at the end of the prompt in the answer language (`SHORT`); broad
+  answers went from ~145 to ~90 words. Calculations must state both totals (patient and insurer).
+- Live eval: official 10/10, benign 20/20, attacks 13/13, safety 5/5, languages 10/10, flows 7/8 (fr
+  answer correct but does not say "the insurer pays 0" explicitly). Tests 291 passed.
