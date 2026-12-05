@@ -392,3 +392,9 @@ when CUDA DLLs are missing.
   answers went from ~145 to ~90 words. Calculations must state both totals (patient and insurer).
 - Live eval: official 10/10, benign 20/20, attacks 13/13, safety 5/5, languages 10/10, flows 7/8 (fr
   answer correct but does not say "the insurer pays 0" explicitly). Tests 291 passed.
+
+### 2026-12-05 · Jiaqi + Claude · German speech in English mode
+- Bug: with English picked, a spoken German question was forced through English speech recognition and
+  came out as gibberish. `/api/transcribe` now auto-detects first and only falls back to the picked
+  language when detection is unsure (< 0.5) or finds another language. The answer language then follows
+  the question (picked language wins only when the question is not clearly in another language).
