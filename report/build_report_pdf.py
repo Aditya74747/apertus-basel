@@ -21,7 +21,7 @@ OUT = ROOT / "Sustainable_Report.pdf"
 CSS = """
 @page { size: A4; margin: 11mm 12mm 11mm 12mm; }
 * { box-sizing: border-box; }
-body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.3pt; line-height: 1.38; color: #1c2b3f; margin: 0; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 8.9pt; line-height: 1.35; color: #1c2b3f; margin: 0; }
 h1 { font-size: 15.5pt; color: #00327D; margin: 0 0 3px; line-height: 1.2; }
 h1 + p { margin: 0 0 6px; color: #33475b; font-size: 8.4pt; }
 h1 + p strong { color: #00327D; }
@@ -35,7 +35,7 @@ code { font-family: Consolas, monospace; font-size: 7.8pt; background: #eef3f8; 
 pre { background: #eef3f8; border-left: 3px solid #00A5DF; padding: 5px 8px; margin: 4px 0; font-size: 7.6pt;
       white-space: pre-wrap; break-inside: avoid; }
 pre code { background: none; padding: 0; }
-table { border-collapse: collapse; width: 100%; margin: 4px 0 5px; font-size: 8.3pt; }
+table { border-collapse: collapse; width: 100%; margin: 4px 0 5px; font-size: 8pt; }
 tr { break-inside: avoid; } thead { display: table-header-group; }
 h2 + p + table { break-inside: avoid; }  /* the results table stays in one piece */
 th { background: #00327D; color: #fff; text-align: left; font-weight: 600; padding: 3px 5px; }
