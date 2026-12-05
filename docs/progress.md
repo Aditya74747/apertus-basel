@@ -558,3 +558,9 @@ when CUDA DLLs are missing.
 - The end-of-conversation page now has, under the picture, a written summary in the picked language: each question with the gist of its answer and a label (Explained, Worked out …), "Your numbers" with a you-pay / insurer-pays bar (amounts from calculator.py), "What you can do next" (myCSS, priminfo.admin.ch, CSS customer service, medical line / 144) and a no-advice note.
 - "Save as PDF" opens a clean A4 page (penguin header, date, picture, summary, footer with bag.admin.ch · priminfo.admin.ch) and the browser's print dialog, where "Save as PDF" is built in. Nothing is uploaded; if pop-ups are blocked the page is downloaded instead.
 - Server: `summary.report()` (no extra model call; same safe turns as the picture), returned by `/api/summary` as `report`. Tests 307 pass.
+### 2026-12-05 · Jiaqi + Claude · Pitch deck (5 minutes, 7 slides)
+- `docs/pitch/index.html`: one self-contained HTML deck (white + CSS blue, the website's own 3D Claris and Claus
+  inlined, no external files except Google Fonts). Story told through a fictional persona, Nina (Bern, franchise
+  300, bill 1'000 → pays 370, insurer 630), with timing cues for 5 minutes. Team Sustainable: Jiaqi Yu,
+  Aditya Prabhakar Ghatage, Mert Kitas. Published on GitHub Pages from branch `gh-pages`.
+- Numbers on the slides come from this log, `eval/` and `docs/` (live eval 66/66, voice sets, 303 tests).
