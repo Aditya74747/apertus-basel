@@ -78,7 +78,7 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 ## 2026-12-04 (evening): Jiaqi: mic opens the full-screen call
 
-- The microphone in the Ask CSTwin panel opens the full-screen call (Claris / Claus). **Verkleinern** on that screen shrinks it back to the side panel. The call's own microphone still records.
+- The microphone in the Ask CSTwins panel opens the full-screen call (Claris / Claus). **Verkleinern** on that screen shrinks it back to the side panel. The call's own microphone still records.
 
 ## 2026-12-04 (evening): Jiaqi: close button on the greeting screen
 
@@ -263,10 +263,10 @@ when CUDA DLLs are missing.
 - Merged team `main` (photos back with local OCR + redaction, "not from CSS" outro) into `yu`, no conflicts.
 - The web assistant drives the same team pipeline and now also shows its follow-up questions (`suggestions.py`), the outro, and the sketchnote infographic (`infographic.py`, sent as a `visual` event after the answer). Tests 148 passed, eval intents 10/10.
 
-### 2026-12-04 · Jiaqi + Claude · mascots renamed Claris & Claus; "Ask CSTwin" entry
+### 2026-12-04 · Jiaqi + Claude · mascots renamed Claris & Claus; "Ask CSTwins" entry
 
 - Jiaqi decided the names: **Claris** (female, bow + lashes) and **Claus** (male, bow tie + tuft), replacing Franzi / Luca. Both start with C-S like CSS. JS API is `window.Claris` (`window.Franzi` stays as an alias); storage keys renamed (`claris-*`).
-- The pair is called **CSTwin**. The help-menu entry is now "CSTwin fragen / Ask CSTwin" as a gradient card with both penguin faces (new `penguin-claris.svg`, `penguin-claus.svg`) that say "Hoi! / Grüezi!" on hover; the launcher and greeting bubble mention CSTwin. de/fr/it/en. Tests 148 passed.
+- The pair is called **CSTwins**. The help-menu entry is now "CSTwins fragen / Ask CSTwins" as a gradient card with both penguin faces (new `penguin-claris.svg`, `penguin-claus.svg`) that say "Hoi! / Grüezi!" on hover; the launcher and greeting bubble mention CSTwins. de/fr/it/en. Tests 148 passed.
 
 ### 2026-12-04 · Jiaqi + Claude · quiet-time show for the penguins
 
@@ -284,7 +284,7 @@ when CUDA DLLs are missing.
 
 ### 2026-12-04 · Jiaqi + Claude · pick Claris or Claus from the card and the chat header
 
-- Asked by Jiaqi: on the "Ask CSTwin" card each penguin is its own choice (tap Claris or Claus; the text part opens the last one). The card keeps its earlier look (overlapping tilted faces, "Hi!/Hello!" on hover; Jiaqi preferred it to name labels); the hovered face comes to the front with a yellow ring. The widget passes `&pal=` to `/assistant` or sends `vb-pal` to an open panel. The chat header has a small Claris/Claus switch, and the first-run card's 3D penguin follows the chosen pal.
+- Asked by Jiaqi: on the "Ask CSTwins" card each penguin is its own choice (tap Claris or Claus; the text part opens the last one). The card keeps its earlier look (overlapping tilted faces, "Hi!/Hello!" on hover; Jiaqi preferred it to name labels); the hovered face comes to the front with a yellow ring. The widget passes `&pal=` to `/assistant` or sends `vb-pal` to an open panel. The chat header has a small Claris/Claus switch, and the first-run card's 3D penguin follows the chosen pal.
 
 ### 2026-12-04 · Jiaqi + Claude · smoother dialogue: pause ends the recording, answer comes automatically
 
@@ -464,3 +464,7 @@ when CUDA DLLs are missing.
 - Look: rounded font, pastel bubbles with a penguin sticker, warm stage gradient, ✨ chips. Voice: livelier
   ElevenLabs settings (more style, slightly faster). Kid greetings in de/fr/it/en.
 - Not done: the 3D penguins don't wear a cap and scarf yet.
+
+### 2026-12-05 · Jiaqi + Claude · Renamed to CSTwins
+- Decided by Jiaqi: the pair is "CSTwins" (plural, grammatically correct), e.g. "Ask CSTwins", in every
+  language, the widget wordmark, the summary sheet and the docs.

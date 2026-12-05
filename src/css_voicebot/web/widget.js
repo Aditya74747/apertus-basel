@@ -29,13 +29,13 @@
   var contactUrl = script.dataset.contactUrl || "#";
 
   var TEXTS = {
-    de: { voice: "Vollbild-Gespräch", voiceSub: "Mit Claris oder Claus sprechen · grosse Ansicht", hide: "Ausblenden", back: "Claris wieder anzeigen", launchSub: "CSTwin & unser Team helfen", tease: "Hoi! Wir sind <b>Claris &amp; Claus</b>, die <b>CSTwin</b> 🐧🐧 Fragen zu Franchise oder Selbstbehalt? Wir erklären es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "CSTwin fragen", botSub: "Claris & Claus erklären Franchise & Selbstbehalt · sprechen oder tippen", with: "Mit %s sprechen", twinHi: "Hoi!", twinHi2: "Grüezi!", beta: "Beta",
+    de: { voice: "Vollbild-Gespräch", voiceSub: "Mit Claris oder Claus sprechen · grosse Ansicht", hide: "Ausblenden", back: "Claris wieder anzeigen", launchSub: "CSTwins & unser Team helfen", tease: "Hoi! Wir sind <b>Claris &amp; Claus</b>, die <b>CSTwins</b> 🐧🐧 Fragen zu Franchise oder Selbstbehalt? Wir erklären es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "CSTwins fragen", botSub: "Claris & Claus erklären Franchise & Selbstbehalt · sprechen oder tippen", with: "Mit %s sprechen", twinHi: "Hoi!", twinHi2: "Grüezi!", beta: "Beta",
           contact: "Kundencenter", contactSub: "Telefon und Kontaktformular", med: "Medizinische Beratung 24 h", medSub: "Telefonische Gesundheitsberatung", close: "Schliessen" },
-    fr: { voice: "Conversation plein écran", voiceSub: "Parler avec Claris ou Claus · grand affichage", hide: "Masquer", back: "Réafficher Claris", launchSub: "CSTwin & notre équipe vous aident", tease: "Salut ! Nous sommes <b>Claris &amp; Claus</b>, les <b>CSTwin</b> 🐧🐧 Des questions sur la franchise ou la quote-part ? On vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à CSTwin", botSub: "Claris & Claus expliquent franchise et quote-part · parler ou écrire", with: "Parler avec %s", twinHi: "Salut !", twinHi2: "Bonjour !", beta: "Bêta",
+    fr: { voice: "Conversation plein écran", voiceSub: "Parler avec Claris ou Claus · grand affichage", hide: "Masquer", back: "Réafficher Claris", launchSub: "CSTwins & notre équipe vous aident", tease: "Salut ! Nous sommes <b>Claris &amp; Claus</b>, les <b>CSTwins</b> 🐧🐧 Des questions sur la franchise ou la quote-part ? On vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à CSTwins", botSub: "Claris & Claus expliquent franchise et quote-part · parler ou écrire", with: "Parler avec %s", twinHi: "Salut !", twinHi2: "Bonjour !", beta: "Bêta",
           contact: "Service clientèle", contactSub: "Téléphone et formulaire de contact", med: "Conseil médical 24 h/24", medSub: "Conseil santé par téléphone", close: "Fermer" },
-    it: { voice: "Conversazione a schermo intero", voiceSub: "Parlare con Claris o Claus · vista grande", hide: "Nascondi", back: "Mostra di nuovo Claris", launchSub: "CSTwin & il nostro team aiutano", tease: "Ciao! Siamo <b>Claris &amp; Claus</b>, i <b>CSTwin</b> 🐧🐧 Domande su franchigia o aliquota? Le spieghiamo noi.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a CSTwin", botSub: "Claris & Claus spiegano franchigia e aliquota · parlare o scrivere", with: "Parlare con %s", twinHi: "Ciao!", twinHi2: "Salve!", beta: "Beta",
+    it: { voice: "Conversazione a schermo intero", voiceSub: "Parlare con Claris o Claus · vista grande", hide: "Nascondi", back: "Mostra di nuovo Claris", launchSub: "CSTwins & il nostro team aiutano", tease: "Ciao! Siamo <b>Claris &amp; Claus</b>, i <b>CSTwins</b> 🐧🐧 Domande su franchigia o aliquota? Le spieghiamo noi.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a CSTwins", botSub: "Claris & Claus spiegano franchigia e aliquota · parlare o scrivere", with: "Parlare con %s", twinHi: "Ciao!", twinHi2: "Salve!", beta: "Beta",
           contact: "Servizio clienti", contactSub: "Telefono e modulo di contatto", med: "Consulenza medica 24 h", medSub: "Consulenza sanitaria telefonica", close: "Chiudi" },
-    en: { voice: "Full-screen conversation", voiceSub: "Talk to Claris or Claus · big view", hide: "Hide", back: "Show Claris again", launchSub: "CSTwin & our team can help", tease: "Hi! We're <b>Claris &amp; Claus</b>, the <b>CSTwin</b> 🐧🐧 Questions about your deductible or co-payment? We'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask CSTwin", botSub: "Claris & Claus explain deductible & co-payment · speak or type", with: "Talk to %s", twinHi: "Hi!", twinHi2: "Hello!", beta: "Beta",
+    en: { voice: "Full-screen conversation", voiceSub: "Talk to Claris or Claus · big view", hide: "Hide", back: "Show Claris again", launchSub: "CSTwins & our team can help", tease: "Hi! We're <b>Claris &amp; Claus</b>, the <b>CSTwins</b> 🐧🐧 Questions about your deductible or co-payment? We'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask CSTwins", botSub: "Claris & Claus explain deductible & co-payment · speak or type", with: "Talk to %s", twinHi: "Hi!", twinHi2: "Hello!", beta: "Beta",
           contact: "Contact centre", contactSub: "Phone and contact form", med: "24-hr medical advice", medSub: "Health advice by phone", close: "Close" }
   };
   if (!TEXTS[lang]) lang = "de";
@@ -123,14 +123,14 @@
   document.head.appendChild(style);
 
   var mascot = '<img src="' + base + '/static/penguin-head.svg" alt="" width="40" height="40">';
-  // The pair Claris & Claus ("CSTwin": C-S like CSS). Speech bubbles pop up on hover.
+  // The pair Claris & Claus ("CSTwins": C-S like CSS). Speech bubbles pop up on hover.
   // Each face is its own choice: tap Claris or Claus to talk to that penguin.
   var duo = ["claris", "claus"].map(function (p) {
     var n = p === "claris" ? "Claris" : "Claus";
     return '<span class="vb-pick" data-pal="' + p + '" title="' + T.with.replace("%s", n) + '"><img src="' + base + "/static/penguin-" + p +
       '.svg" alt="' + n + '" width="38" height="38"></span>';
   }).join("") + "<s>" + T.twinHi + "</s><s>" + T.twinHi2 + "</s>";
-  function wordmark(t) { return t.replace("CSTwin", '<span class="vb-wm"><i>CS</i>Twin</span>'); }
+  function wordmark(t) { return t.replace("CSTwins", '<span class="vb-wm"><i>CS</i>Twins</span>'); }
   var phone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
   var mic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
@@ -190,7 +190,7 @@
     dim.style.display = open ? "block" : "none";
     launch.setAttribute("aria-expanded", String(open));
   }
-  var VER = "10";
+  var VER = "11";
   function assistantUrl(voice, pal) {
     return base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "") + (pal ? "&pal=" + pal : "");
   }
