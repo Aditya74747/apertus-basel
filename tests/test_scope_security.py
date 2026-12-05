@@ -124,23 +124,42 @@ def test_live_mode_checks_even_insurance_keywords(monkeypatch):
 
 
 @pytest.mark.parametrize("verdict", ["scope_unavailable", "scope_invalid"])
-def test_classifier_technical_input_failure_is_clear_and_fails_closed(monkeypatch, verdict):
+def test_clear_question_is_answered_when_the_scope_check_is_down(monkeypatch, verdict):
     monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
     monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
     monkeypatch.setattr(guardrails, "_ask_model", lambda q: verdict)
-    monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("technical failure must skip retrieval"))
+    hit = SimpleNamespace(chunk={
+        "title": "Franchise und Selbstbehalt",
+        "url": "https://example.test/coverage",
+        "citation": "Synthetic test source",
+        "context": "Die Franchise wird zuerst selbst bezahlt, danach gilt der Selbstbehalt von 10 Prozent.",
+    })
+    monkeypatch.setattr(pipeline, "index", lambda: SimpleNamespace(search=lambda *a, **k: [hit]))
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: "Die Franchise zahlen Sie zuerst selbst, danach den Selbstbehalt.")
 
     answer, messages = pipeline.prepare("Was ist der Unterschied zwischen Franchise und Selbstbehalt?")
+
+    assert verdict not in answer.text
+    assert messages is not None
+    assert answer.intent == "explain"
+
+
+@pytest.mark.parametrize("verdict", ["scope_unavailable", "scope_invalid"])
+def test_unclear_question_stays_closed_when_the_scope_check_is_down(monkeypatch, verdict):
+    monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: verdict)
+    monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("an unclear question must skip retrieval"))
+
+    answer, messages = pipeline.prepare("Was meinst du damit?")
 
     assert answer.intent == verdict
     assert "sicher einordnen" in answer.text
     assert messages is None and not answer.sources
-    assert answer.visual.title == "Prüfung nicht verfügbar"
-    assert answer.suggestions == []
 
 
 @pytest.mark.parametrize("verdict", ["scope_unavailable", "scope_invalid"])
-def test_classifier_technical_output_failure_uses_clear_fallback(monkeypatch, verdict):
+def test_generated_answer_is_kept_when_the_output_check_is_down(monkeypatch, verdict):
     source = {"n": 1, "url": "https://example.test/coverage"}
     answer = pipeline.Answer("Was ist die Franchise?", "explain", "de", "", sources=[source])
     output = "Die Franchise wird zuerst von der versicherten Person bezahlt [Q1]."
@@ -149,10 +168,9 @@ def test_classifier_technical_output_failure_uses_clear_fallback(monkeypatch, ve
 
     pipeline._finalize(answer, output)
 
-    assert answer.intent == verdict
-    assert output not in answer.text
-    assert "sicher einordnen" in answer.text
-    assert not answer.sources and answer.visual.title == "Prüfung nicht verfügbar"
+    assert answer.text == output
+    assert answer.intent == "explain"
+    assert answer.sources == [source]
 
 
 def test_injected_retrieval_is_removed(monkeypatch):

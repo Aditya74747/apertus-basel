@@ -350,7 +350,18 @@ def test_kid_mode_reaches_the_prompt():
     assert "KINDERMODUS" not in build_messages("Was ist die Franchise?", Intent("explain"), [], None, "en")[0]["content"]
 
 
-def test_kids_trim_keeps_short_answers_and_the_question():
+def test_speak_trim_drops_the_extra_lecture():
+    from css_voicebot.pipeline import speak_trim
+    lecture = (
+        "La franchigia è l'importo che paghi per primo ogni anno. "
+        "Poi paghi il 10 percento, al massimo 700 franchi. "
+        "Hausarzt, HMO e Telmed abbassano solo il premio mensile e non cambiano questi importi. "
+        "Per calcolare il tuo caso indicami la franchigia e il totale della fattura, per esempio 1500 franchi. "
+        "Vuoi un esempio con i tuoi numeri?"
+    )
+    out = speak_trim(lecture, limit=30)
+    assert "Hausarzt" not in out
+    assert out.endswith("Vuoi un esempio con i tuoi numeri?")
     from css_voicebot.pipeline import kids_trim
     short = "Du zahlst zuerst die Franchise. Danach 10 Prozent."
     assert kids_trim(short) == short
