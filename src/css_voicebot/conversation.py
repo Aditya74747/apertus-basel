@@ -18,7 +18,7 @@ from __future__ import annotations
 import copy
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import replace, dataclass, field
 
 from .calculator import ADULT_FRANCHISES, CHILD_FRANCHISES, CostSplit, split_bill
 from . import guardrails
@@ -132,6 +132,11 @@ class Conversation:
             return Turn(Intent("refer_personal_data"))
         before = copy.deepcopy(self)
         intent = classify(question)
+        if (intent.name == "explain" and intent.bill is not None and intent.franchise is None
+                and self.slots.franchise is None and not intent.franchise_exhausted):
+            # "Ich habe eine Rechnung von 800 Franken bekommen": ask for the franchise instead of letting the
+            # model assume one (it once assumed CHF 300).
+            intent = replace(intent, name="clarify")
         if intent.name == "clarify":
             self.own_bill = True
         if intent.name in ("refer_personal_data", "guardrail_recommendation"):

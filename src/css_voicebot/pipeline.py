@@ -93,7 +93,8 @@ KEY_FACTS = (
     "Prämien. Wer wenig verdient (oft Studierende), kann beim Wohnkanton eine Prämienverbilligung beantragen. "
     "Ausländische Studierende mit gleichwertiger Versicherung können sich beim Kanton befreien lassen. Wer pro "
     "Woche mindestens 8 Stunden bei einem Arbeitgeber arbeitet, ist dort gegen Unfall versichert und kann die "
-    "Unfalldeckung der Krankenkasse weglassen. Nutze diese Fakten nur, soweit sie die Frage betreffen."
+    "Unfalldeckung der Krankenkasse weglassen. STUDIERENDE ab 19 Jahren sind Erwachsene: normale Franchise "
+    "(mindestens CHF 300) und Selbstbehalt bis CHF 700; die Werte für Kinder gelten nur bis 18. Nutze diese Fakten nur, soweit sie die Frage betreffen."
 )
 
 # How the answer should sound: a conversation, not an encyclopedia entry. Read aloud by the web assistant.
@@ -120,6 +121,11 @@ STYLE = (
     "6. Sag offen, wann ein Mensch besser hilft (Streit über eine Rechnung, Zahlungsschwierigkeiten, Wechsel oder "
     "Kündigung, Unfall, Behandlung im Ausland, eine Lage, die unklar bleibt): das CSS-Kundencenter. Als Angebot, "
     "nicht als Abwimmeln.\n"
+    "VERLÄSSLICH: Rechne nie mit Werten, die die Person nicht genannt hat (keine angenommene Franchise); frag "
+    "danach oder bezeichne ein Beispiel klar als Beispiel. Versprich nichts, was du nicht kannst: du siehst keine "
+    "Konten, Verträge oder Abrechnungen ein und prüfst nichts («wir prüfen» ist falsch). Telefonnummern nur genau "
+    "diese: medizinische Beratung von CSS +41 58 277 77 77, Notfall 144, Tox Info 145, Die Dargebotene Hand 143; "
+    "für das CSS-Kundencenter nenne keine Nummer, sondern den Knopf «Mit einer Person sprechen».\n"
     "7. Schluss: eine kurze, natürliche Frage, die die Lage klärt oder weiterführt, oder ein konkretes Angebot "
     "(z. B. ein Rechenbeispiel mit ihren Zahlen).\n"
     "FORM: Sprich die Person direkt an (Deutsch: Sie, Französisch: vous, Italienisch: Lei, Englisch: you). "
@@ -135,7 +141,7 @@ STYLE = (
 
 # Some variety in wording (answers felt the same every time); facts and numbers are fixed by the prompt, the
 # calculation comes from code and every answer passes the output check.
-ANSWER_TEMPERATURE = 0.45
+ANSWER_TEMPERATURE = 0.35
 
 # Domain terms added to the search query per intent. Everyday words ("empfehlen", "Rechnung")
 # otherwise pull unrelated pages (e.g. medicine FAQs) above the cost-sharing rules.

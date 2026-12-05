@@ -442,6 +442,11 @@ when CUDA DLLs are missing.
 - `STYLE` in `pipeline.py` rewritten around these: read the situation and mood, vary the opening, never open
   with what the bot doesn't do, everyday language, only the facts that matter, one concrete next step (myCSS,
   priminfo.admin.ch, bag.admin.ch, CSS medical line, 144), say when the CSS customer centre helps better, end
-  with a question that clarifies. `KEY_FACTS` are used only where they matter. Answer temperature 0.2 → 0.45
+  with a question that clarifies. `KEY_FACTS` are used only where they matter. Answer temperature 0.2 → 0.35
   for some variety (numbers still come from code; every answer passes the output check).
 - `eval/style_compare.py`: six everyday questions to compare answer styles before and after.
+- After the first live comparison on Jiaqi's Mac: fixed four slips of the new style. Students ≥ 19 are adults
+  (the model said "no deductible, CHF 350 cap"); a bill amount without a franchise now asks for the franchise
+  (the model had assumed CHF 300); no promises the bot can't keep ("wir prüfen"); phone numbers only the
+  known ones (CSS medical line, 144, 145, 143), the customer centre via the "talk to a person" button.
+  Temperature 0.35. Tests 295 passed, intents 10/10.

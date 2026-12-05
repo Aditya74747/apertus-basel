@@ -334,3 +334,9 @@ def test_english_student_question_is_answered_in_english(monkeypatch):
     conv = Conversation()
     next(respond_stream(conv, "Was ist der Selbstbehalt?", ui_lang="en"), None)
     assert conv.lang == "en"   # asked in German, English picked: answered in English
+
+
+def test_bill_without_franchise_asks_instead_of_assuming():
+    """The model once assumed a CHF 300 franchise for 'I got a bill of 800 francs' (2026-12-05)."""
+    conv, ts = turns("Ich habe eine Rechnung von 800 Franken bekommen und bin echt gestresst, ich verstehe das alles nicht.")
+    assert ts[0].intent.name == "clarify" and ts[0].calc is None and ts[0].ask
