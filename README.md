@@ -20,15 +20,13 @@ insurer, and every answer cites official sources.
 | Deliverable | Where |
 | --- | --- |
 | Technical report | [technical_report.md](technical_report.md) |
+| Pitch deck | [docs/pitch/CSTwins-pitch-deck.pdf](docs/pitch/CSTwins-pitch-deck.pdf) |
 | Architecture, data, deployment | [docs/architecture.md](docs/architecture.md), [knowledge/README.md](knowledge/README.md), [docs/deploy-jelastic.md](docs/deploy-jelastic.md) |
 | Team log | [docs/progress.md](docs/progress.md) |
 
-Template repository for [Hack Apertus](https://hackapertus.ch/) submissions.
-Every project keeps the same layout, so organizers and judges find the same
-things in the same place.
-
-Submissions must use the v1.5 Apertus model family.
-The submission must comply with the [HackApertus T&C](https://hackapertus.ch/terms-and-conditions) and the [model and challenge requirements](https://hackapertus.notion.site/basel-challenges-model-requirements)
+Built for [Hack Apertus](https://hackapertus.ch/) Basel 2026 with the Apertus v1.5 model family, following the
+[model and challenge requirements](https://hackapertus.notion.site/basel-challenges-model-requirements) and the
+[Terms & Conditions](https://hackapertus.ch/terms-and-conditions).
 
 ## ⚡ Quickstart (our project)
 
@@ -72,81 +70,71 @@ Swiss hosting on Infomaniak Jelastic Cloud: [docs/deploy-jelastic.md](docs/deplo
 
 ## 🎯 The Challenge
 
-Voicebot for Swiss Health Insurance Customers
+**Voicebot for Swiss Health Insurance Customers** (challenge partner CSS): help customers, especially young ones,
+understand how Swiss basic health insurance works, with sources and clarifying questions. Full brief and the
+10 test cases: [challenge_description.md](challenge_description.md), [data/data_description.md](data/data_description.md).
 
-The voicebot that helps customers understand the Swiss health insurance system, with sources and clarifying questions.
+## 🔧 Models
 
-## 🔧 Resources & Tools
+| Model | Use in this project | Weights |
+| --- | --- | --- |
+| Apertus v1.5 70B | Answers, scope check and answer check (via the Keera gateway at CSCS) | [huggingface.co/swiss-ai/Apertus-v1.5-70B](https://huggingface.co/swiss-ai/Apertus-v1.5-70B) |
+| Apertus v1.5 8B | Optional faster model for the summary picture (`VISUAL_MODEL`) | [huggingface.co/swiss-ai/Apertus-v1.5-8B](https://huggingface.co/swiss-ai/Apertus-v1.5-8B) |
 
-Check our resources & tools page for detailed information:
-[Resources & Tools](https://hackapertus.notion.site/basel-resources-tools)
+Speech-to-text, read-aloud and OCR models, with their licences: [technical_report.md](technical_report.md), section 3.
 
-| Models           | URL                                      |
-|------------------|------------------------------------------|
-| Apertus v1.5 8B  | [huggingface.co/swiss-ai/Apertus-v1.5-8B](https://huggingface.co/swiss-ai/Apertus-v1.5-8B)  |
-| Apertus v1.5 70B | [huggingface.co/swiss-ai/Apertus-v1.5-70B](https://huggingface.co/swiss-ai/Apertus-v1.5-70B) |
-
-## The structure
-
-Keep the files and directories as shown below — don't rename or move them.
+## 📁 Repository layout
 
 | Path | What it is |
 | --- | --- |
-| `README.md` | The submission requirements |
-| `technical_report.md` | The deeper write-up: architecture, evaluation, limitations |
-| `challenge_description.md` | Complete Challenge description incl. deliverables 
+| `README.md` | This overview |
+| `technical_report.md` | The write-up: architecture, models, data, safety, evaluation, limitations |
+| `challenge_description.md` | The challenge brief from CSS and the organisers |
 | `LICENSE` | Apache-2.0 |
-| `src/` | Your code |
+| `src/css_voicebot/` | The assistant: pipeline, guardrails, calculator, speech, web app |
+| `knowledge/` | The knowledge base (11,404 chunks from official sources, de/fr/it) |
+| `scraper/` | Crawler and curation that build `knowledge/` |
+| `data/`, `eval/`, `tests/` | Test cases and recordings, live evaluation, unit tests |
+| `docs/` | Architecture, deployment (Infomaniak, Azure), pitch deck, team log |
+| `Dockerfile`, `docker-compose.yml` | The container that runs on Infomaniak Jelastic Cloud |
+| `archive/` | Earlier coordination notes and the AI-assistant context files, kept for the record |
 
-## Environment
+## ⚙️ Environment
 
-- Include instructions for running the project in your technical report.
-- Use the following environment variables:
+Copy `.env.example` to `.env` and fill in the keys; `.env` is never committed.
+
 ```
-LLM_NAME — name and version of the model
-LLM_BASE_URL — endpoint base URL
-LLM_API_KEY — your API key
+LLM_NAME=apertus-v1-5-70b                      # model name and version
+LLM_BASE_URL=https://gateway.keera.ch/api/v1   # OpenAI-compatible endpoint
+LLM_API_KEY=                                   # key from the organisers
+ASR_BACKEND=whisper                            # local speech-to-text; or "elevenlabs"
+ELEVENLABS_API_KEY=                            # optional: Scribe speech-to-text and read-aloud voices
 ```
 
-## 📦 Submission Requirements & Deliverables
+All other settings (`GUARD_MODEL`, `VISUAL_MODEL`, retrieval, voices) have working defaults; see `.env.example`.
 
-The submission must:
-1. follow the template repo and include all prerequisite files and definitions
-2. run end-to-end when judges try to run it
+## 🚀 Getting started
 
-### Git repo (URL)
-- Create your repo from this template (**Use this template**).
-- Keep the layout as it is: don't rename or move its files.
-- Set the repo to PUBLIC (Settings --> Collaborators --> Manage Visibility)
-- Submit the URL of YOUR Git repo.
+```bash
+git clone https://github.com/Aditya74747/apertus-basel.git && cd apertus-basel
+uv sync --extra ui --extra voice
+cp .env.example .env                  # add LLM_API_KEY
+uv run css-voicebot check             # is Apertus reachable?
+uv run css-voicebot web               # http://localhost:7860/
+uv run pytest                         # unit tests (models mocked)
+uv run python eval/live_eval.py       # 66 live test turns through the full stack
+```
 
-### Technical Report (pdf)
-- Update [technical_report.md](technical_report.md) in this repository with all the details for your submission.
-- Upload a pdf of your technical report to the root of the repo, named as `TeamName_Report.pdf`.
-- Format: pdf, max. 6 pages w/o references
-- Submit the pdf of the technical report.
+Or with Docker: `docker build -t css-voicebot . && docker run --env-file .env -p 7860:7860 css-voicebot`.
 
-### Demo video (URL)
-- Max. 2 min demo video of your prototype
-- Add the link to the **Demo** field at the top of [technical_report.md](technical_report.md)
-- Submit the URL of the video.
+## 📄 License
 
-### Pitch deck (pdf)
-- Max. 10 slides
+The code is open source under the [Apache License 2.0](LICENSE), in line with the Hack Apertus
+[Terms & Conditions](https://hackapertus.ch/terms-and-conditions) (6. What you build is open source).
+The texts in `knowledge/` remain the work of their publishers (Fedlex, BAG, CSS and others) and are cited with
+their source URLs; see [technical_report.md](technical_report.md), section 4.
 
-## Getting started
+## 💬 Support
 
-1. Click **Use this template** to create your own repository.
-
-## License
-
-All Hack Apertus projects are open-sourced. Please check our Terms & Conditions for specific licensing details (6. What you build is open source): https://hackapertus.ch/terms-and-conditions
-
-## Support
-
-### FAQ
-💡 https://hackapertus.ch/faq
-
-### Contact
-
-💬 In case you have questions, join the conversation on Discord. Alternatively, send an email to “hello@hackapertus.ch”.
+Questions about this project: open an issue in this repository. Hackathon questions: the
+[Hack Apertus FAQ](https://hackapertus.ch/faq).

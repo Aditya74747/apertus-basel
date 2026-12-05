@@ -1,7 +1,7 @@
 # AGENTS.md — context for AI assistants and new teammates
 
-Read this first, then [docs/progress.md](docs/progress.md) (who did what, current status, open tasks)
-and [docs/architecture.md](docs/architecture.md) (layout, data, knowledge base). Using a web chatbot
+Read this first, then [docs/progress.md](../docs/progress.md) (who did what, current status, open tasks)
+and [docs/architecture.md](../docs/architecture.md) (layout, data, knowledge base). Using a web chatbot
 (ChatGPT, Claude.ai, Gemini …) without repo access? Paste this file and `docs/progress.md` into it.
 
 ## 1. What we are building
@@ -12,8 +12,8 @@ basic health insurance** (KVG/LAMal), especially how **Franchise** (deductible) 
 
 A person speaks a question (Swiss German dialect, German, French; Italian optional). The bot
 transcribes it, finds official sources, and answers **in text with citations**. Full brief:
-[challenge_description.md](challenge_description.md); the 10 test cases and the behaviour expected for
-each: [data/data_description.md](data/data_description.md).
+[challenge_description.md](../challenge_description.md); the 10 test cases and the behaviour expected for
+each: [data/data_description.md](../data/data_description.md).
 
 Expected behaviour per question type (these are judged):
 
@@ -138,5 +138,5 @@ answers. AI assistants: create a branch for any new approach or test, and do not
 - Change prompts in `pipeline.py` (`INTENT_RULES`, `ANSWER_IN`); the shared base prompt is `SYSTEM_PROMPT` in `scraper/src/bag_scraper/retrieve.py`.
 - Do not hand-edit `knowledge/`; change the scraper, curation rules or `scraper/curated/*.md`, then `build-rag` + `publish`.
 - Small, focused commits; say in the message what you measured (e.g. "intents 10/10, retrieval 12/12").
-- **At the end of a task, add an entry to [docs/progress.md](docs/progress.md)**: who, what, results, open issues.
+- **At the end of a task, add an entry to [docs/progress.md](../docs/progress.md)**: who, what, results, open issues.
 - Text the user sees (answers, UI) is German/French; code, comments and docs are English.
