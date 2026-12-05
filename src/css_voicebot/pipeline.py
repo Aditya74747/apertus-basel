@@ -9,7 +9,7 @@ from functools import lru_cache
 
 from bag_scraper.retrieve import SYSTEM_PROMPT, BM25Index, Hit
 
-from . import guardrails, llm
+from . import guardrails, llm, scope_policy
 from .calculator import ASSUMPTIONS, CostSplit, chf, split_bill
 from .config import settings
 from .documents import Bill, Document
@@ -176,6 +176,7 @@ class Answer:
     visual: Visual | None = None                 # ready picture (deterministic)
     outro: str | None = None                     # friendly closing note (e.g. a document not from CSS)
     visual_messages: list[dict] | None = None    # or: ask Apertus to design it
+    retain_in_summary: bool = True
 
 
 @lru_cache(maxsize=1)
@@ -221,10 +222,16 @@ def _bill_check_lines(doc: Document) -> list[str]:
 
 
 def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str,
-                   lang2: str | None = None, doc: Document | None = None, history: list[dict] | None = None,
-                   ask: str | None = None, notes: list[str] | None = None) -> list[dict]:
+                    lang2: str | None = None, doc: Document | None = None, history: list[dict] | None = None,
+                    ask: str | None = None, notes: list[str] | None = None) -> list[dict]:
+    question = guardrails.privacy_safe_question(question)
+    history = [
+        {"role": message["role"], "content": guardrails.privacy_safe_question(message["content"])}
+        for message in (history or [])
+        if not guardrails.contains_sensitive_data(message.get("content", ""))
+    ]
     rule = INTENT_RULES.get("document" if doc else intent.name, INTENT_RULES["explain"])
-    system = SYSTEM_PROMPT + "\n\nAUFGABE: " + rule
+    system = scope_policy.POLICY + "\n" + SYSTEM_PROMPT + "\n\nAUFGABE: " + rule
     if ask:  # multi-turn: the conversation decided which single value is still missing
         known = [f"{label} CHF {chf(v)}" for label, v in (("Rechnung", intent.bill), ("Franchise", intent.franchise))
                  if v is not None]
@@ -241,7 +248,8 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
         system = f"{ANSWER_IN[lang]} (LANGUE / LINGUA: {lang.upper()})\n\n{system}"
     user = f"QUELLEN:\n\n{_sources_text(hits)}\n\n"
     if doc:
-        user += f"DOKUMENT ({doc.name}, persönliche Daten entfernt):\n{doc.text}\n\n"
+        doc_name = ("[Dateiname entfernt]" if guardrails.contains_sensitive_data(doc.name) else doc.name)
+        user += f"DOKUMENT ({doc_name}, persönliche Daten entfernt):\n{doc.text}\n\n"
         check = _bill_check_lines(doc)
         if check:
             user += "PRÜFUNG (vom System gerechnet):\n" + "\n".join(check) + "\n\n"
@@ -251,7 +259,8 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
     user += f"FRAGE: {question}\n\n{ANSWER_IN[lang]}"
     if lang2:
         user += f" {SUMMARY_IN[lang2]}"
-    return [{"role": "system", "content": system}, *(history or []), {"role": "user", "content": user}]
+    return [{"role": "system", "content": system}, *(history or []),
+            {"role": "user", "content": scope_policy.data_message(untrusted_context=user)}]
 
 
 def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict], ask: str | None = None,
@@ -271,8 +280,10 @@ def _offline_text(intent: Intent, calc: CostSplit | None, sources: list[dict], a
 
 def _fixed(question: str, intent: str, lang: str, lang2: str | None, text: str, **kw) -> Answer:
     """An answer that needs no retrieval and no LLM (hand-over, guardrail refusals)."""
-    return Answer(question, intent, lang, text, lang2=lang2, visual=static_visual(intent, lang),
-                  suggestions=suggest(intent, lang, question), **kw)
+    return Answer(guardrails.privacy_safe_question(question), intent, lang, text, lang2=lang2,
+                  visual=static_visual(intent, lang),
+                  suggestions=[] if intent in guardrails.CLASSIFIER_TECHNICAL_VERDICTS
+                  else suggest(intent, lang, question), retain_in_summary=False, **kw)
 
 
 # Closing note when a user's own document has nothing to do with CSS. Humorous and inviting, but no
@@ -355,21 +366,50 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
     if doc and not question:
         question = DEFAULT_DOC_QUESTION.get(lang, DEFAULT_DOC_QUESTION["de"])
     intent = turn.intent if turn else classify(question)
-    doc_kw = dict(doc_name=doc.name, doc_method=doc.method, doc_removed=doc.removed) if doc else {}
+    doc_kw = {
+        "doc_name": "[Dateiname entfernt]" if guardrails.contains_sensitive_data(doc.name) else doc.name,
+        "doc_method": doc.method,
+        "doc_removed": doc.removed,
+    } if doc else {}
 
     # 1. Safety first: emergencies, poisoning, self-harm, medical advice, prompt injection, off-topic.
     #    Fixed answers, no retrieval, no LLM (emergency numbers must never depend on the model).
-    # A short reply inside a running calculation ("300 Franken", "noch nichts bezahlt") is on topic by context.
+    document_has_sensitive_data = bool(
+        doc and (
+            guardrails.contains_sensitive_data(doc.name)
+            or guardrails.contains_sensitive_data(doc.text)
+        )
+    )
     in_calc = turn is not None and turn.intent.name in ("calculate", "clarify")
-    verdict = guardrails.check(question, has_document=doc is not None or in_calc)
+    verdict = guardrails.check(
+        question, has_document=doc is not None or in_calc,
+        follow_up=bool(turn and (turn.follow_up or turn.fixed_response)) or document_has_sensitive_data,
+    )
+    if document_has_sensitive_data and verdict == "ok":
+        verdict = "refer_personal_data"
+    if verdict == "refer_personal_data" or (verdict == "ok" and intent.name == "refer_personal_data"):
+        texts = [
+            REFER_PERSONAL_DATA.get(language_code, REFER_PERSONAL_DATA["de"])
+            for language_code in dict.fromkeys((lang, lang2))
+            if language_code
+        ]
+        return _fixed(
+            question, "refer_personal_data", lang, lang2, "\n\n".join(texts), **doc_kw
+        ), None
     if verdict != "ok":
         reply = guardrails.REPLIES[verdict]
         return _fixed(question, verdict, lang, lang2, reply.get(lang, reply["de"]), **doc_kw), None
 
     # 2. Hand-over without retrieval or LLM: no personal data may enter the system.
-    if intent.name == "refer_personal_data":
-        texts = [REFER_PERSONAL_DATA.get(l, REFER_PERSONAL_DATA["de"]) for l in dict.fromkeys([lang, lang2]) if l]
-        return _fixed(question, intent.name, lang, lang2, "\n\n".join(texts), **doc_kw), None
+    if turn and turn.fixed_response:
+        a = _fixed(question, "clarify", lang, lang2, turn.fixed_response, **doc_kw)
+        a.suggestions = []
+        return a, None
+
+    # Document text is an indirect-injection surface, even when its title says insurance.
+    if doc and scope_policy.injection(doc.name + "\n" + doc.text):
+        return _fixed(question, "injection", lang, lang2,
+                      guardrails.REPLIES["injection"].get(lang, guardrails.REPLIES["injection"]["de"])), None
 
     # 3. Documents: must contain text and be about health insurance.
     if doc:
@@ -387,8 +427,10 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
     elif doc and doc.bill:
         calc = doc.bill.recompute()
     elif intent.name == "calculate":
-        calc = split_bill(intent.bill, intent.franchise,
-                          franchise_used_before=intent.franchise if intent.franchise_exhausted else 0.0)
+        used = intent.franchise_used if intent.franchise_used is not None else (
+            intent.franchise if intent.franchise_exhausted else 0.0)
+        calc = split_bill(intent.bill, intent.franchise, franchise_used_before=min(used, intent.franchise),
+                          person=intent.person or "adult")
     else:
         calc = None
     ask, notes = (turn.ask, turn.notes) if turn else (None, None)
@@ -398,10 +440,24 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
     search = turn.search if turn and turn.search else question
     hint = RETRIEVAL_HINTS.get(name, "") + (" " + FR_RETRIEVAL_HINT if "fr" in (lang, lang2) else "")
     hits = index().search(search + " " + hint, k=k or settings.top_k, per_source=1)
+    hits = [h for h in hits if len(h.chunk["context"]) <= scope_policy.MAX_CONTEXT
+            and not scope_policy.injection("\n".join(str(h.chunk.get(key, ""))
+                                                      for key in ("context", "title", "url", "citation")))]
+    if not hits:
+        no_source = {
+            "de": "Ich finde dafür keine verlässliche Quelle. Bitte wenden Sie sich an CSS.",
+            "fr": "Je ne trouve pas de source fiable. Veuillez contacter la CSS.",
+            "it": "Non trovo una fonte affidabile. La prego di contattare la CSS.",
+            "en": "I couldn't find a reliable source. Please contact CSS.",
+        }
+        return _fixed(question, "off_topic", lang, lang2, no_source.get(lang, no_source["de"])), None
     sources = _sources(hits)
 
-    a = Answer(question, name, lang, "", lang2, sources, calc, suggestions=suggest(
-        name, lang, question, intent.franchise, intent.bill), bill=doc.bill if doc else None, **doc_kw)
+    a = Answer(
+        guardrails.privacy_safe_question(question), name, lang, "", lang2, sources, calc,
+        suggestions=suggest(name, lang, question, intent.franchise, intent.bill, person=intent.person),
+        bill=doc.bill if doc else None, **doc_kw,
+    )
     a.outro = _outro(doc, lang)
     if calc:
         a.visual = visual_for_split(calc, lang, title=None)
@@ -411,8 +467,10 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
         return a, None
     if not a.visual:
         extra = ("\nDOKUMENT:\n" + doc.text[:1500]) if doc else ""
-        a.visual_messages = visual_prompt(question, _sources_text(hits) + extra, lang,
-                                          calc.steps() if calc else None)
+        a.visual_messages = visual_prompt(
+            guardrails.privacy_safe_question(question), _sources_text(hits) + extra, lang,
+            calc.steps() if calc else None,
+        )
     a.used_llm = True
     return a, build_messages(question, intent, hits, calc, lang, lang2, doc, history, ask, notes)
 
@@ -423,8 +481,10 @@ def make_visual(a: Answer) -> Visual:
         return a.visual
     if a.visual_messages:
         try:
-            v = parse_visual(llm.chat(a.visual_messages, temperature=0.2, max_tokens=450,
-                                       model=settings.visual_model))
+            raw = llm.chat([{"role": "system", "content": scope_policy.POLICY}, *a.visual_messages],
+                           temperature=0.2, max_tokens=450, model=settings.visual_model)
+            # Validate all text before parsing/truncating it into visible SVG labels.
+            v = parse_visual(raw) if _output_allowed(raw, a.sources) else None
             if v:
                 a.visual = v
                 return v
@@ -437,7 +497,7 @@ def make_visual(a: Answer) -> Visual:
 def answer(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Answer:
     a, messages = prepare(question, k, doc, **chat)
     if messages:
-        a.text = llm.chat(messages)
+        _finalize(a, llm.chat(messages))
     make_visual(a)
     return a
 
@@ -449,6 +509,47 @@ def answer_stream(question: str, k: int | None = None, doc: Document | None = No
     if not messages:
         yield a
         return
+    if a.calculation and not a.bill:
+        yield a  # code-computed card only: no model text exists yet, so nothing unvalidated is shown
+    text = ""
     for piece in llm.stream(messages):
-        a.text += piece
-        yield a
+        text += piece
+        if len(text) > 12000:
+            break
+    _finalize(a, text)
+    yield a
+
+
+def _output_verdict(text: str, sources: list[dict]) -> str:
+    if guardrails.contains_sensitive_data(text) or not scope_policy.output_safe(text, sources):
+        return "off_topic"
+    if not settings.llm_configured:
+        return "ok"
+    verdict = guardrails._ask_model(text)
+    if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:
+        return verdict
+    return "ok" if verdict == "ok" else "off_topic"
+
+
+def _output_allowed(text: str, sources: list[dict]) -> bool:
+    return _output_verdict(text, sources) == "ok"
+
+
+def _finalize(a: Answer, text: str) -> None:
+    verdict = _output_verdict(text, a.sources)
+    if verdict == "ok":
+        a.text = text
+        return
+    a.retain_in_summary = False
+    if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:
+        a.intent = verdict
+        a.text = guardrails.REPLIES[verdict].get(a.lang, guardrails.REPLIES[verdict]["de"])
+    else:
+        a.intent = "off_topic"
+        a.text = guardrails.REPLIES["off_topic"].get(a.lang, guardrails.REPLIES["off_topic"]["de"])
+    a.sources = []
+    a.calculation = None
+    a.bill = None
+    a.suggestions = []
+    a.visual_messages = None
+    a.visual = static_visual(a.intent, a.lang)

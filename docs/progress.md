@@ -28,6 +28,39 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 7. **Fill in `data/*.txt`** with exact dialect transcripts → real WER per dialect.
 8. **Deliverables:** `technical_report.md` + `TeamName_Report.pdf` (≤ 6 pages; models, versions, licences, data, external services, architecture, limitations), demo video ≤ 2 min, pitch deck ≤ 10 slides, public GitHub repo.
 
+## 2026-12-05: AI assistant — approved `feature/ai-orchestration` + `yu` integration
+
+- Preserved the web entry point as additive beside the existing Gradio/photo interface; kept Whisper as the default ASR and did not add Claude's multilingual branch. Combined conversation state, follow-up/correction handling, deterministic calculations, safe retrieval, and the privacy/scope/emergency safeguards.
+- Rejected and sensitive turns are not stored in web summary transcripts or sent to the summary model. Summary output is screened and falls back to a deterministic local summary; uploaded audio is read in bounded chunks. Child suggestions use child franchise tiers, while unknown person context receives neutral suggestions. Italian and English technical fallback messages are present.
+- **Measured offline:** targeted conversation/web/multimodal regressions **124 passed**; full automated suite **283 passed** with one optional PySocks warning; `css-voicebot eval` **10/10 intents**. The full suite includes synthetic clarification/calculation, child cap, session reset/isolation, multilingual fixed replies, rejected-input privacy, upload limits, and summary-output checks. No conflict markers or unmerged files remain; the working-tree whitespace check is clean. The staged check reports trailing whitespace only in the imported `src/css_voicebot/web/penguin3d.js` bundle, which was left unchanged.
+- Tests ran with dotenv loading disabled, credentials blank, and mocked model/ASR behavior. No `.env` access or external ASR, TTS, or LLM calls. Missing test/runtime packages were installed in the validation interpreter only; project manifests were unchanged. No commits, pushes, or deployments.
+- **Open:** live provider/API behavior was intentionally not tested. Local privacy and injection screening cannot guarantee detection of every possible sensitive disclosure or novel attack.
+
+## 2026-12-04: AI assistant — Apertus guardrail configuration and failure handling
+
+- Semantic scope API failures and malformed classifier labels now remain distinct from genuine off-topic classifications. Both fail closed, but technical failures receive a clear technical fallback instead of the generic off-topic response; logs omit prompts, user data and credentials.
+- Unset or blank guard/visual model overrides now use `LLM_NAME`. UI startup performs an optional, best-effort model-list check and continues when the endpoint does not support listing; no per-turn inference was added.
+- Added regression coverage for valid and invalid scope labels, endpoint errors, output-validation failure, model defaults and safe diagnostics. Added test-wide offline LLM isolation so the suite does not call a developer-configured endpoint; model behavior is mocked where needed.
+- **Measured:** full suite 260 passed. No dependencies installed; no commit, push or merge.
+- **Open:** the local `.env` was not read or modified because the file-access request was denied. The requested live end-to-end retest of both insurance questions, including latency and generated answer/source validation, was not run. Verify `GUARD_MODEL` and `VISUAL_MODEL` manually when access is available; local model-list checks are best-effort only.
+
+## 2026-12-04 (later): AI assistant — targeted privacy and guardrail review fixes
+
+- Emergency, poisoning and self-harm verdicts now take precedence over personal-data handover in `pipeline.prepare`; synthetic mixed-input regressions assert fixed replies and no retrieval or LLM calls.
+- Currency-labelled amounts through CHF 1,000,000 no longer trigger numeric-identifier screening, while identifier-like numbers remain blocked. General insurance coverage questions are preserved; first-person medical details receive a targeted fixed privacy response before retrieval/model use and are not retained in conversation history.
+- Numeric franchise follow-ups now accept only the existing adult/child tiers from `calculator.py`; invalid tiers keep the clarification pending and list the supported values.
+- Added mocked output-gate tests for medical treatment, dosage, deductible and plan recommendations plus a neutral factual explanation. These verify the semantic classifier path; the local syntax/source checks alone do not semantically identify all advice.
+- **Measured:** targeted safety/conversation tests 105 passed; full suite 247 passed with one optional SOCKS warning. No dependencies installed or model calls added; no commit, push or merge.
+- **Open:** semantic output filtering remains model-dependent; local privacy patterns cannot detect every possible sensitive disclosure. No live model or latency benchmark was run.
+
+## 2026-12-04 (late): AI Safety and Guardrails — local privacy and follow-up validation
+
+- Added deterministic pre-LLM screening for common identifier-like numbers, emails and labelled account data; emergency routes still take priority. Health-specific wording is generalized before model prompts, displayed question state and conversation history; generated output with detected identifiers is rejected before semantic output checking.
+- Numeric follow-ups now require the expected slot and plausible bounds (bill up to CHF 1,000,000; franchise up to CHF 2,500 / CHF 600 for children; amount already paid up to the franchise). Invalid answers receive a local clarification without retrieval or an LLM call. Deterministic calculations are unchanged.
+- Added synthetic, mocked regressions for zero-width-obfuscated identifiers, emails, health-detail redaction, memory/output handling, follow-up bypasses, wrong slots, invalid ranges, and valid 370/630 calculations.
+- **Measured:** full suite 214 passed, one optional SOCKS dependency warning; focused safety/conversation/calculator set 151 passed. Ruff reports existing baseline findings in touched modules; no dependency was installed. No commit, push or merge.
+- **Open (as recorded at the time):** regex checks cannot recognize every unlabelled name or sensitive detail; external ASR may receive audio before transcript screening. Health-specific coverage questions were generalized at this stage; see the later review entry above for refined disclosure handling.
+
 ## Decisions (and why)
 
 - **Apertus 70B (decided by Aditya, 2026-12-04):** better language following and answers; with streaming the first text still appears after 0.1–0.6 s. Answers are capped at ~120 words. Not the `-thinking` variants: arithmetic is in code. The 8B is one line in `.env` away (`LLM_NAME`).
@@ -173,6 +206,16 @@ duplicate sources; a wrong franchise rule in a clarify answer; PyAV 19 incompati
 when CUDA DLLs are missing.
 
 **Still open from this work:** tasks 1–5 above.
+
+## 2026-12-04: Sooraj + Codex — CSS-only guardrail review branch
+
+- User explicitly authorized architecture, code, tests and branch publication; no merge/deployment authorized.
+- Branch `codex/sooraj-css-guardrails` from main `52f6c0b`. Architecture and limitations: `docs/GUARDRAIL_ARCHITECTURE.md`; coordination: `SOORAJ_CODEX.md` CODEX-004.
+- Added normalized jailbreak/unrelated-task screening, fail-closed full-request Apertus scope classification, document/retrieval injection checks, trusted-policy separation and buffered output validation for answers and infographics. Existing calculator and safety routes retained. No application dependency changes.
+- Verification: **154 tests passed**, including **39 new guardrail regressions**, full suite with localhost access (11.77 s). Initial sandbox run could not reach scraper localhost fixtures; rerun passed. One optional PySocks dependency warning. New-module/test Ruff checks and git diff whitespace checks passed.
+- `css-voicebot eval`: **10/10 intent labels**. `eval --answers` inspected in **offline** mode: Q2/Q9 retain 370/630 and account requests use fixed handover. Existing offline clarify text is German even for French and asks multiple slots; this is not a live V1–V6 pass.
+- Live Apertus/ASR and extra guard latency **not verified**: no configured key in this worktree. Pattern/classifier false positives and novel bypasses remain possible. Generated citation IDs/URLs checked, not full entailment or numeric correctness.
+- Before merge: Aditya/Jiaqi reconcile pipeline changes with `yu`, run approved live adversarial/official cases, inspect all generated answers and benchmark latency. Token streaming now waits for output validation. Main unchanged.
 
 ### 2026-12-04 · Jiaqi + Claude · team main merged into `yu`, Italian/English in the web assistant
 

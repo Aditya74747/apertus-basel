@@ -165,6 +165,9 @@ STATIC = {
             Branch("📊", "Selbstbehalt", ["10 %, Jahresmaximum"]),
             Branch("🧾", "Rechnungen", ["Abrechnung verstehen", "Beispiele rechnen"]),
             Branch("📞", "Weitere Hilfe", ["Ombudsstelle", "priminfo.admin.ch"])]),
+        "scope_error": Visual("Prüfung nicht verfügbar", "⚠️", "Sicherheitsprüfung", [
+            Branch("🔒", "Antwort gesperrt", ["Bis zur sicheren Prüfung"]),
+            Branch("🔁", "Nächster Schritt", ["Bitte später erneut versuchen"])]),
         "medical": Visual("Keine medizinische Beratung", "🩺", "Ihre Gesundheit", [
             Branch("👤", "Hausarzt / Hausärztin", ["erste Anlaufstelle"]),
             Branch("📞", "Medizinische Beratung", ["CSS 24/7:", "+41 58 277 77 77"]),
@@ -200,6 +203,9 @@ STATIC = {
             Branch("📊", "Quote-part", ["10 %, plafond annuel"]),
             Branch("🧾", "Factures", ["comprendre un décompte"]),
             Branch("📞", "Autre aide", ["médiateur", "priminfo.admin.ch"])]),
+        "scope_error": Visual("Vérification indisponible", "⚠️", "Contrôle de sécurité", [
+            Branch("🔒", "Réponse bloquée", ["En attente d'une vérification sûre"]),
+            Branch("🔁", "Étape suivante", ["Veuillez réessayer plus tard"])]),
         "medical": Visual("Pas de conseil médical", "🩺", "Votre santé", [
             Branch("👤", "Médecin de famille", ["premier contact"]),
             Branch("📞", "Conseil médical", ["CSS 24 h/24 :", "+41 58 277 77 77"]),
@@ -295,7 +301,7 @@ STATIC = {
 def static_visual(intent: str, lang: str) -> Visual:
     bank = STATIC.get(lang, STATIC["de"])
     key = {"injection": "off_topic", "clarify": "explain", "guardrail_recommendation": "explain",
-           "document": "explain"}.get(intent, intent)
+           "document": "explain", "scope_unavailable": "scope_error", "scope_invalid": "scope_error"}.get(intent, intent)
     return bank.get(key, bank["explain"])
 
 

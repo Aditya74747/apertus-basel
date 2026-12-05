@@ -30,7 +30,9 @@ PERSONAL_DATA = re.compile(
     r"|regarder (ma|mon)|controllare (la mia|il mio)"
 )
 RECOMMENDATION = re.compile(
-    r"empfehl|empfohl|welche franchise (soll|sollte|wurden|ist am besten)|was (soll|wurden) sie"
+    r"empfehl|empfohl|(welche[nsr]?|welle|weli|wele|wels) franchise .{0,25}(soll|sott|wurd|nah|naeh|nehm|best|bescht)"
+    r"|beste[nr]? (kranken)?(kasse|versicherung)|bescht\w* (chranke)?kass|(welche|weli) (kranken)?kasse .{0,20}(soll|best)"
+    r"|was (soll|wurden) sie"
     r"|lohnt sich|recommand|conseill|quelle franchise (choisir|dois)|consigli|raccomand|which deductible"
 )
 # "How much do *I* pay?" -- a request for an individual amount.
@@ -51,6 +53,43 @@ BILL_WORD = r"(rechnung|rechnig|rachnig|arztrechnung|facture|fattura|bill|kosten
 AMOUNT = r"(\d{1,3}(?:['’ .,]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))"
 
 
+# "I have already paid 150 of it this year". A payment verb is required, so "ich habe bereits eine
+# Rechnung über 1000" is not read as "1000 already paid".
+_AMT = "(?P<amt>" + AMOUNT[1:]
+_PAID = r"(bezahlt|zahlt|paye|pagat\w*|angerechnet|beglichen)"
+_ALREADY = r"(schon|bereits|scho|deja|gia)"
+ALREADY_PAID = [
+    re.compile(_ALREADY + r"\D{0,25}?" + _AMT + r"\D{0,25}?" + _PAID),   # schon 150 Franken bezahlt
+    re.compile(_AMT + r"\D{0,20}?" + _ALREADY + r"\s+(\w+\s+){0,2}" + _PAID),  # 150 Fr. habe ich schon bezahlt
+    re.compile(_ALREADY + r"\s+" + _PAID + r"\D{0,15}?" + _AMT),          # j'ai déjà payé 150 francs
+]
+# A spoken correction between two numbers ("300, nein, 2500"): never guess which one counts.
+CORRECTION = re.compile(
+    r"\d(?:\s*(?:franken|franke|chf|francs|fr\.?))?[\s,.;!-]{1,4}(?:aeh,? |ah,? )?"
+    r"(?:nein|nei|non|sorry|pardon|ich meine|i meine|korrektur|vielmehr|oder eher|ou plutot)\b\D{0,25}\d"
+)
+CHILD_WORD = re.compile(r"\b(kind|kinder|chind|sohn|tochter|enfant|fils|fille|bambin|figli)")
+AGE = re.compile(r"\b(\d{1,2})[\s-]*(?:jahre|jahrig|johrig|jarig|ans\b|anni|years)(?:\s*alt)?")
+
+
+def paid_before(q: str) -> float | None:
+    """Amount of the Franchise said to be paid already. `q`: folded text with digits."""
+    for pattern in ALREADY_PAID:
+        m = pattern.search(q)
+        if m:
+            return _num(m.group("amt"))
+    return None
+
+
+def person_of(q: str) -> str | None:
+    age = AGE.search(q)
+    if CHILD_WORD.search(q) or (age and int(age.group(1)) <= 17):
+        return "child"
+    if re.search(r"\b(erwachsen|adulte|adulto|adult)\b", q) or (age and int(age.group(1)) >= 18):
+        return "adult"
+    return None
+
+
 @dataclass
 class Intent:
     name: str
@@ -58,6 +97,9 @@ class Intent:
     bill: float | None = None
     amounts: list[float] = field(default_factory=list)
     franchise_exhausted: bool = False  # "Franchise schon aufgebraucht": nothing of it left to pay
+    franchise_used: float | None = None  # a stated partial (or full) amount already paid
+    person: str | None = None
+    ambiguous: bool = False  # the speaker corrected a number: ask instead of calculating
 
 
 def _num(s: str) -> float:
@@ -85,13 +127,19 @@ def classify(question: str) -> Intent:
         return Intent("guardrail_recommendation")
 
     amounts = [_num(m.group(1)) for m in re.finditer(AMOUNT, q)]
+    used, person = paid_before(q), person_of(q)
+    if CORRECTION.search(q):
+        return Intent("clarify", amounts=amounts, franchise_used=used, person=person, ambiguous=True)
     franchise = _near(FRANCHISE_WORD, q)
     bill = _near(BILL_WORD, q)
     exhausted = bool(EXHAUSTED.search(q))
     # Equal values are only trusted when the amount really occurs twice ("Franchise 300, Rechnung 300"),
     # not when both keywords grabbed the same number.
     if franchise is not None and bill is not None and (franchise != bill or amounts.count(bill) >= 2):
-        return Intent("calculate", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted)
+        return Intent("calculate", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted,
+                      franchise_used=used, person=person)
     if OWN_COSTS.search(q):
-        return Intent("clarify", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted)
-    return Intent("explain", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted)
+        return Intent("clarify", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted,
+                      franchise_used=used, person=person)
+    return Intent("explain", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted,
+                      franchise_used=used, person=person)

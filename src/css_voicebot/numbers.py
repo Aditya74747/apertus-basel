@@ -17,7 +17,7 @@ import re
 DE_UNITS = {
     "eins": 1, "ein": 1, "eine": 1, "einem": 1, "einen": 1, "eis": 1, "ei": 1,
     "zwei": 2, "zwo": 2, "zwoi": 2, "zwee": 2,
-    "drei": 3, "drui": 3, "druu": 3, "dry": 3,
+    "drei": 3, "drui": 3, "druu": 3, "dru": 3, "dry": 3,
     "vier": 4, "vieri": 4,
     "funf": 5, "fuf": 5, "foif": 5, "fuuf": 5,
     "sechs": 6, "sachs": 6, "sachsi": 6,

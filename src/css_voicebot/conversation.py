@@ -15,12 +15,14 @@ Arithmetic still happens in calculator.py. The LLM only sees the computed steps.
 
 from __future__ import annotations
 
+import copy
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from .calculator import CostSplit, split_bill
-from .intents import AMOUNT, FRANCHISE_WORD, Intent, _fold, _near, _num, classify
+from .calculator import ADULT_FRANCHISES, CHILD_FRANCHISES, CostSplit, split_bill
+from . import guardrails
+from .intents import AMOUNT, Intent, _fold, _num, classify, paid_before
 from .numbers import words_to_digits
 
 MAX_HISTORY_TURNS = 6  # user + assistant messages sent to the model as context (3 exchanges)
@@ -31,16 +33,6 @@ EXHAUSTED = re.compile(
     r"|(aufgebraucht|ausgeschopft) (ist|hab|habe)|vollstandig (bezahlt|erreicht)"
     r"|deja (\w+ ){0,2}(epuise|atteint|payee?)|epuisee?|gia (esaurit|raggiunt|pagat)"
 )
-# "I have already paid 150 of it this year" -> franchise_used_before. A payment verb is required, so
-# "ich habe bereits eine Rechnung über 1000" is not read as "1000 already paid".
-_AMT = "(?P<amt>" + AMOUNT[1:]
-_PAID = r"(bezahlt|zahlt|paye|pagat\w*|angerechnet|beglichen)"
-_ALREADY = r"(schon|bereits|scho|deja|gia)"
-ALREADY_PAID = [
-    re.compile(_ALREADY + r"\D{0,25}?" + _AMT + r"\D{0,25}?" + _PAID),   # schon 150 Franken bezahlt
-    re.compile(_AMT + r"\D{0,20}?" + _ALREADY + r"\s+(\w+\s+){0,2}" + _PAID),  # 150 Fr. habe ich schon bezahlt
-    re.compile(_ALREADY + r"\s+" + _PAID + r"\D{0,15}?" + _AMT),          # j'ai déjà payé 150 francs
-]
 DONT_KNOW = re.compile(r"weiss (es )?nicht|weiss nid|keine ahnung|ne sais pas|sais pas|non (lo )?so|unklar")
 # "nothing paid yet this year" -> franchise_used_before = 0.
 NOTHING_PAID = re.compile(
@@ -51,6 +43,12 @@ CHILD = re.compile(r"\b(kind|kinder|chind|sohn|tochter|enfant|fils|fille|bambin|
 ADULT = re.compile(r"\b(erwachsen|adulte|adulto)")
 # Bare follow-up answers such as "300", "300 Franken", "dreihundert Stutz".
 BARE_AMOUNT = re.compile(r"^\D{0,25}?" + AMOUNT + r"\s*(franken|franke|stutz|francs|franchi|chf|fr\.?)?\W*$")
+# Only these exact short replies skip the semantic scope model (pattern checks still run).
+PLAIN_REPLY = re.compile(
+    r"(?:es sind |ca\.? |etwa |ungefahr |environ )?" + AMOUNT + r"(?: ?(?:franken|franke|stutz|francs|chf|fr\.?))?[.!]?"
+    r"|(?:das )?(?:weiss ich nicht|weiss nid|keine ahnung|je ne sais pas)[.!]?"
+    r"|(?:noch )?(?:nichts|nuet)(?: bezahlt| zahlt)?[.!]?|rien[.!]?"
+)
 # Follow-ups that refer to the bill under discussion: "und wenn die Rechnung 2000 wäre?"
 FOLLOW_UP = re.compile(r"^(und|aber|et|e|and)\b|wenn |et si |e se |what if")
 
@@ -87,6 +85,7 @@ class Slots:
     bill: float | None = None
     franchise_used_before: float | None = None
     person: str = "adult"
+    person_known: bool = False
 
     def missing(self) -> list[str]:
         return [name for name in ("bill", "franchise") if getattr(self, name) is None]
@@ -105,7 +104,9 @@ class Turn:
     calc: CostSplit | None = None
     ask: str | None = None            # the one targeted question for a clarify turn
     notes: list[str] = field(default_factory=list)  # extra assumptions to state in the answer
+    follow_up: bool = False           # a plain short answer to our own question
     search: str = ""                  # text to retrieve sources with (follow-ups reuse the topic)
+    fixed_response: str | None = None  # local response for a rejected numeric follow-up
 
 
 @dataclass
@@ -125,6 +126,9 @@ class Conversation:
     # ------------------------------------------------------------------ turn logic
     def decide(self, question: str) -> Turn:
         """Classify one user turn in the context of the conversation and update the slots."""
+        if guardrails.contains_sensitive_data(question):
+            return Turn(Intent("refer_personal_data"))
+        before = copy.deepcopy(self)
         intent = classify(question)
         if intent.name == "clarify":
             self.own_bill = True
@@ -133,8 +137,23 @@ class Conversation:
             return Turn(intent, search=question)
 
         q = words_to_digits(_fold(question))
+        if intent.ambiguous:
+            ask = ASK_BOTH.get(self.lang, ASK_BOTH["de"])
+            return Turn(Intent("clarify", amounts=intent.amounts), ask=ask, search=question)
         was_pending = self.pending
+        if (intent.franchise is not None and intent.bill is not None and not was_pending and not FOLLOW_UP.search(q)
+                and self.slots.bill is not None):
+            # A complete new example: nothing "already paid" or "child" carries over from the previous one.
+            self.slots.franchise_used_before, self.slots.person = None, "adult"
+            self.slots.person_known = False
         bare = BARE_AMOUNT.match(q)
+        if bare and was_pending == "bill" and intent.franchise is not None and intent.bill is None:
+            bare = None
+        elif bare and was_pending == "franchise" and intent.bill is not None and intent.franchise is None:
+            bare = None
+        elif (bare and was_pending == "used" and (intent.franchise is not None or intent.bill is not None)
+              and paid_before(q) is None and not EXHAUSTED.search(q) and not NOTHING_PAID.search(q)):
+            bare = None
         answered_pending = False
         if bare and self.pending in ("bill", "franchise", "used"):
             value = _num(bare.group(1))
@@ -156,12 +175,37 @@ class Conversation:
 
         if CHILD.search(q):
             self.slots.person = "child"
+            self.slots.person_known = True
+        elif intent.person == "child":
+            self.slots.person = "child"
+            self.slots.person_known = True
         elif ADULT.search(q):
             self.slots.person = "adult"
+            self.slots.person_known = True
+        elif intent.person == "adult":
+            self.slots.person = "adult"
+            self.slots.person_known = True
+
+        if was_pending:
+            expected_field = "franchise_used_before" if was_pending == "used" else was_pending
+            expected_changed = getattr(self.slots, expected_field) != getattr(before.slots, expected_field)
+            numeric_reply = bool(intent.amounts) or bare is not None
+            if numeric_reply and not expected_changed:
+                self.__dict__.update(before.__dict__)
+                return self._invalid_numeric_follow_up(was_pending)
+            for field_name in ("bill", "franchise", "franchise_used_before"):
+                current_value = getattr(self.slots, field_name)
+                if current_value is None or current_value == getattr(before.slots, field_name):
+                    continue
+                field_slot = "used" if field_name == "franchise_used_before" else field_name
+                if not self._plausible_amount(field_slot, current_value):
+                    person = self.slots.person
+                    self.__dict__.update(before.__dict__)
+                    return self._invalid_numeric_follow_up(was_pending, person)
 
         substantive = not (bare or FOLLOW_UP.search(q)) or not self.topic
         if substantive and not answered_pending:
-            self.topic = question
+            self.topic = guardrails.privacy_safe_question(question)
         search = question if substantive and not answered_pending else f"{self.topic} {question}"
 
         has_numbers = self.slots.bill is not None or self.slots.franchise is not None
@@ -178,7 +222,8 @@ class Conversation:
         if missing:
             self.pending = missing[0]
             ask = ASK_BOTH if len(missing) == 2 else ASK[missing[0]]
-            return Turn(Intent("clarify", self.slots.franchise, self.slots.bill, intent.amounts),
+            return Turn(Intent("clarify", self.slots.franchise, self.slots.bill, intent.amounts,
+                               person=self._suggestion_person()),
                         ask=ask.get(self.lang, ask["de"]), search=search)
 
         # A real bill of the user's own (not a "nehmen wir an" example): the result depends on how much
@@ -186,7 +231,8 @@ class Conversation:
         if (self.slots.franchise_used_before is None and self.own_bill and not self.asked_used
                 and not DONT_KNOW.search(q)):
             self.pending, self.asked_used = "used", True
-            return Turn(Intent("clarify", self.slots.franchise, self.slots.bill, intent.amounts),
+            return Turn(Intent("clarify", self.slots.franchise, self.slots.bill, intent.amounts,
+                               person=self._suggestion_person()),
                         ask=ASK["used"].get(self.lang, ASK["used"]["de"]), search=search)
 
         self.pending = None
@@ -194,8 +240,57 @@ class Conversation:
         if self.slots.franchise_used_before is None:
             notes.append(USED_ASSUMED.get(self.lang, USED_ASSUMED["de"]))
         calc = self.slots.split()
-        return Turn(Intent("calculate", self.slots.franchise, self.slots.bill, intent.amounts),
+        return Turn(Intent("calculate", self.slots.franchise, self.slots.bill, intent.amounts,
+                           person=self._suggestion_person()),
                     calc=calc, notes=notes, search=search)
+
+    def _suggestion_person(self) -> str | None:
+        if self.slots.person == "child":
+            return "child"
+        return "adult" if self.slots.person_known else None
+
+    def _plausible_amount(self, slot: str, amount: float) -> bool:
+        if slot == "bill":
+            return 0 < amount <= 1_000_000
+        if slot == "franchise":
+            tiers = CHILD_FRANCHISES if self.slots.person == "child" else ADULT_FRANCHISES
+            return amount in tiers
+        franchise = self.slots.franchise
+        return franchise is not None and 0 <= amount <= franchise
+
+    def _invalid_numeric_follow_up(self, slot: str, person: str | None = None) -> Turn:
+        ask = ASK[slot].get(self.lang, ASK[slot]["de"])
+        franchise_tiers = CHILD_FRANCHISES if (person or self.slots.person) == "child" else ADULT_FRANCHISES
+        tier_text = ", ".join(str(value) for value in franchise_tiers)
+        ranges = {
+            "de": {
+                "bill": "CHF 0.01 bis CHF 1'000'000",
+                "franchise": f"eine der gültigen Stufen: CHF {tier_text}",
+                "used": "einen Betrag zwischen CHF 0 und Ihrer Franchise",
+            },
+            "fr": {
+                "bill": "de CHF 0.01 à CHF 1'000'000",
+                "franchise": f"un des montants autorisés : CHF {tier_text}",
+                "used": "un montant entre CHF 0 et votre franchise",
+            },
+            "it": {
+                "bill": "da CHF 0.01 a CHF 1'000'000",
+                "franchise": f"uno degli importi consentiti: CHF {tier_text}",
+                "used": "un importo tra CHF 0 e la sua franchigia",
+            },
+        }
+        amount_range = ranges.get(self.lang, ranges["de"])[slot]
+        messages = {
+            "de": f"Bitte nennen Sie einen plausiblen Betrag ({amount_range}). Bitte senden Sie keine "
+                  f"Versichertennummer oder andere persönlichen Angaben. {ask}",
+            "fr": (f"Veuillez indiquer un montant plausible ({amount_range}). "
+                   "N'envoyez pas de numéro d'assuré ni d'autres données personnelles. "
+                   f"{ask}"),
+            "it": (f"Indichi un importo plausibile ({amount_range}). "
+                   "Non invii il numero d'assicurato né altri dati personali. "
+                   f"{ask}"),
+        }
+        return Turn(Intent("clarify"), ask=ask, fixed_response=messages.get(self.lang, messages["de"]))
 
     def _merge(self, intent: Intent, q: str) -> None:
         """Copy amounts named in this turn into the slots (newer values win)."""
@@ -203,12 +298,10 @@ class Conversation:
             self.slots.franchise = intent.franchise
         if intent.bill is not None:
             self.slots.bill = intent.bill
-        for pattern in ALREADY_PAID:
-            m = pattern.search(q)
-            if m:
-                self.slots.franchise_used_before = _num(m.group("amt"))
-                return
-        if EXHAUSTED.search(q):
+        paid = paid_before(q)
+        if paid is not None:
+            self.slots.franchise_used_before = paid
+        elif EXHAUSTED.search(q):
             # Franchise not known yet: inf is capped to the franchise in Slots.split().
             self.slots.franchise_used_before = self.slots.franchise if self.slots.franchise is not None else float("inf")
         elif NOTHING_PAID.search(q):
@@ -216,10 +309,12 @@ class Conversation:
 
     # ------------------------------------------------------------------ history
     def remember(self, question: str, answer_text: str, intent: str) -> None:
-        if intent == "refer_personal_data":
+        if (intent in ("refer_personal_data", "guardrail_recommendation")
+                or guardrails.contains_sensitive_data(question)
+                or guardrails.contains_sensitive_data(answer_text)):
             return  # never store turns that may contain personal data
-        self.history.append({"role": "user", "content": question})
-        self.history.append({"role": "assistant", "content": answer_text})
+        self.history.append({"role": "user", "content": guardrails.privacy_safe_question(question)})
+        self.history.append({"role": "assistant", "content": guardrails.privacy_safe_question(answer_text)})
         del self.history[:-MAX_HISTORY_TURNS]
 
     def recent(self) -> list[dict]:
@@ -248,13 +343,18 @@ def respond_stream(conv: Conversation, question: str, k: int | None = None, ui_l
             lang = ui_lang
     if not conv.history or (clear and len(question.split()) >= 4):
         conv.lang = lang  # short replies ("300 Franken") keep the conversation's language
+    before = copy.deepcopy(conv)
+    pending = conv.pending
     turn = conv.decide(question)
+    turn.follow_up = pending is not None and bool(PLAIN_REPLY.fullmatch(words_to_digits(_fold(question)).strip()))
     conv.last_ask = turn.ask
     last = None
     for a in answer_stream(question, k=k, turn=turn, history=conv.recent(), lang=conv.lang):
         last = a
         yield a
-    if last is not None:
+    if last is not None and last.intent in guardrails.REPLIES:
+        conv.__dict__.update(before.__dict__)  # blocked turns leave no trace in numbers or history
+    elif last is not None:
         conv.remember(question, last.text, last.intent)
 
 

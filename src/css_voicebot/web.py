@@ -268,6 +268,7 @@ def create_app():
         conv = _conversation(body.session)
         if body.person and not conv.history:  # first turn only; later text can change it
             conv.slots.person = body.person
+            conv.slots.person_known = True
 
         def events():
             sent_meta = False
@@ -292,7 +293,7 @@ def create_app():
                                   "outro": getattr(a, "outro", None) if a is not None else None},
                                  ensure_ascii=False) + "\n"
                 # Kept for the one summary picture at the end (see /api/summary); nothing personal is kept.
-                if a is not None:
+                if a is not None and a.retain_in_summary:
                     _transcript(conv).add(body.text, final, a.intent, a.lang, a.calculation)
             except Exception as e:  # endpoint down, timeout ...: say so instead of a broken stream
                 yield json.dumps({"type": "error", "message": f"{type(e).__name__}: {e}"[:300]}) + "\n"
@@ -303,6 +304,7 @@ def create_app():
     def summary(body: SummaryIn, request: Request):
         """One picture for the whole conversation, when the user finishes (Apertus condenses it)."""
         from .infographic import logo_uri, to_svg
+        from .pipeline import _output_allowed
         from .summary import summarize
 
         conv = _conversation(body.session)
@@ -312,7 +314,8 @@ def create_app():
 
             chat_fn = lambda m: llm.chat(m, temperature=0.2, max_tokens=500, model=settings.visual_model)
         lang = body.lang or getattr(conv, "lang", None) or "de"
-        v = summarize(_transcript(conv), lang, chat_fn)
+        validate = (lambda raw: _output_allowed(raw, [])) if chat_fn is not None else None
+        v = summarize(_transcript(conv), lang, chat_fn, validate=validate)
         if v is None:
             return JSONResponse({"error": "nothing to summarise yet"}, status_code=404)
         logo = logo_uri(LOCAL) if _is_local(request) else None
@@ -326,8 +329,15 @@ def create_app():
 
     @app.post("/api/transcribe")
     async def transcribe(audio: UploadFile = File(...), lang: str | None = Form(None)):
-        data = await audio.read()
-        if not data or len(data) > MAX_AUDIO:
+        data = bytearray()
+        while True:
+            chunk = await audio.read(min(64 * 1024, MAX_AUDIO + 1 - len(data)))
+            if not chunk:
+                break
+            data.extend(chunk)
+            if len(data) > MAX_AUDIO:
+                raise HTTPException(413, "Recording missing or too long.")
+        if not data:
             raise HTTPException(413, "Recording missing or too long.")
         suffix = Path(audio.filename or "rec.webm").suffix or ".webm"
         fd, tmp = tempfile.mkstemp(suffix=suffix)

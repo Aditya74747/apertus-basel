@@ -37,6 +37,8 @@ INTENT_BADGE = {
     "refer_personal_data": ("🔒", "Datenschutz", "Protection des données", "slate"),
     "document": ("📄", "Dokument erklärt", "Document expliqué", "blue"),
     "off_topic": ("🚫", "Nicht mein Thema", "Hors sujet", "slate"),
+    "scope_unavailable": ("⚠️", "Prüfung nicht verfügbar", "Vérification indisponible", "amber"),
+    "scope_invalid": ("⚠️", "Prüfung nicht verfügbar", "Vérification indisponible", "amber"),
     "injection": ("🛡️", "Regeln bleiben", "Règles maintenues", "slate"),
     "medical": ("🩺", "Keine medizinische Beratung", "Pas de conseil médical", "red"),
     "emergency": ("🚨", "Notfall: 144", "Urgence : 144", "red"),

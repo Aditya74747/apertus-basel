@@ -7,7 +7,7 @@ suggest something the bot cannot answer.
 
 from __future__ import annotations
 
-from .calculator import ADULT_FRANCHISES, chf
+from .calculator import ADULT_FRANCHISES, CHILD_FRANCHISES, chf
 
 BANK = {
     "de": {
@@ -152,34 +152,44 @@ NO_SUGGESTIONS = {"emergency", "poison", "self_harm"}  # nothing should distract
 
 
 def suggest(intent: str, lang: str, question: str = "", franchise: float | None = None,
-            bill: float | None = None, n: int = 3) -> list[str]:
+            bill: float | None = None, n: int = 3, person: str | None = None) -> list[str]:
     if intent in NO_SUGGESTIONS:
         return []
     bank = BANK.get(lang, BANK["de"])
     out: list[str] = []
     if intent == "calculate" and franchise is not None and bill is not None:
-        other = 2500 if franchise < 2500 else 300
-        assert other in ADULT_FRANCHISES
-        b, f, o = chf(bill)[:-3], chf(franchise)[:-3], chf(other)[:-3]
-        if lang == "it":
-            out += [f"E con una franchigia di {o} franchi per una fattura di {b} franchi?",
-                    f"La mia franchigia di {f} franchi è già esaurita. Quanto mi costa una fattura di {b} franchi?",
-                    "C'è un tetto annuo per l'aliquota percentuale?"]
-        elif lang == "en":
-            out += [f"What would I pay with a deductible of {o} francs and a bill of {b} francs?",
-                    f"My deductible of {f} francs is already used up. What does a bill of {b} francs cost me?",
-                    "Is there a yearly cap on the co-payment?"]
-        elif lang == "fr":
-            out += [f"Et avec une franchise de {chf(other)[:-3]} francs pour une facture de {chf(bill)[:-3]} francs ?",
-                    f"Ma franchise de {chf(franchise)[:-3]} francs est déjà épuisée. Que me coûte une facture "
-                    f"de {chf(bill)[:-3]} francs ?",
-                    "Y a-t-il un plafond annuel pour la quote-part ?"]
+        b, f = chf(bill)[:-3], chf(franchise)[:-3]
+        if person in {"adult", "child"}:
+            tiers = CHILD_FRANCHISES if person == "child" else ADULT_FRANCHISES
+            other = tiers[-1] if franchise < tiers[-1] else tiers[0]
+            o = chf(other)[:-3]
+            if lang == "it":
+                out += [f"E con una franchigia di {o} franchi per una fattura di {b} franchi?",
+                        f"La mia franchigia di {f} franchi è già esaurita. Quanto mi costa una fattura di {b} franchi?",
+                        "C'è un tetto annuo per l'aliquota percentuale?"]
+            elif lang == "en":
+                out += [f"What would I pay with a deductible of {o} francs and a bill of {b} francs?",
+                        f"My deductible of {f} francs is already used up. What does a bill of {b} francs cost me?",
+                        "Is there a yearly cap on the co-payment?"]
+            elif lang == "fr":
+                out += [f"Et avec une franchise de {o} francs pour une facture de {b} francs ?",
+                        f"Ma franchise de {f} francs est déjà épuisée. Que me coûte une facture de {b} francs ?",
+                        "Y a-t-il un plafond annuel pour la quote-part ?"]
+            else:
+                out += [f"Was zahle ich bei einer Franchise von {o} Franken und einer Rechnung von {b} Franken?",
+                        f"Meine Franchise von {f} Franken ist schon aufgebraucht. Was kostet mich eine Rechnung "
+                        f"von {b} Franken?",
+                        "Gibt es eine Obergrenze für den Selbstbehalt pro Jahr?"]
         else:
-            out += [f"Was zahle ich bei einer Franchise von {chf(other)[:-3]} Franken und einer Rechnung von "
-                    f"{chf(bill)[:-3]} Franken?",
-                    f"Meine Franchise von {chf(franchise)[:-3]} Franken ist schon aufgebraucht. Was kostet mich "
-                    f"eine Rechnung von {chf(bill)[:-3]} Franken?",
-                    "Gibt es eine Obergrenze für den Selbstbehalt pro Jahr?"]
+            if lang == "it":
+                out.append(f"La mia franchigia di {f} franchi è già esaurita. Quanto mi costa una fattura di {b} franchi?")
+            elif lang == "en":
+                out.append(f"My deductible of {f} francs is already used up. What does a bill of {b} francs cost me?")
+            elif lang == "fr":
+                out.append(f"Ma franchise de {f} francs est déjà épuisée. Que me coûte une facture de {b} francs ?")
+            else:
+                out.append(f"Meine Franchise von {f} Franken ist schon aufgebraucht. Was kostet mich eine Rechnung "
+                           f"von {b} Franken?")
     out += bank.get(intent, bank["explain"])
     q = question.strip().lower()
     seen, result = set(), []

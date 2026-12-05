@@ -107,10 +107,11 @@ def _buttons(suggestions: list[str]):
     return [gr.update(value=s[i], visible=True) if i < len(s) else gr.update(visible=False) for i in range(3)]
 
 
-def respond(audio_path: str | None, typed: str, file_obj, image_path: str | None, turns: list[str] | None):
+def respond(audio_path: str | None, typed: str, file_obj, image_path: str | None, turns: list[str] | None, conv=None):
     """Generator: chat log, turns state, 3 follow-ups, then cleared audio, file and text box."""
     import gradio as gr
 
+    from .conversation import Conversation, respond_stream
     from .pipeline import answer_stream, make_visual
     from .render import answer_card
 
@@ -168,7 +169,8 @@ def respond(audio_path: str | None, typed: str, file_obj, image_path: str | None
         return
 
     future, a = None, None
-    for a in answer_stream(question, doc=doc):
+    stream = answer_stream(question, doc=doc) if doc else respond_stream(conv or Conversation(), question)
+    for a in stream:
         if future is None and not a.visual:
             future = _pool.submit(make_visual, a)  # Apertus designs the picture while the text streams
         vis = _visual_html(a, future) if (a.visual or future) else ""
@@ -211,7 +213,10 @@ def build():
     import gradio as gr
 
     with gr.Blocks(title="KI-Assistent Krankenversicherung (Prototyp)", delete_cache=(300, 600)) as demo:
+        from .conversation import Conversation
+
         turns = gr.State([])
+        conv = gr.State(Conversation())
         with gr.Column(elem_id="phone"):
             # ---------------- screen 1: app start with the help sheet ----------------
             with gr.Column(visible=True, elem_id="home") as home:
@@ -258,9 +263,10 @@ def build():
 
         # navigation between the two screens
         open_ai.click(lambda: (gr.update(visible=False), gr.update(visible=True)), None, [home, chat])
+        back.click(Conversation, None, conv)  # leaving the chat forgets the remembered amounts
         back.click(lambda: (gr.update(visible=True), gr.update(visible=False)), None, [home, chat])
 
-        inputs = [audio, typed, file, image, turns]
+        inputs = [audio, typed, file, image, turns, conv]
         outputs = [log, turns, *follow, audio, file, image, typed, *starters]
         # "always_last": a question sent while the previous answer is still streaming is queued and
         # answered next (Gradio's default would silently drop the click).
@@ -284,9 +290,11 @@ def launch(share: bool = False, public_url: str | None = None) -> None:
         import gradio  # noqa: F401
     except ImportError as e:
         raise RuntimeError("The demo UI needs the 'ui' extra: uv sync --extra ui --extra voice") from e
+    from .llm import validate_models
     from .pipeline import index
     from .qr import make_qr
 
+    validate_models()
     index()  # load the corpus now, not on the first visitor's request
     demo = build()
     demo.queue(default_concurrency_limit=settings.concurrency, max_size=64)
