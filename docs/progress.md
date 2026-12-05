@@ -25,6 +25,9 @@ The model was listing every amount plus Hausarzt, HMO and Telmed after a simple 
 The model greeted the person as "Clarice". That name is removed unless they wrote it, and the prompt
 forbids inventing a first name. Claris and Claus are the penguins, not the person.
 
+Spoken "Francis" is read as Franchise. A sentence that still says Selbstbehalt is answered
+even if the topic check calls the messy transcript off-topic.
+
 ## Status at a glance (2026-12-04)
 
 | Area | State |

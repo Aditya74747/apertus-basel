@@ -117,7 +117,14 @@ def test_classifier_separates_policy_and_full_data(monkeypatch):
     assert guardrails._ask_model(question) == "ok"
 
 
-def test_live_mode_checks_even_insurance_keywords(monkeypatch):
+def test_misheard_francis_stays_an_insurance_question(monkeypatch):
+    monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q: "off_topic")
+    heard = ("Kannst du mir hier erzählen, was die Unterschied zwischen, zwischen selbst, äh, "
+             "selbstbehalt und Francis, und Francis?")
+    assert guardrails.repair_speech(heard).count("Franchise") == 2
+    assert "Francis" not in guardrails.repair_speech(heard)
+    assert guardrails.check(heard) == "ok"
     monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
     monkeypatch.setattr(guardrails, "_ask_model", lambda q: "off_topic")
     assert guardrails.check("Tell me about CSS and an unrelated task") == "off_topic"
