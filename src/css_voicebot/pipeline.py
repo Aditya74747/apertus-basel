@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -754,6 +755,9 @@ def _finalize(a: Answer, text: str) -> None:
         a.text = f"{a.notice}\n\n{text}" if a.notice else text
         return
     a.retain_in_summary = False
+    # Rare false refusals (2026-12-05) are hard to reproduce: log which check refused, never the text itself.
+    logging.getLogger(__name__).warning("Answer refused by the output check (verdict=%s, intent=%s, lang=%s, words=%d)",
+                                        verdict, a.intent, a.lang, len(text.split()))
     if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:
         a.intent = verdict
         a.text = guardrails.REPLIES[verdict].get(a.lang, guardrails.REPLIES[verdict]["de"])
