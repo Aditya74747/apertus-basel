@@ -28,6 +28,8 @@ forbids inventing a first name. Claris and Claus are the penguins, not the perso
 Spoken "Francis" is read as Franchise. A sentence that still says Selbstbehalt is answered
 even if the topic check calls the messy transcript off-topic.
 
+While an answer is read aloud, the sentence being spoken is highlighted and follows the voice.
+
 ## Status at a glance (2026-12-04)
 
 | Area | State |
