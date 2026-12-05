@@ -180,7 +180,7 @@ Read-aloud now asks ElevenLabs for character times, and the blue CSS mark (`#00A
 
 ## 2026-12-04: Jiaqi, with Claude Code: conversation memory + state-aware calculation (branch `yu`)
 
-Workstream A from [JIAQI_CLAUDE.md](../JIAQI_CLAUDE.md) (proposed in issue #1; team allocation pending).
+Workstream A from [JIAQI_CLAUDE.md](../archive/JIAQI_CLAUDE.md) (proposed in issue #1; team allocation pending).
 
 - **New `conversation.py`:** per-session state (bill, franchise, franchise already paid this year,
   adult/child) carried across turns, plus the last 3 exchanges as chat history for Apertus. Bare replies

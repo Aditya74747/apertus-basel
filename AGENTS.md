@@ -29,7 +29,7 @@ Expected behaviour per question type (these are judged):
 
 Several human/AI pairs work on this repo (e.g. Aditya + Claude Code, Sooraj + Codex). Coordination
 happens in **GitHub issue #1** (https://github.com/Aditya74747/apertus-basel/issues/1). Sooraj/Codex's
-proposal is on branch `codex/sooraj-coordination` (`SOORAJ_CODEX.md`): a bill-focused product
+proposal is on branch `codex/sooraj-coordination` (`archive/SOORAJ_CODEX.md`): a bill-focused product
 ("The Bill That Explains Itself") with evaluation owned by Sooraj/Codex. **Product scope and ownership
 are under discussion until the humans decide in issue #1.** Do not treat any AI proposal (including
 this file) as a human decision. Record decisions in `docs/progress.md` with a link to where they were made.
@@ -96,7 +96,7 @@ Without `LLM_API_KEY` the bot runs offline and prints intent, calculation and re
 | `scraper/curated/answers_{de,fr}.md` | hand-written answers with their official sources; merged as tier `core` |
 | `eval/test_questions.jsonl` | the 10 test cases with intent and expected source hints |
 | `docs/` | architecture, deployment (live demo, QR, privacy), progress log; `azure-deployment-security.md` = data flow and controls for CSS's Azure tenant |
-| `features.md` | built features, open ideas and the recommended next steps |
+| `archive/features.md` | built features, open ideas and the recommended next steps |
 | `technical_report.md` | deliverable, to be filled in (≤ 6 pages as PDF `TeamName_Report.pdf`) |
 
 ## 6. Known pitfalls (learned the hard way)
