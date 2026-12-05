@@ -191,7 +191,7 @@
     dim.style.display = open ? "block" : "none";
     launch.setAttribute("aria-expanded", String(open));
   }
-  var VER = "16";
+  var VER = "17";
   function assistantUrl(voice, pal) {
     return base + "/assistant?lang=" + encodeURIComponent(lang) + (picked ? "&picked=1" : "") + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "") + (pal ? "&pal=" + pal : "");
   }

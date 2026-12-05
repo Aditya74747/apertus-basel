@@ -26,8 +26,10 @@ def test_calculation_card_comes_before_model_and_has_no_model_text(monkeypatch):
 
 
 def test_rejected_input_shows_no_card(monkeypatch):
+    # "off_topic" for a clear franchise question is overruled since the "Francis" fix (team main PR #7),
+    # so a rejection that still stands is used here.
     order = []
-    _live(monkeypatch, order, question_verdict="off_topic")
+    _live(monkeypatch, order, question_verdict="medical")
     out = list(pipeline.answer_stream(Q))
     assert len(out) == 1 and out[0].calculation is None and order == []
 

@@ -14,6 +14,13 @@ def test_amounts_are_read_in_the_answer_language():
     assert tts.plain("Paga CHF 85.50.", "it") == "Paga 85.50 franchi."
 
 
+def test_sentence_ends_follow_elevenlabs_alignment():
+    spoken = "Erster Satz. Zweiter Satz."
+    ends = [(i + 1) * 0.1 for i in range(len(spoken))]
+    times = tts.sentence_ends(spoken, {"characters": list(spoken), "character_end_times_seconds": ends})
+    assert times == [round(ends[spoken.index(".")], 3), round(ends[-1], 3)]
+
+
 def test_every_language_and_penguin_has_a_voice(monkeypatch):
     for lang in ("de", "fr", "it", "en", "xx"):
         for pal in ("claris", "claus"):

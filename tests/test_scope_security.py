@@ -276,8 +276,16 @@ def test_sync_answer_uses_output_gate(monkeypatch):
 
 def test_semantic_output_denial_fails_closed(monkeypatch):
     monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
-    monkeypatch.setattr(guardrails, "_ask_model", lambda q: "off_topic")
+    monkeypatch.setattr(guardrails, "check_answer", lambda text: "off_topic")
     assert not pipeline._output_allowed("An otherwise syntactically valid sentence.", [])
+
+
+def test_answer_checker_outage_keeps_a_locally_safe_answer(monkeypatch):
+    # Team main PR #5: a down checker must not replace a finished answer; the local checks still apply.
+    monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
+    monkeypatch.setattr(guardrails, "check_answer", lambda text: "scope_unavailable")
+    assert pipeline._output_allowed("Die Franchise ist der Betrag, den Sie zuerst selbst zahlen.", [])
+    assert not pipeline._output_allowed("Meine AHV-Nummer ist 756.1234.5678.97.", [])
 
 
 def test_model_visual_cannot_escape_output_gate(monkeypatch):

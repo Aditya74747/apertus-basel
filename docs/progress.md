@@ -29,6 +29,9 @@ Spoken "Francis" is read as Franchise. A sentence that still says Selbstbehalt i
 even if the topic check calls the messy transcript off-topic.
 
 While an answer is read aloud, the sentence being spoken is highlighted and follows the voice.
+The same mark now follows the sentence the person is saying, from the live transcript, in the chat and in the full-screen call.
+The mark used to be drawn only on the full-screen caption. The chat bubble is marked as well, in the panel and on the page.
+Read-aloud now asks ElevenLabs for character times, and the blue CSS mark (`#00A5DF`) moves at those times. The browser voice is only the fallback when that call fails.
 
 ## Status at a glance (2026-12-04)
 
@@ -596,3 +599,7 @@ when CUDA DLLs are missing.
 - Merged team main (Aditya's healthcare-calls PRs #4–#8: kind health answers, dialable numbers, no invented names, "Francis" → franchise, read-aloud sentence highlight) into yu. Team main's medical routing wins (health questions → related, answered kindly); kept the accident-cover facts, the own-name rule and the penguin bank.
 - The disclaimer bar under the header is CSS blue (#E6F6FC / #0B3C5D) instead of yellow.
 - Two tests already fail on team main itself (`test_rejected_input_shows_no_card`, `test_semantic_output_denial_fails_closed`); not touched here.
+
+### 2026-12-05 · Jiaqi + Claude · Why team main "isn't working properly"
+- Team main (1263e07) is missing 16 commits from today that only exist on yu / css_basel: the full-screen fix (on main, full screen still jumps into the voice picker and the exit button can't be reached), penguin bank, dial-mode follow-ups, injury answers, transcript tidy-up, summary Save as PDF, blue disclaimer bar.
+- Two tests failed on main because PRs #5 and #7 changed behaviour on purpose (answer checker outage no longer hides an answer; "Francis" stays a franchise question) but the tests were not updated. Updated both tests and added one for the outage case. Merged PR #9 (ElevenLabs sentence highlight) into yu. Tests 311 pass, intents 10/10.
