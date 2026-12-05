@@ -281,3 +281,15 @@ def test_summary_never_cuts_points_and_keeps_one_calculation_card():
     titles = [b.title for b in v.branches]
     assert "Calculation Example" not in titles and titles[-1].startswith("Your bill")
     assert "CHF 350 children" in v.branches[0].points
+
+
+def test_without_a_picked_language_the_question_decides_and_a_pick_wins(client):
+    # Option 1 (decided by Aditya, 2026-12-05): the page sends a language only after an explicit pick.
+    q = "Salut, tu comprends le français ?"
+    ev = chat(client, "session-nopick-1", q)                 # nothing picked: answer follows the question
+    assert "".join(e.get("text", "") for e in ev if e["type"] in ("meta", "delta")).startswith("Je ne peux")
+    ev = chat(client, "session-pick-de-1", q, lang="de")     # German picked: German, as Jiaqi decided
+    assert not "".join(e.get("text", "") for e in ev if e["type"] in ("meta", "delta")).startswith("Je ne peux")
+    page = client.get("/assistant").text
+    assert "langPicked() ? lang : null" in page and "claris-lang-picked" in page
+    assert "picked=1" in client.get("/widget.js").text

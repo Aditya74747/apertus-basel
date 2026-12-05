@@ -151,6 +151,18 @@ ANSWER_IN = {
            "(Prämie), cost sharing."),
 }
 
+# When the picked answer language is not the question's language.
+TRANSLATE = {
+    "de": "Die Frage ist auf {}: verstehe sie, antworte aber ganz auf Hochdeutsch, ohne Dialekt und ohne Wörter "
+          "aus der Sprache der Frage.",
+    "fr": "La question est en {} : comprends-la, mais réponds entièrement en français, sans mots de la langue de "
+          "la question.",
+    "it": "La domanda è in {}: capiscila, ma rispondi interamente in italiano, senza parole della lingua della "
+          "domanda.",
+    "en": "The question is in {}: understand it, but answer entirely in English, without words from the "
+          "question's language.",
+}
+
 # Repeated next to the language line: placed only in the system prompt, the length limit was ignored for broad
 # questions (~145 words). In the answer language, so it does not pull the answer into German.
 SHORT = {
@@ -371,6 +383,11 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
     elif remaining_lines(intent):
         user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(remaining_lines(intent)) + "\n\n"
     user += f"FRAGE: {question}\n\n{SHORT[lang]} {ANSWER_IN[lang]}"
+    asked_in = detect_langs(question)[0]
+    if asked_in != lang and lang in TRANSLATE and len(question.split()) >= 4:
+        # Picked language differs from the question's: without this the model mixed both ("die Quote-part
+        # s'appliziert au bi de Chind").
+        user += " " + TRANSLATE[lang].format(LANG_NAMES[asked_in])
     if lang2:
         user += f" {SUMMARY_IN[lang2]}"
     return [{"role": "system", "content": system}, *(history or []),

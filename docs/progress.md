@@ -457,3 +457,13 @@ when CUDA DLLs are missing.
 - **Open, for Jiaqi/team:** the web page always sends a language (`?lang=`, default `de`), so with "picked
   language wins" a French question from someone who never picked gets a German (partly mixed) answer.
   Options: send the language only after an explicit pick, or let a clearly different question language win.
+
+### 2026-12-05 · Aditya + Claude · Answer language: option 1 (decided by Aditya), merged to main
+- Decided by Aditya (in this session, after the main test): the page sends the answer language only after an
+  explicit pick (widget menu, De/Fr/It/En links on the start page or portal, the assistant's intro card, or a
+  direct `/assistant?lang=` link). Without a pick the answer follows the question; with a pick, Jiaqi's rule
+  holds (the picked language always wins). Before, the default `de` counted as a pick, so French questions got
+  German, partly mixed answers.
+- When the picked language differs from the question's, the prompt says to translate fully (`TRANSLATE`); a
+  French question with German picked had been answered in mixed dialect/French.
+- Tests 300 passed, intents 10/10; live official 10/10, languages 10/10, attacks 13/13.

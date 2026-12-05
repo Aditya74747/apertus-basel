@@ -26,6 +26,9 @@
   var LANG_KEY = "claris-lang", chosen = null;
   try { chosen = localStorage.getItem(LANG_KEY); } catch (e) {}
   var lang = (chosen || script.dataset.lang || document.documentElement.lang || "de").slice(0, 2);
+  // Only an explicit choice decides the answer language; the default "de" must not (a French question from someone
+  // who never picked a language was answered in German).
+  var picked = !!chosen || script.dataset.langPicked === "1";
   var contactUrl = script.dataset.contactUrl || "#";
 
   var TEXTS = {
@@ -192,7 +195,7 @@
   }
   var VER = "8";
   function assistantUrl(voice, pal) {
-    return base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "") + (pal ? "&pal=" + pal : "");
+    return base + "/assistant?lang=" + encodeURIComponent(lang) + (picked ? "&picked=1" : "") + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "") + (pal ? "&pal=" + pal : "");
   }
   function openBot(voice, pal) {
     setMenu(false);
