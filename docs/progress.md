@@ -432,3 +432,16 @@ when CUDA DLLs are missing.
   greeting ends with how it works ("Tap the blue button and ask your question. When you pause, I answer.").
 - Checked in headless Chromium with a fake microphone: hold, lock, delete, hold-and-release, tap, send,
   sound switch; no page errors. Tests 294 passed.
+
+### 2026-12-05 · Jiaqi + Claude · Answers with a human touch
+- Jiaqi: answers were correct but robotic and the same every time ("I don't offer insurance products or make
+  recommendations. Swiss basic health insurance (KVG) covers …"). She collected what the CSS partner needs:
+  no medical advice (point to the right number), compliance, myCSS context, answers for the person's own
+  situation, people without insurance knowledge, mood, clarify the situation and the next step, say when human
+  support is needed, people stay in control, natural / personal / reliable, FOPH (bag.admin.ch).
+- `STYLE` in `pipeline.py` rewritten around these: read the situation and mood, vary the opening, never open
+  with what the bot doesn't do, everyday language, only the facts that matter, one concrete next step (myCSS,
+  priminfo.admin.ch, bag.admin.ch, CSS medical line, 144), say when the CSS customer centre helps better, end
+  with a question that clarifies. `KEY_FACTS` are used only where they matter. Answer temperature 0.2 → 0.45
+  for some variety (numbers still come from code; every answer passes the output check).
+- `eval/style_compare.py`: six everyday questions to compare answer styles before and after.
