@@ -450,3 +450,6 @@ when CUDA DLLs are missing.
   (the model had assumed CHF 300); no promises the bot can't keep ("wir prüfen"); phone numbers only the
   known ones (CSS medical line, 144, 145, 143), the customer centre via the "talk to a person" button.
   Temperature 0.35. Tests 295 passed, intents 10/10.
+- Jiaqi preferred her penguin mic: the composer button is Claris's / Claus's face again (mouth follows your
+  voice), with the WhatsApp behaviour kept (hold, slide up to lock, slide left to cancel). A language picked
+  inside the panel is now passed to the page (`vb-lang`), so the portal's De/Fr/It/En shows the same language.

@@ -190,7 +190,7 @@
     dim.style.display = open ? "block" : "none";
     launch.setAttribute("aria-expanded", String(open));
   }
-  var VER = "9";
+  var VER = "10";
   function assistantUrl(voice, pal) {
     return base + "/assistant?lang=" + encodeURIComponent(lang) + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "") + (pal ? "&pal=" + pal : "");
   }
@@ -266,6 +266,11 @@
     if (e.origin !== base || !e.data) return;
     if (e.data.type === "vb-close") closeBot();
     if (e.data.type === "vb-full") panel.classList.toggle("vb-full", !!e.data.on);
+    // The language was changed inside the panel: remember it and let the page mark the same language.
+    if (e.data.type === "vb-lang" && TEXTS[e.data.lang]) {
+      try { localStorage.setItem(LANG_KEY, e.data.lang); } catch (err) {}
+      try { document.dispatchEvent(new CustomEvent("claris-lang", { detail: e.data.lang })); } catch (err) {}
+    }
   });
 
   // 3D penguin on the launcher (loaded after the page; the SVG stays if WebGL is missing).
