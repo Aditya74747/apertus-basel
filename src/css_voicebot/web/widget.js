@@ -7,7 +7,6 @@
  *
  * Options as data attributes on the script tag:
  *   data-lang="de|fr|it|en"      language of the launcher and the assistant (default: <html lang>)
- *   data-contact-url="https://…"  where "contact centre" / "medical advice" link to
  *   data-open="true"             open the assistant right away (demo)
  *   data-mascot="2d"             keep the flat SVG penguin (no WebGL / three.js download)
  *   data-hide-on="/login,/pay*"  the portal decides: no launcher on these paths (* = prefix)
@@ -29,17 +28,16 @@
   // Only an explicit choice decides the answer language; the default "de" must not (a French question from someone
   // who never picked a language was answered in German).
   var picked = !!chosen || script.dataset.langPicked === "1";
-  var contactUrl = script.dataset.contactUrl || "#";
 
   var TEXTS = {
     de: { voice: "Vollbild-Gespräch", voiceSub: "Mit Claris oder Claus sprechen · grosse Ansicht", hide: "Ausblenden", back: "Claris wieder anzeigen", launchSub: "CSTwins & unser Team helfen", tease: "Hoi! Wir sind <b>Claris &amp; Claus</b>, die <b>CSTwins</b> 🐧🐧 Fragen zu Franchise oder Selbstbehalt? Wir erklären es Ihnen.", assist: "Brauchen Sie Hilfe?", help: "Hilfe erhalten", bot: "CSTwins fragen", botSub: "Claris & Claus erklären Franchise & Selbstbehalt · sprechen oder tippen", with: "Mit %s sprechen", twinHi: "Hoi!", twinHi2: "Grüezi!", beta: "Beta",
-          contact: "Kundencenter", contactSub: "Telefon und Kontaktformular", med: "Medizinische Beratung 24 h", medSub: "Telefonische Gesundheitsberatung", close: "Schliessen" },
+          contact: "Kundencenter", contactSub: "0844 277 277 anrufen", med: "Medizinische Beratung 24 h", medSub: "+41 58 277 77 77 anrufen", close: "Schliessen" },
     fr: { voice: "Conversation plein écran", voiceSub: "Parler avec Claris ou Claus · grand affichage", hide: "Masquer", back: "Réafficher Claris", launchSub: "CSTwins & notre équipe vous aident", tease: "Salut ! Nous sommes <b>Claris &amp; Claus</b>, les <b>CSTwins</b> 🐧🐧 Des questions sur la franchise ou la quote-part ? On vous explique.", assist: "Besoin d'aide ?", help: "Obtenir de l'aide", bot: "Demander à CSTwins", botSub: "Claris & Claus expliquent franchise et quote-part · parler ou écrire", with: "Parler avec %s", twinHi: "Salut !", twinHi2: "Bonjour !", beta: "Bêta",
-          contact: "Service clientèle", contactSub: "Téléphone et formulaire de contact", med: "Conseil médical 24 h/24", medSub: "Conseil santé par téléphone", close: "Fermer" },
+          contact: "Service clientèle", contactSub: "Appeler le 0844 277 277", med: "Conseil médical 24 h/24", medSub: "Appeler le +41 58 277 77 77", close: "Fermer" },
     it: { voice: "Conversazione a schermo intero", voiceSub: "Parlare con Claris o Claus · vista grande", hide: "Nascondi", back: "Mostra di nuovo Claris", launchSub: "CSTwins & il nostro team aiutano", tease: "Ciao! Siamo <b>Claris &amp; Claus</b>, i <b>CSTwins</b> 🐧🐧 Domande su franchigia o aliquota? Le spieghiamo noi.", assist: "Serve aiuto?", help: "Ottenere aiuto", bot: "Chiedi a CSTwins", botSub: "Claris & Claus spiegano franchigia e aliquota · parlare o scrivere", with: "Parlare con %s", twinHi: "Ciao!", twinHi2: "Salve!", beta: "Beta",
-          contact: "Servizio clienti", contactSub: "Telefono e modulo di contatto", med: "Consulenza medica 24 h", medSub: "Consulenza sanitaria telefonica", close: "Chiudi" },
+          contact: "Servizio clienti", contactSub: "Chiamare lo 0844 277 277", med: "Consulenza medica 24 h", medSub: "Chiamare il +41 58 277 77 77", close: "Chiudi" },
     en: { voice: "Full-screen conversation", voiceSub: "Talk to Claris or Claus · big view", hide: "Hide", back: "Show Claris again", launchSub: "CSTwins & our team can help", tease: "Hi! We're <b>Claris &amp; Claus</b>, the <b>CSTwins</b> 🐧🐧 Questions about your deductible or co-payment? We'll explain.", assist: "Do you need assistance?", help: "Get help", bot: "Ask CSTwins", botSub: "Claris & Claus explain deductible & co-payment · speak or type", with: "Talk to %s", twinHi: "Hi!", twinHi2: "Hello!", beta: "Beta",
-          contact: "Contact centre", contactSub: "Phone and contact form", med: "24-hr medical advice", medSub: "Health advice by phone", close: "Close" }
+          contact: "Contact centre", contactSub: "Call 0844 277 277", med: "24-hr medical advice", medSub: "Call +41 58 277 77 77", close: "Close" }
   };
   if (!TEXTS[lang]) lang = "de";
   var T = TEXTS[lang];
@@ -177,9 +175,9 @@
     '<span class="vb-tag">' + T.beta + "</span></b><small>" + T.botSub + '</small></span><span class="vb-chev">›</span></button>' +
     '<button class="vb-item" role="menuitem" data-open-voice><span class="vb-ico vb-ico-v">' + phone + "</span><span><b>" + T.voice + "</b><small>" + T.voiceSub +
     '</small></span><span class="vb-chev">›</span></button>' +
-    '<a class="vb-item" role="menuitem" target="_blank" rel="noopener" href="' + contactUrl + '"><span><b>' + T.contact + "</b><small>" + T.contactSub +
+    '<a class="vb-item" role="menuitem" href="tel:+41844277277"><span><b>' + T.contact + "</b><small>" + T.contactSub +
     '</small></span><span class="vb-chev">›</span></a>' +
-    '<a class="vb-item" role="menuitem" target="_blank" rel="noopener" href="' + contactUrl + '"><span><b>' + T.med + "</b><small>" + T.medSub +
+    '<a class="vb-item" role="menuitem" href="tel:+41582777777"><span><b>' + T.med + "</b><small>" + T.medSub +
     '</small></span><span class="vb-chev">›</span></a>';
 
   var panel = document.createElement("iframe");
@@ -193,7 +191,7 @@
     dim.style.display = open ? "block" : "none";
     launch.setAttribute("aria-expanded", String(open));
   }
-  var VER = "12";
+  var VER = "14";
   function assistantUrl(voice, pal) {
     return base + "/assistant?lang=" + encodeURIComponent(lang) + (picked ? "&picked=1" : "") + "&embedded=1&v=" + VER + (voice ? "&voice=1" : "") + (pal ? "&pal=" + pal : "");
   }

@@ -89,6 +89,8 @@
   .notice { margin:0; padding:6px 14px; font-size:12px; color:#5c4300; background:var(--warn); border-bottom:1px solid #f0dfa8; }
   #log { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px; scroll-behavior:smooth; }
   .msg { max-width:92%; white-space:normal; word-wrap:break-word; }
+  .msg a { color:#0077b6; font-weight:700; text-decoration:underline; }
+  .sent.on { background:#c8eefb; border-radius:5px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
   /* Kid mode: rounder, more colourful bubbles with a penguin sticker, a rounded font, bigger text. */
   body.kids { --kfont: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif; }
   body.kids #log .msg, body.kids textarea, body.kids .chip { font-family:var(--kfont); }
@@ -362,7 +364,7 @@
   <button type="button" role="menuitem" id="voiceItem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></svg><span data-t="voiceMode"></span></button>
   <button type="button" role="menuitem" id="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-t="profile"></span></button>
   <hr>
-  <a role="menuitem" id="human2" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-t="human"></span></a>
+  <a role="menuitem" id="human2" href="tel:+41844277277"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-t="human"></span></a>
 </div>
 <section id="sum" aria-labelledby="sumTitle" role="dialog">
   <div class="sbar"><b id="sumEyebrow">CSTwins</b><button type="button" class="sx" id="sumClose" data-title="sumBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -486,7 +488,7 @@
   </svg><span id="lockhint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
 </form>
 <div class="status" id="status" role="status"></div>
-<div class="foot"><a id="human" target="_blank" rel="noopener" data-t="human"></a><span data-t="powered"></span></div>
+<div class="foot"><a id="human" href="tel:+41844277277" data-t="human"></a><span data-t="powered"></span></div>
 
 <script>
 "use strict";
@@ -608,12 +610,26 @@ function esc(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 // Small, safe Markdown subset for model answers: escape first, then bold, links, lists, paragraphs.
 const CITE = /\s*[(\[]\s*Q\d+(?:\s*[,;]\s*Q?\d+)*\s*[)\]]/g;   // [Q1], (Q1, Q3), [Q2; Q4]
 const noCite = t => String(t || "").replace(CITE, "");
-function md(text) {
+function inline(text) {
   let h = esc(noCite(text));
   h = h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   h = h.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
-  return h.split(/\n{2,}/).map(p => "<p>" + p.replace(/\n/g, "<br>") + "</p>").join("");
+  const call = [
+    [/(?:\+41|0041|0)\s*58[\s.'’\-]*277[\s.'’\-]*77[\s.'’\-]*77/g, "tel:+41582777777"],
+    [/(?:\+41|0041|0)\s*844[\s.'’\-]*277[\s.'’\-]*277/g, "tel:+41844277277"],
+  ];
+  for (const [re, href] of call) h = h.replace(re, m => `<a href="${href}">${m}</a>`);
+  h = h.replace(/(?<![\d/])(144|112|145|143|147)(?![\d])/g, m => `<a href="tel:${m}">${m}</a>`);
+  return h;
+}
+function md(text) {
+  let n = 0;
+  return String(text || "").split(/\n{2,}/).map(para => {
+    const bits = para.replace(/\n/g, " ").trim().split(/(?<=[.!?])\s+/).filter(s => s.trim());
+    const body = (bits.length ? bits : [para]).map(s => `<span class="sent" data-i="${n++}">${inline(s.trim())}</span>`).join(" ");
+    return "<p>" + body + "</p>";
+  }).join("");
 }
 const chf = x => Number(x).toLocaleString("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function scroll() { log.scrollTop = log.scrollHeight; }
@@ -642,7 +658,7 @@ function setSound(on) {
   if (vr) { vr.setAttribute("aria-pressed", String(autoRead)); vr.textContent = autoRead ? "🔊 " + T.readOn : "🔇 " + T.readOff; }
   if (!autoRead) { stopSpeak(); if (typeof mood === "function") mood("idle"); }
 }
-let ttsAudio = null, speakGen = 0;
+let ttsAudio = null, speakGen = 0, readAlong = null;
 let speakBtn = null;   // play/pause button of the answer being spoken (null for greetings)
 const PAUSE = { de: "Pause", fr: "Pause", it: "Pausa", en: "Pause" };
 // The button under an answer shows play or pause; it also tells screen readers which one it is.
@@ -653,10 +669,42 @@ function setReadIcon(btn, playing) {
   btn.setAttribute("aria-label", btn.title);
   btn.setAttribute("aria-pressed", String(playing));
 }
+function clearReadAlong() {
+  if (!readAlong) return;
+  readAlong.spans.forEach(s => { s.classList.remove("on"); s.removeAttribute("aria-current"); });
+  readAlong = null;
+}
+function armReadAlong(root) {
+  clearReadAlong();
+  const spans = root ? [...root.querySelectorAll(".sent")] : [];
+  if (!spans.length) return;
+  const weights = spans.map(s => Math.max(8, (s.textContent || "").length));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  readAlong = { spans, ends: weights.map(w => (acc += w) / total) };
+}
+function markSentence(ratio) {
+  if (!readAlong) return;
+  const found = readAlong.ends.findIndex(end => ratio < end - 0.0001);
+  const idx = found < 0 ? readAlong.spans.length - 1 : found;
+  readAlong.spans.forEach((s, n) => {
+    const on = n === idx;
+    s.classList.toggle("on", on);
+    if (on) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current");
+  });
+  const el = readAlong.spans[idx];
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function readSurface(btn) {
+  if (document.body.classList.contains("voice") && $("caption")) return $("caption");
+  if (btn && btn.closest) { const msg = btn.closest(".msg"); if (msg) return msg; }
+  return document.querySelector("#log .bot:last-of-type");
+}
 function stopSpeak() {
   speakGen++;
   if (window.speechSynthesis) speechSynthesis.cancel();
   if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; }
+  clearReadAlong();
   setReadIcon(speakBtn, false); speakBtn = null;
 }
 // Play / pause / resume for one answer. A click while the audio is still loading cancels it.
@@ -678,8 +726,9 @@ function browserSpeak(plain) {
   if (v) u.voice = v;
   u.pitch = pal === "claus" ? 0.9 : 1.08;
   u.onstart = () => mood("talking");
+  u.onboundary = (ev) => { if (typeof ev.charIndex === "number" && plain.length) markSentence(ev.charIndex / plain.length); };
   const owner = speakBtn;
-  u.onend = () => { mood("idle"); if (speakBtn === owner) { setReadIcon(owner, false); speakBtn = null; } };
+  u.onend = () => { mood("idle"); clearReadAlong(); if (speakBtn === owner) { setReadIcon(owner, false); speakBtn = null; } };
   speechSynthesis.speak(u);
 }
 const ttsCache = new Map();   // greetings are spoken often: fetch each voice + language once
@@ -689,6 +738,7 @@ async function speak(text, answerLang, cacheKey, btn) {
   stopSpeak();
   const gen = speakGen;
   speakBtn = btn || null; setReadIcon(speakBtn, true);   // shows pause at once, so a click can cancel
+  armReadAlong(readSurface(btn));
   const useLang = String(answerLang || lang || "de").slice(0, 2);
   try {
     let url = cacheKey && ttsCache.get(cacheKey);
@@ -705,9 +755,10 @@ async function speak(text, answerLang, cacheKey, btn) {
     if (gen !== speakGen) return;
     ttsAudio = audio;
     const owner = speakBtn;
+    audio.ontimeupdate = () => { if (gen === speakGen && audio.duration) markSentence(audio.currentTime / audio.duration); };
     audio.onplay = () => { mood("talking"); setReadIcon(owner, true); };
     audio.onpause = () => { if (!audio.ended) { mood("idle"); setReadIcon(owner, false); } };
-    audio.onended = () => { if (ttsAudio === audio) { mood("idle"); ttsAudio = null; setReadIcon(owner, false); if (speakBtn === owner) speakBtn = null; } };
+    audio.onended = () => { if (ttsAudio === audio) { mood("idle"); ttsAudio = null; clearReadAlong(); setReadIcon(owner, false); if (speakBtn === owner) speakBtn = null; } };
     await audio.play();
   } catch (e) {
     if (gen === speakGen) browserSpeak(plainText);
@@ -767,7 +818,7 @@ function greet() {
   const row = document.createElement("div"); row.className = "acts";
   const play = document.createElement("button"); play.type = "button"; play.title = T.read; play.setAttribute("aria-label", T.read); play.innerHTML = ICON.read;
   play.classList.add("hello-play"); play.insertAdjacentHTML("beforeend", `<span>${esc(T.read)}</span>`);
-  play.onclick = () => sayHello(true); row.appendChild(play); b.appendChild(row);
+  play.onclick = () => speak(helloText(), lang, `${lang}|${pal}|${sessionStorage.getItem("claris-name") || ""}`, play); row.appendChild(play); b.appendChild(row);
   renderMemory(null);
 }
 
@@ -990,7 +1041,7 @@ async function ask(text, voice = false) {
   } catch (e) {
     console.error(e);
     mood("idle");
-    b.innerHTML = md(T.error) + `<div class="actions"><a href="${esc(links.contact || "#")}" target="_blank" rel="noopener">${T.human} ↗</a></div>`;
+    b.innerHTML = md(T.error) + `<div class="actions"><a href="tel:+41844277277">${T.human}</a></div>`;
   } finally {
     busy = false; send.disabled = !q.value.trim(); q.focus();
   }
@@ -1486,7 +1537,7 @@ $("introClose").addEventListener("click", closePanel);
   try {
     const c = await (await fetch("/api/config")).json();
     links = c.links || {};
-    $("human").href = $("human2").href = links.contact || "#";
+    $("human").href = $("human2").href = "tel:+41844277277";
     session = c.session;  // a fresh conversation per page load; the server forgets old ones after 30 min
     $("q").title = c.external_asr ? T.external : T.local;
     if (!c.llm) setStatus(T.offline);
