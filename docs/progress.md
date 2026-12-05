@@ -467,3 +467,17 @@ when CUDA DLLs are missing.
 - When the picked language differs from the question's, the prompt says to translate fully (`TRANSLATE`); a
   French question with German picked had been answered in mixed dialect/French.
 - Tests 300 passed, intents 10/10; live official 10/10, languages 10/10, attacks 13/13.
+
+### 2026-12-05 · Aditya + Claude · Demo video (2 min, 1080p)
+- `video/make_demo_video.py` builds `video/out/CStwins_demo_1080p.mp4` (1920×1080, 30 fps, ~2:04) from
+  Aditya's storyboard: "CS" on blue → "CS twin" → "CSS twin" (SS underlined) → "Hey, I'm Claris / Claus"
+  (the app's 3D penguins, recorded live) → tagline → chat demo → call demo → summary picture → outro.
+- The product scenes are the real app, recorded in headless Edge (Playwright + DevTools screencast) and put
+  into a phone frame. Nothing is staged: the call question is a synthetic ElevenLabs Swiss German recording
+  fed into a fake microphone, and goes through ASR, guardrails, calculator, retrieval and Apertus 70B. Only
+  the model waits are shortened. The soundtrack uses the app's real spoken answers (ElevenLabs voices).
+  English voice-over lines for the title cards come from the same voices.
+- Run: `uv run css-voicebot web --port 7871`, then
+  `uv run --with playwright python video/make_demo_video.py` (`--skip-capture` re-edits the last recording).
+  Needs ffmpeg, Edge, LLM and ElevenLabs keys. Recordings (`video/build/`) and output are git-ignored.
+- No CSS logo; "Prototype" is shown on the outro.

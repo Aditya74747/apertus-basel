@@ -40,3 +40,7 @@ build/
 
 # Local-only demo assets (e.g. a screenshot of the real portal as backdrop). Never commit: third-party branding.
 local/
+
+# Demo video: recordings and output (rebuild with video/make_demo_video.py)
+video/build/
+video/out/
