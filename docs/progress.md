@@ -418,3 +418,17 @@ when CUDA DLLs are missing.
   off-topic tasks are blocked as before.
 - Greetings of Claris and Claus now say "I'm here to help and to make sure you feel great" (de/fr/it/en, voice).
 - Tests 294 passed, intents 10/10. Live check on Jiaqi's Mac with her exact question.
+
+### 2026-12-05 · Jiaqi + Claude · WhatsApp-style voice messages and a sound switch
+- Asked by Jiaqi: voice messages like WhatsApp, a sound on/off switch so the bot can be text-only, friendlier
+  buttons, and spoken instructions in the dial mode.
+- Composer: one round button that is the mic while the box is empty and the send arrow once you type. Hold
+  to talk (release sends), slide up to lock hands-free (then trash or send), slide left to cancel; a quick
+  tap or Enter/Space also starts hands-free; Esc deletes a recording. The penguin face sits in the recording
+  bar and its mouth follows your voice. Voice messages are sent right after transcription.
+- Sound switch: speaker button in the header (also in the menu and the voice-mode pill, all in sync). Off =
+  text only: no answers or greetings are read aloud (the greeting's own play button still works).
+- Dial mode: the picker says "Who would you like to talk to? Tap Claris … or Claus …", and the call's
+  greeting ends with how it works ("Tap the blue button and ask your question. When you pause, I answer.").
+- Checked in headless Chromium with a fake microphone: hold, lock, delete, hold-and-release, tap, send,
+  sound switch; no page errors. Tests 294 passed.
