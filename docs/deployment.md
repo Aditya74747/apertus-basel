@@ -128,8 +128,10 @@ transcription. Use the results in the technical report.
   only measure it. The rules still apply: document that audio is sent to ElevenLabs, and remember that
   at the live demo this means **visitors' voices**. Tell users on screen. Ask the organisers once if
   that is fine. Whisper stays the sovereign fallback (`ASR_BACKEND=whisper`).
-- ElevenLabs fits better for the optional **text-to-speech** read-out (stretch goal): only our own
-  answer text is sent. If you clone a voice, use a team member's voice with their consent, never a test speaker's.
+- ElevenLabs fits better for the optional **text-to-speech** read-out: only our own
+  answer text is sent (not the question, not the visitor's voice). Claris uses the female voice id
+  and Claus the male one, chosen by the answer language (`ELEVENLABS_VOICE_{DE,FR,IT,EN}_{FEMALE,MALE}`;
+  de is Swiss German). The browser voice is the fallback when the key or a voice id is missing.
 
 ## Fallback if there is no endpoint
 

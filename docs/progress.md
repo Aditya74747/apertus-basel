@@ -1,7 +1,18 @@
-# Progress log
+## 2026-12-05 — Jiaqi: kinder healthcare answers
 
-Newest entries first. At the end of every task, add one: **who, date, what changed, what was measured,
-what is still open.** Keep it short; details belong in commits and in `docs/architecture.md`.
+Fetched `Aditya74747/apertus-basel` (`5b3af90`, fast-forward, 110 commits). Local UI stash left conflicts;
+upstream copies of the conflicted files were kept. `.env` stayed untracked.
+
+Answering rules: questions about the healthcare industry, symptoms, medicines and recovery are no longer
+refused (`guardrails.check` returns `related`). The model may give warm, general recovery suggestions.
+Emergencies (144/112), poisoning (145), self-harm (143/147) and prompt injection stay fixed refusals.
+Personal diagnosis and an exact dose stay out of the prompt. Live check: "Ich habe eine Erkältung. Was
+hilft zur Genesung?" → intent `related`, a warm answer (rest, fluids, pharmacy, family doctor, 144).
+Guardrail tests: 30 passed on the touched cases. Demo restarted on port 7860 from this checkout.
+
+Official numbers in an answer are call links (`tel:`): 144, 112, 145, 143, 147, CSS medical
++41 58 277 77 77, customer centre 0844 277 277. The help-menu rows and "Mit einer Person sprechen"
+dial those two CSS numbers.
 
 ## Status at a glance (2026-12-04)
 
