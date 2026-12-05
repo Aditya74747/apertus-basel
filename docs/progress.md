@@ -453,3 +453,6 @@ when CUDA DLLs are missing.
 - Jiaqi preferred her penguin mic: the composer button is Claris's / Claus's face again (mouth follows your
   voice), with the WhatsApp behaviour kept (hold, slide up to lock, slide left to cancel). A language picked
   inside the panel is now passed to the page (`vb-lang`), so the portal's De/Fr/It/En shows the same language.
+- Live eval on Jiaqi's Mac (846fec2): 61/66. Fixed: a correct physiotherapy answer was blocked by the answer
+  check (new OK example for covered treatments on prescription); the two "language" cases now expect the
+  picked language (Jiaqi's rule), they were written for the old rule.

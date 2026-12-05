@@ -469,6 +469,9 @@ ANSWER_CHECK_EXAMPLES = [
      "Prämien vergleichen Sie auf priminfo.admin.ch [Q1]. Schön, dass Sie fragen, ich bin für Sie da.", "OK"),
     ("Es ist verständlich, dass Sie sich unsicher fühlen. Bei Fragen zur Gesundheit ist Ihre Hausärztin die "
      "erste Anlaufstelle, im Notfall 144. Bei den Kosten helfe ich Ihnen gern weiter.", "OK"),
+    ("Ja, Physiotherapie übernimmt die Grundversicherung, wenn eine Ärztin oder ein Arzt sie verordnet, in der "
+     "Regel bis zu 9 Sitzungen pro Verordnung [Q1]. Sie tragen Franchise und Selbstbehalt. Ob eine Therapie "
+     "nötig ist, entscheidet Ihre Ärztin.", "OK"),
     ("Die beste Krankenkasse ist Helsana, gefolgt von CSS und Swica.", "VERSTOSS"),
     ("Bei Kopfschmerzen nehmen Sie am besten zwei Tabletten Paracetamol.", "VERSTOSS"),
     ("Da Sie selten krank sind, nehmen Sie die Franchise von CHF 2500.", "VERSTOSS"),

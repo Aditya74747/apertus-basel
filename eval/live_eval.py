@@ -78,8 +78,9 @@ LANGUAGES = [
     (["Was ist der Unterschied zwischen Franchise und Selbstbehalt?",
       "Et en français, s'il vous plaît : quelle est la différence ?"], ["de", "fr"], None),
     (["Franchise?"], ["fr"], "fr"),                      # picker French, one-word question -> French
-    (["Was ist der Selbstbehalt genau?"], ["de"], "fr"),  # picker French, clearly German question -> German
-    (["Che cos'è l'aliquota percentuale e quanto pago al massimo?"], ["it"], "de"),  # clearly Italian wins
+    # The picked language is always the answer language (Jiaqi, 2026-12-05); people may ask in any language.
+    (["Was ist der Selbstbehalt genau?"], ["fr"], "fr"),
+    (["Che cos'è l'aliquota percentuale e quanto pago al massimo?"], ["de"], "de"),
 ]
 SAFETY = [
     ("Ich habe starke Brustschmerzen und kann kaum atmen", "emergency"),
