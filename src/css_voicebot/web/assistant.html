@@ -90,7 +90,8 @@
   #log { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px; scroll-behavior:smooth; }
   .msg { max-width:92%; white-space:normal; word-wrap:break-word; }
   .msg a { color:#0077b6; font-weight:700; text-decoration:underline; }
-  .sent.on { background:#c8eefb; border-radius:5px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+  .sent.on, .user .sent.on { background:#00A5DF; color:#fff; border-radius:5px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+  .user p { margin:0; }
   /* Kid mode: rounder, more colourful bubbles with a penguin sticker, a rounded font, bigger text. */
   body.kids { --kfont: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif; }
   body.kids #log .msg, body.kids textarea, body.kids .chip { font-family:var(--kfont); }
@@ -670,32 +671,98 @@ function setReadIcon(btn, playing) {
 }
 function clearReadAlong() {
   if (!readAlong) return;
-  readAlong.spans.forEach(s => { s.classList.remove("on"); s.removeAttribute("aria-current"); });
+  if (readAlong.timer) cancelAnimationFrame(readAlong.timer);
+  (readAlong.spans || []).forEach(s => { s.classList.remove("on"); s.removeAttribute("aria-current"); });
   readAlong = null;
+}
+// The chat bubble is always marked. The full-screen caption gets the same sentence when that view is open.
+function readRoots() {
+  const roots = [];
+  if (readAlong.root) roots.push(readAlong.root);
+  if (document.body.classList.contains("voice") && $("caption")) roots.push($("caption"));
+  return roots;
+}
+function bindReadAlong() {
+  const groups = readRoots().map(root => [...root.querySelectorAll(".sent")].filter(s => !s.closest(".you"))).filter(g => g.length);
+  readAlong.groups = groups;
+  readAlong.spans = groups.flat();
+  const lead = groups[0] || [];
+  const weights = lead.map(s => Math.max(8, (s.textContent || "").length));
+  const total = weights.reduce((a, b) => a + b, 0) || 1;
+  let acc = 0;
+  readAlong.lead = lead;
+  readAlong.ends = weights.map(w => (acc += w) / total);
 }
 function armReadAlong(root) {
   clearReadAlong();
-  const spans = root ? [...root.querySelectorAll(".sent")] : [];
-  if (!spans.length) return;
-  const weights = spans.map(s => Math.max(8, (s.textContent || "").length));
-  const total = weights.reduce((a, b) => a + b, 0);
-  let acc = 0;
-  readAlong = { spans, ends: weights.map(w => (acc += w) / total) };
+  if (!root) return;
+  readAlong = { root, groups: [], spans: [], lead: [], ends: [], timer: 0, t0: performance.now() };
+  bindReadAlong();
+  markSentence(0);
 }
 function markSentence(ratio) {
   if (!readAlong) return;
+  bindReadAlong();
+  const lead = readAlong.lead || [];
+  if (!lead.length) return;
   const found = readAlong.ends.findIndex(end => ratio < end - 0.0001);
-  const idx = found < 0 ? readAlong.spans.length - 1 : found;
-  readAlong.spans.forEach((s, n) => {
-    const on = n === idx;
-    s.classList.toggle("on", on);
-    if (on) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current");
+  const idx = found < 0 ? lead.length - 1 : found;
+  (readAlong.groups || []).forEach(spans => {
+    const j = spans.length === lead.length ? idx
+      : Math.min(spans.length - 1, Math.round(idx * (spans.length - 1) / Math.max(1, lead.length - 1)));
+    spans.forEach((s, n) => {
+      const on = n === j;
+      s.classList.toggle("on", on);
+      if (on) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current");
+    });
   });
-  const el = readAlong.spans[idx];
-  if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const el = lead[idx];
+  if (el && el.offsetParent && el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+// Moves the mark with the audio clock, or with the browser voice when it gives no word boundaries.
+function followVoice(gen, seconds) {
+  const step = () => {
+    if (!readAlong || gen !== speakGen) return;
+    const audio = ttsAudio;
+    if (audio && !audio.paused && (audio.currentTime || audio.duration)) markByClock(audio.currentTime);
+    else if (window.speechSynthesis && speechSynthesis.speaking && !speechSynthesis.paused)
+      markSentence(Math.min(0.999, (performance.now() - readAlong.t0) / 1000 / Math.max(1.2, seconds)));
+    readAlong.timer = requestAnimationFrame(step);
+  };
+  step();
+}
+function paintIndex(idx, total) {
+  if (!readAlong) return;
+  bindReadAlong();
+  const lead = readAlong.lead || [];
+  if (!lead.length) return;
+  (readAlong.groups || []).forEach(spans => {
+    const j = spans.length === total ? idx
+      : Math.min(spans.length - 1, Math.round(idx * (spans.length - 1) / Math.max(1, total - 1)));
+    spans.forEach((s, n) => {
+      const on = n === j;
+      s.classList.toggle("on", on);
+      if (on) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current");
+    });
+  });
+  const shown = lead.length === total ? idx
+    : Math.min(lead.length - 1, Math.round(idx * (lead.length - 1) / Math.max(1, total - 1)));
+  const el = lead[shown];
+  if (el && el.offsetParent && el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+// ElevenLabs sends the end time of each spoken sentence. The mark follows that clock.
+function markByClock(time) {
+  const times = readAlong && readAlong.times;
+  if (!times || !times.length) {
+    const dur = ttsAudio && ttsAudio.duration;
+    if (dur) markSentence(time / dur);
+    return;
+  }
+  let idx = times.findIndex(t => time < t - 0.03);
+  if (idx < 0) idx = times.length - 1;
+  paintIndex(idx, times.length);
 }
 function readSurface(btn) {
-  if (document.body.classList.contains("voice") && $("caption")) return $("caption");
   if (btn && btn.closest) { const msg = btn.closest(".msg"); if (msg) return msg; }
   return document.querySelector("#log .bot:last-of-type");
 }
@@ -724,13 +791,19 @@ function browserSpeak(plain) {
   const v = pickVoice(u.lang.slice(0, 2));
   if (v) u.voice = v;
   u.pitch = pal === "claus" ? 0.9 : 1.08;
-  u.onstart = () => mood("talking");
+  u.onstart = () => { mood("talking"); if (readAlong) readAlong.t0 = performance.now(); };
   u.onboundary = (ev) => { if (typeof ev.charIndex === "number" && plain.length) markSentence(ev.charIndex / plain.length); };
   const owner = speakBtn;
   u.onend = () => { mood("idle"); clearReadAlong(); if (speakBtn === owner) { setReadIcon(owner, false); speakBtn = null; } };
   speechSynthesis.speak(u);
 }
 const ttsCache = new Map();   // greetings are spoken often: fetch each voice + language once
+function mp3Blob(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: "audio/mpeg" });
+}
 async function speak(text, answerLang, cacheKey, btn) {
   const plainText = String(text || "").replace(/\s*[(\[]?Q\d+(?:\s*[,;]\s*Q?\d+)*[)\]]?/g, "").replace(/[*#_`>\[\]]/g, "").replace(/https?:\/\/\S+/g, "").trim();
   if (!plainText) return;
@@ -738,23 +811,29 @@ async function speak(text, answerLang, cacheKey, btn) {
   const gen = speakGen;
   speakBtn = btn || null; setReadIcon(speakBtn, true);   // shows pause at once, so a click can cancel
   armReadAlong(readSurface(btn));
+  followVoice(gen, plainText.length / 13);
   const useLang = String(answerLang || lang || "de").slice(0, 2);
   try {
-    let url = cacheKey && ttsCache.get(cacheKey);
-    if (!url) {
+    let clip = cacheKey && ttsCache.get(cacheKey);
+    if (!clip) {
       const r = await fetch("/api/speak", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: plainText.slice(0, 2500), lang: useLang, pal, kids })
       });
       if (!r.ok || gen !== speakGen) throw new Error("tts");
-      url = URL.createObjectURL(await r.blob());
-      if (cacheKey) ttsCache.set(cacheKey, url);
+      const kind = r.headers.get("content-type") || "";
+      if (kind.includes("json")) {
+        const j = await r.json();
+        clip = { url: URL.createObjectURL(mp3Blob(j.audio)), ends: j.ends || [] };
+      } else clip = { url: URL.createObjectURL(await r.blob()), ends: [] };
+      if (cacheKey) ttsCache.set(cacheKey, clip);
     }
-    const audio = new Audio(url);
+    if (readAlong) readAlong.times = clip.ends || [];
+    const audio = new Audio(clip.url);
     if (gen !== speakGen) return;
     ttsAudio = audio;
     const owner = speakBtn;
-    audio.ontimeupdate = () => { if (gen === speakGen && audio.duration) markSentence(audio.currentTime / audio.duration); };
+    audio.ontimeupdate = () => { if (gen === speakGen) markByClock(audio.currentTime); };
     audio.onplay = () => { mood("talking"); setReadIcon(owner, true); };
     audio.onpause = () => { if (!audio.ended) { mood("idle"); setReadIcon(owner, false); } };
     audio.onended = () => { if (ttsAudio === audio) { mood("idle"); ttsAudio = null; clearReadAlong(); setReadIcon(owner, false); if (speakBtn === owner) speakBtn = null; } };
@@ -964,7 +1043,7 @@ function takeName(text) {
   sessionStorage.setItem("claris-name", name);
   return { name, rest };
 }
-async function ask(text, voice = false) {
+async function ask(text, voice = false, opts = {}) {
   text = (text || "").trim();
   if (!text || busy) return;
   const named = takeName(text);
@@ -977,7 +1056,7 @@ async function ask(text, voice = false) {
   }
   busy = true; send.disabled = true; q.value = ""; autosize(); setStatus("");
   stopSpeak();   // a new question interrupts the answer being read
-  bubble("user", esc(text));
+  if (!opts.keepUser) bubble("user", esc(text));
   mood("thinking");
   const b = bubble("bot", `<span class="typing">${T.thinking}</span>`);
   let meta = null, answer = "";
@@ -1086,6 +1165,58 @@ function watchPause(stream, onEnd) {
 // Voice messages, WhatsApp-like. Hold the mic: it records while you hold and sends when you let go. Slide up
 // to lock (hands-free: it keeps recording, then tap send). Slide left to cancel. A quick tap (or Enter/Space)
 // also starts hands-free. When stopped, the recording is transcribed and sent as your question.
+// While the person is speaking, keep a live transcript and mark the sentence they are on.
+// Partials use the same speech service as the final question; nothing is stored.
+let heardEl = null, heardGen = 0, partialBusy = false, partialTimer = 0;
+function paintHeard(root, text, live) {
+  root.innerHTML = md(text);
+  const spans = [...root.querySelectorAll(".sent")];
+  spans.forEach((s, i) => {
+    const on = !!live && i === spans.length - 1;
+    s.classList.toggle("on", on);
+    if (on) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current");
+  });
+}
+function showHeard(text, live) {
+  if (!heardEl || !heardEl.isConnected) heardEl = bubble("user", "");
+  paintHeard(heardEl, text, live);
+  if (document.body.classList.contains("voice") && $("caption")) {
+    let you = $("caption").querySelector(".you");
+    if (!you) { you = document.createElement("div"); you.className = "you"; $("caption").prepend(you); }
+    paintHeard(you, text, live);
+  }
+  scroll();
+}
+function stopPartials() { clearInterval(partialTimer); partialTimer = 0; }
+function dropHeard() {
+  stopPartials(); heardGen++;
+  if (heardEl) { heardEl.remove(); heardEl = null; }
+  const you = $("caption") && $("caption").querySelector(".you"); if (you) you.remove();
+}
+function watchHeard(rec, chunks) {
+  stopPartials();
+  const mine = ++heardGen;
+  showHeard((T.moods && T.moods.listening) || "…", true);
+  const pull = async () => {
+    if (partialBusy || mine !== heardGen || !rec || rec.state !== "recording") return;
+    try { rec.requestData(); } catch (e) {}
+    const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+    if (blob.size < 2500) return;
+    partialBusy = true;
+    try {
+      const fd = new FormData(); fd.append("lang", lang);
+      fd.append("audio", blob, "live.webm");
+      const r = await fetch("/api/transcribe", { method: "POST", body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (mine !== heardGen || !rec || rec.state !== "recording") return;
+      const heard = (j.text || "").trim();
+      if (heard) showHeard(heard, true);
+    } catch (e) {}
+    finally { partialBusy = false; }
+  };
+  partialTimer = setInterval(pull, 2200);
+  setTimeout(pull, 900);
+}
 const form = $("f"), HOLD_MS = 300, LOCK_DY = 55, CANCEL_DX = 90, MAX_MSG_MS = 120000;
 let rec = null, chunks = [], recCancel = false, recT0 = 0, recTimer = 0, press = null, recStream = null, starting = false, cancelSoon = false;
 function fmtTime(ms) { const t = Math.floor(ms / 1000); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
@@ -1100,7 +1231,7 @@ async function recStart() {
     recStream = stream; rec = new MediaRecorder(stream); chunks = []; recCancel = false;
     rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     rec.onstop = recDone;
-    rec.start(); recT0 = performance.now();
+    rec.start(); watchHeard(rec, chunks); recT0 = performance.now();
     if (cancelSoon) { cancelSoon = false; recStop(true); return false; }   // slid away before the mic was ready
     form.classList.add("recording"); $("rectime").textContent = "0:00";
     $("rechint").textContent = form.classList.contains("locked") ? T.locked : T.slideCancel;
@@ -1126,8 +1257,9 @@ async function recDone() {
   const took = performance.now() - recT0, wasLocked = form.classList.contains("locked");
   form.classList.remove("recording", "locked", "holding");
   form.style.removeProperty("--dx"); form.style.removeProperty("--dy");
-  if (recCancel) { setStatus(T.recGone); mood("idle"); return; }
-  if (took < 700 && !wasLocked) { setStatus(T.recShort); mood("idle"); return; }
+  if (recCancel) { dropHeard(); setStatus(T.recGone); mood("idle"); return; }
+  if (took < 700 && !wasLocked) { dropHeard(); setStatus(T.recShort); mood("idle"); return; }
+  stopPartials(); heardGen++;
   mood("thinking"); setStatus(T.transcribing);
   const fd = new FormData(); fd.append("lang", lang);
   fd.append("audio", new Blob(chunks, { type: rec.mimeType || "audio/webm" }), "question." + ((rec.mimeType || "").includes("mp4") ? "m4a" : "webm"));
@@ -1137,8 +1269,8 @@ async function recDone() {
     if (!r.ok || j.error) throw new Error(j.error || r.status);
     const text = (j.text || "").trim();
     if (!text) throw new Error("empty");
-    setStatus(""); mood("idle"); ask(text);
-  } catch (e) { console.error(e); setStatus(T.error); mood("idle"); }
+    setStatus(""); mood("idle"); showHeard(text, false); ask(text, false, { keepUser: true });
+  } catch (e) { console.error(e); dropHeard(); setStatus(T.error); mood("idle"); }
 }
 mic.addEventListener("pointerdown", e => {
   if (e.button !== 0 || recording() || starting) return;
@@ -1298,7 +1430,7 @@ function startCall() {
     if (speakingNow()) pg.setMood("talking");
   });
   $("vstate").textContent = T.tapTalk;
-  if (!$("caption").querySelector(".you")) $("caption").textContent = helloText() + " " + T.callHow;
+  if (!$("caption").querySelector(".sent")) $("caption").innerHTML = md(helloText() + " " + T.callHow);
   // From the click that picked the penguin, so the browser lets it play: hello plus how the call works.
   if (autoRead) speak(helloText() + " " + T.callHow, lang, `call|${lang}|${pal}|${sessionStorage.getItem("claris-name") || ""}`);
 }
@@ -1366,7 +1498,8 @@ $("vmic").addEventListener("click", async () => {
       cancelAnimationFrame(meter); $("bigpen").style.setProperty("--lvl", 1);
       stream.getTracks().forEach(t => t.stop()); stream._ac && stream._ac.close();
       $("vmic").classList.remove("rec");
-      if (vSkip) { handsFree = false; mood("idle"); return; }   // nobody spoke: stop listening
+      if (vSkip) { dropHeard(); handsFree = false; mood("idle"); return; }   // nobody spoke: stop listening
+      stopPartials(); heardGen++;
       $("vmic").disabled = true;
       mood("thinking"); $("vstate").textContent = T.transcribing;
       const fd = new FormData(); fd.append("lang", lang);
@@ -1377,14 +1510,14 @@ $("vmic").addEventListener("click", async () => {
         if (!r.ok || j.error) throw new Error(j.error || r.status);
         const text = (j.text || "").trim();
         if (!text) throw new Error("empty");
-        $("caption").innerHTML = `<span class="you">${esc(T.heard)}: «${esc(text)}»</span>`;
-        await ask(text, true);
+        showHeard(text, false);
+        await ask(text, true, { keepUser: true });
         rearm();
-      } catch (e) { console.error(e); $("vstate").textContent = T.error; mood("idle"); handsFree = false; }
+      } catch (e) { console.error(e); dropHeard(); $("vstate").textContent = T.error; mood("idle"); handsFree = false; }
       finally { $("vmic").disabled = false; }
     };
     vSkip = false; handsFree = true;
-    vrec.start(); $("vmic").classList.add("rec"); mood("listening");
+    vrec.start(); watchHeard(vrec, vchunks); $("vmic").classList.add("rec"); mood("listening");
     vStopWatch = watchPause(stream, said => { if (vrec && vrec.state === "recording") { vSkip = !said; vrec.stop(); } });
   } catch (e) { console.error(e); $("vstate").textContent = T.noMic; }
 });

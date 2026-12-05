@@ -29,6 +29,9 @@ Spoken "Francis" is read as Franchise. A sentence that still says Selbstbehalt i
 even if the topic check calls the messy transcript off-topic.
 
 While an answer is read aloud, the sentence being spoken is highlighted and follows the voice.
+The same mark now follows the sentence the person is saying, from the live transcript, in the chat and in the full-screen call.
+The mark used to be drawn only on the full-screen caption. The chat bubble is marked as well, in the panel and on the page.
+Read-aloud now asks ElevenLabs for character times, and the blue CSS mark (`#00A5DF`) moves at those times. The browser voice is only the fallback when that call fails.
 
 ## Status at a glance (2026-12-04)
 
