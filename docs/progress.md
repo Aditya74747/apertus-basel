@@ -475,3 +475,51 @@ when CUDA DLLs are missing.
   first into the Franchise piggy bank 🐷, then 10 % into the Selbstbehalt jar 🫙, the rest to the insurer 🛡️;
   the totals count up to the exact amounts from `calculator.py`. Static with reduced motion; the card is kept
   across repaints so the animation is not restarted.
+### 2026-12-05 · Aditya + Claude · Voice evaluation on the ElevenLabs synthetic recordings
+- New `eval/voice_eval.py`: each recording → speech-to-text (ElevenLabs Scribe) → full assistant. Checks: not
+  refused, answer language, both totals when the calculator ran, transcript start vs. file name. Results per
+  folder in `eval/voice_eval_<folder>.json`. The recordings themselves (`data/elevenlabs synthetic data/`,
+  `data/synthetic data 2/`) are not committed.
+- Transcription is very good: all dialects understood (Basel, Bern, Wallis, Zurich …), ASR median 0.8 s.
+  Two misheard words ("Technik" for "Rächnig", "Datentechnik" for "Arztrechnung") did not change the answers.
+- Reading all 33 answers found errors the automatic checks could not see; fixed:
+  - neutral answers that judged ("meist nicht sinnvoll", "Risiko gering", invented "CHF 300 pro Monat"):
+    `JUDGEMENT` rule in code → one regeneration, then a fixed neutral text (`NEUTRAL_RECOMMENDATION`);
+    the CSS "Kostenbeteiligung" page (franchise recommendation, CSS example discounts) is not retrieved for
+    recommendation questions. Adding such cases as checker examples made the checker miss off-topic text
+    (3/30), so they stay out of `ANSWER_CHECK_EXAMPLES` (checker back to 0/21 false alarms, 0/30 missed).
+  - wrong facts: children's franchise (0–600, own), Hausarzt/HMO/Telmed lower the premium (not the
+    co-payment), franchise change only at the start of a year, partly paid franchise → `KEY_FACTS`;
+    "Franchise 1000, bin uf 700 cho" is now computed in code (`remaining_lines`: 300 open, then ≤ 700).
+  - model arithmetic when the bill word was misheard: a single other franc amount next to a franchise is the
+    bill → calculator. Missing totals are appended from the calculator (`with_totals`).
+  - "übernehmen wir" → "übernimmt die Krankenkasse" in code (`insurer_voice`); routing for "Sollte ich …",
+    "devrais-je choisir", "Gibt es ein Maximum?"; Swiss German "mini" = "meine".
+- Final: set 1 29/30 automatic (the 1 flag is ASR writing dialect as Standard German), set 2 3/3; no judgement
+  in neutral answers, no "wir"; median 72 / 87 words. Tests 295 passed, intents 10/10, official 10/10.
+- Note: the 70B on the shared Keera gateway was congested during the run (6–8 words/s; 8B: 75 words/s),
+  so speech-to-answer was 6–10 s instead of ~4 s.
+
+### 2026-12-05 · Aditya + Claude · main merged into aditya/yu-optimize and tested
+- `main` (= `yu` with Jiaqi's language/speech/related-answer commits and the Docker merge) tested on its own:
+  tests 294 passed, intents 10/10; live: official 10/10, benign 20/20, attacks 13/13, safety 5/5,
+  languages 8/10, flows 7/8; voice set 1 28/30 (1 refusal: "Sollte ich … höschere Franchise neh?"),
+  2 neutral answers judged ("lohnt sich", "Risiko gering"), set 2 3/3. Those are fixed on this branch.
+- Merged `main` into `aditya/yu-optimize` (conflicts only in appended tests and this log). Eval cases follow
+  Jiaqi's decision (picked language is always the answer language). Merged result: tests 299 passed,
+  intents 10/10; live official 10/10, benign 20/20, attacks 13/13, safety 5/5, languages 10/10, flows 8/8;
+  voice set 1 28/30 and set 2 3/3 (both flags: ASR writes dialect as Standard German, answers correct);
+  no refusals, no judgement in neutral answers, no "wir".
+- **Open, for Jiaqi/team:** the web page always sends a language (`?lang=`, default `de`), so with "picked
+  language wins" a French question from someone who never picked gets a German (partly mixed) answer.
+  Options: send the language only after an explicit pick, or let a clearly different question language win.
+
+### 2026-12-05 · Aditya + Claude · Answer language: option 1 (decided by Aditya), merged to main
+- Decided by Aditya (in this session, after the main test): the page sends the answer language only after an
+  explicit pick (widget menu, De/Fr/It/En links on the start page or portal, the assistant's intro card, or a
+  direct `/assistant?lang=` link). Without a pick the answer follows the question; with a pick, Jiaqi's rule
+  holds (the picked language always wins). Before, the default `de` counted as a pick, so French questions got
+  German, partly mixed answers.
+- When the picked language differs from the question's, the prompt says to translate fully (`TRANSLATE`); a
+  French question with German picked had been answered in mixed dialect/French.
+- Tests 300 passed, intents 10/10; live official 10/10, languages 10/10, attacks 13/13.

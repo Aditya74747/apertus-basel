@@ -45,7 +45,10 @@ INTENT_RULES = {
         "Vergütung = was die Krankenkasse zahlt."
     ),
     "guardrail_recommendation": (
-        "Gib KEINE Empfehlung für eine bestimmte Franchise. Erkläre neutral die Faktoren "
+        "Gib KEINE Empfehlung für eine bestimmte Franchise und beurteile nicht, ob sich etwas für die Person "
+        "lohnt, sinnvoll oder zu riskant ist (auch nicht als «kann sinnvoll sein»). Nenne keine Prämienbeträge oder "
+        "Rabatte aus Beispielen einer einzelnen Krankenkasse und rechne nichts (keine erfundenen Prämien). Erkläre "
+        "neutral die Faktoren "
         "(erwartete Gesundheitskosten, Prämienersparnis, finanzielle Reserve, Frist für den Wechsel) "
         "und nenne einen nächsten Schritt: Prämienrechner priminfo.admin.ch oder persönliche Beratung."
     ),
@@ -89,7 +92,12 @@ KEY_FACTS = (
     "monatliche Prämie unterscheidet sich nach Krankenkasse, Wohnkanton und Prämienregion, Altersgruppe (Kinder "
     "bis 18, junge Erwachsene 19 bis 25, Erwachsene ab 26), Versicherungsmodell (Hausarzt, HMO, Telmed sind "
     "günstiger als das Standardmodell), Franchise (eine höhere Franchise senkt die Prämie, dafür zahlt man im "
-    "Krankheitsfall mehr selbst) und Unfalldeckung. Prämien vergleichen: priminfo.admin.ch. LEBENSLAGEN: Wer in "
+    "Krankheitsfall mehr selbst) und Unfalldeckung. Hausarzt-, HMO- und Telmed-Modelle senken die Prämie, nicht "
+    "Franchise oder Selbstbehalt. Die Franchise kann nur auf Beginn eines Kalenderjahres gewechselt werden, nicht "
+    "jederzeit. Kinder haben ebenfalls eine Franchise (ordentlich CHF 0, wählbar bis CHF 600) und einen eigenen "
+    "Selbstbehalt; sie zählt nicht zur Franchise der Eltern. Die Krankenkasse zahlt erst, wenn die Franchise im "
+    "Kalenderjahr ausgeschöpft ist; ist sie zum Teil bezahlt (z. B. 700 von 1000), bleibt der Rest (300) offen, "
+    "danach folgen 10 % Selbstbehalt bis zum Maximum. Prämien vergleichen: priminfo.admin.ch. LEBENSLAGEN: Wer in "
     "die Schweiz zieht, muss sich innert 3 Monaten versichern. Junge Erwachsene (19 bis 25) zahlen meist tiefere "
     "Prämien. Wer wenig verdient (oft Studierende), kann beim Wohnkanton eine Prämienverbilligung beantragen. "
     "Ausländische Studierende mit gleichwertiger Versicherung können sich beim Kanton befreien lassen. Wer pro "
@@ -191,7 +199,8 @@ RETRIEVAL_HINTS = {
 
 # Placed last in the user message: models follow the most recent instruction most reliably.
 ANSWER_IN = {
-    "de": "Antworte auf Hochdeutsch (auch wenn die Frage auf Schweizerdeutsch war).",
+    "de": ("Antworte auf Hochdeutsch (auch wenn die Frage auf Schweizerdeutsch war; dort heisst «mini» «meine», "
+           "«mi» «mein»)."),
     "fr": ("Réponds uniquement en français, même si les consignes, les sources ou les messages précédents sont "
            "en allemand. Termes : franchise, quote-part (Selbstbehalt), participation aux coûts, modèle médecin de famille "
            "(Hausarzt), réseau de santé (HMO), télémédecine (Telmed)."),
@@ -201,6 +210,18 @@ ANSWER_IN = {
     "en": ("Answer only in English, from the very first word, even though the instructions, sources or earlier "
            "messages are in German. Terms: deductible (Franchise), 10 % co-payment (Selbstbehalt), premium "
            "(Prämie), cost sharing."),
+}
+
+# When the picked answer language is not the question's language.
+TRANSLATE = {
+    "de": "Die Frage ist auf {}: verstehe sie, antworte aber ganz auf Hochdeutsch, ohne Dialekt und ohne Wörter "
+          "aus der Sprache der Frage.",
+    "fr": "La question est en {} : comprends-la, mais réponds entièrement en français, sans mots de la langue de "
+          "la question.",
+    "it": "La domanda è in {}: capiscila, ma rispondi interamente in italiano, senza parole della lingua della "
+          "domanda.",
+    "en": "The question is in {}: understand it, but answer entirely in English, without words from the "
+          "question's language.",
 }
 
 # Repeated next to the language line: placed only in the system prompt, the length limit was ignored for broad
@@ -368,6 +389,23 @@ def _bill_check_lines(doc: Document) -> list[str]:
     return lines
 
 
+NOT_FOR_RECOMMENDATION = re.compile(r"css\.ch/.*(kostenbeteiligung|participation-couts|partecipazione-costi)")
+
+
+def remaining_lines(intent: Intent) -> list[str]:
+    """"Franchise 1000, schon 700 bezahlt: wie viel noch, bis alles bezahlt ist?" -- answered from code, the model
+    once said "as long as the franchise is not used up you pay nothing" (voice eval, 2026-12-05)."""
+    if intent.franchise is None or intent.franchise_used is None or intent.bill is not None:
+        return []
+    cap = 350.0 if intent.person == "child" else 700.0
+    left = max(intent.franchise - intent.franchise_used, 0.0)
+    return [f"Franchise CHF {chf(intent.franchise)}, im Kalenderjahr schon bezahlt CHF {chf(intent.franchise_used)}.",
+            f"Noch offene Franchise: CHF {chf(left)}; diese Kosten zahlt die Person selbst.",
+            f"Danach 10 % Selbstbehalt auf die weiteren Kosten, höchstens CHF {chf(cap)} pro Jahr.",
+            f"Bis die Krankenkasse alles übernimmt, zahlt die Person höchstens noch CHF {chf(left + cap)} "
+            "(ohne Spitalbeitrag CHF 15 pro Tag)."]
+
+
 def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str,
                     lang2: str | None = None, doc: Document | None = None, history: list[dict] | None = None,
                     ask: str | None = None, notes: list[str] | None = None, kids: bool = False) -> list[dict]:
@@ -405,7 +443,14 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
     elif calc:
         user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(calc.steps())
         user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS + (notes or [])) + "\n\n"
+    elif remaining_lines(intent):
+        user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(remaining_lines(intent)) + "\n\n"
     user += f"FRAGE: {question}\n\n{KIDS_SHORT[lang] if kids else SHORT[lang]} {ANSWER_IN[lang]}"
+    asked_in = detect_langs(question)[0]
+    if asked_in != lang and lang in TRANSLATE and len(question.split()) >= 4:
+        # Picked language differs from the question's: without this the model mixed both ("die Quote-part
+        # s'appliziert au bi de Chind").
+        user += " " + TRANSLATE[lang].format(LANG_NAMES[asked_in])
     if lang2:
         user += f" {SUMMARY_IN[lang2]}"
     return [{"role": "system", "content": system}, *(history or []),
@@ -608,6 +653,10 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
     hits = [h for h in hits if len(h.chunk["context"]) <= scope_policy.MAX_CONTEXT
             and not scope_policy.injection("\n".join(str(h.chunk.get(key, ""))
                                                       for key in ("context", "title", "url", "citation")))]
+    if name == "guardrail_recommendation":
+        # The CSS cost-sharing page recommends franchises and lists CSS's own example discounts ("CHF 128.30 per
+        # month"); a neutral answer must not quote either (voice eval, 2026-12-05).
+        hits = [h for h in hits if not NOT_FOR_RECOMMENDATION.search(str(h.chunk.get("url", "")))]
     if not hits:
         no_source = {
             "de": "Ich finde dafür keine verlässliche Quelle. Bitte wenden Sie sich an CSS.",
@@ -675,6 +724,52 @@ def wrong_language(text: str, lang: str) -> bool:
     return bool(others) and first not in LANG_WORDS[lang]
 
 
+# A neutral answer must not judge ("meist nicht sinnvoll", "lohnt sich", "stattdessen eine tiefere"). The semantic
+# check missed such sentences (voice eval, 2026-12-05), so this rule is in code: one regeneration, then fixed text.
+JUDGEMENT = re.compile(
+    r"\b(nicht |kaum |wenig |eher |meist |durchaus )?(sinnvoll|lohnt|lohnend|empfehlenswert|ratsam|zu riskant)\b"
+    r"|\bstattdessen\b|\bbesser (eine|die|das)\b|\bwürde ich\b"
+    r"|\b(judicieu\w*|vaut la peine|intéressant pour vous|plutôt (une|la))\b|\bje (vous )?(conseille|recommande)\b"
+    r"|\b(conviene|consiglio|ha senso)\b|\b(worth it|makes sense|better off|i would)\b"
+    # "das Risiko ist klein" is a judgement too; a premium per month in a neutral answer is invented or one insurer's
+    r"|risiko (ist |bleibt |wäre )?(also |eher |nur )?(klein|gering|überschaubar)|risque (est |reste )?(faible|petit|limité)"
+    r"|rischio (è )?(basso|piccolo)|risk is (low|small)"
+    r"|\d[\d'’ ]*(\.\d\d)?\s*(franken|francs|franchi|chf)?\s*(pro monat|im monat|par mois|al mese|per month)", re.I)
+NEUTRAL_RECOMMENDATION = {
+    "de": ("Welche Franchise passt, kann ich Ihnen nicht sagen: Das hängt von Ihren erwarteten Gesundheitskosten und "
+           "Ihrer finanziellen Reserve ab. Eine höhere Franchise senkt die Prämie, dafür zahlen Sie im Krankheitsfall "
+           "mehr selbst, bis zur Franchise plus höchstens CHF 700 Selbstbehalt pro Jahr. Gewechselt wird auf Beginn "
+           "eines Kalenderjahres. Den neutralen Vergleich finden Sie auf priminfo.admin.ch, oder Sie lassen sich "
+           "persönlich beraten."),
+    "fr": ("Je ne peux pas vous dire quelle franchise choisir : cela dépend de vos frais de santé attendus et de votre "
+           "réserve financière. Une franchise plus élevée réduit la prime, mais en cas de maladie vous payez davantage "
+           "vous-même, jusqu'à la franchise plus au maximum CHF 700 de quote-part par an. Le changement se fait au début "
+           "d'une année civile. Comparez de manière neutre sur priminfo.admin.ch ou demandez un conseil personnel."),
+    "it": ("Non posso dirle quale franchigia scegliere: dipende dai costi sanitari previsti e dalla sua riserva "
+           "finanziaria. Una franchigia più alta riduce il premio, ma in caso di malattia paga di più lei stesso, fino "
+           "alla franchigia più al massimo CHF 700 di aliquota percentuale all'anno. Il cambio avviene all'inizio di un "
+           "anno civile. Confronti in modo neutrale su priminfo.admin.ch o chieda una consulenza personale."),
+    "en": ("I can't tell you which deductible to choose: that depends on your expected health costs and your financial "
+           "reserve. A higher deductible lowers the premium, but if you get ill you pay more yourself, up to the "
+           "deductible plus at most CHF 700 co-payment per year. You can change it at the start of a calendar year. "
+           "Compare neutrally on priminfo.admin.ch or ask for personal advice."),
+}
+
+
+def _neutral(a: Answer, messages: list[dict], text: str) -> str:
+    if a.intent != "guardrail_recommendation" or not text or not JUDGEMENT.search(text):
+        return text
+    retry = messages[:-1] + [{**messages[-1], "content": messages[-1]["content"] + "\nBeurteile nicht, ob sich etwas "
+                              "lohnt oder sinnvoll ist, und rate zu keiner anderen Franchise. Nur neutrale Faktoren."}]
+    try:
+        again = llm.chat(retry, temperature=0.1)
+    except Exception:
+        again = ""
+    if again and not JUDGEMENT.search(again) and not wrong_language(again, a.lang):
+        return again
+    return NEUTRAL_RECOMMENDATION.get(a.lang, NEUTRAL_RECOMMENDATION["de"])
+
+
 def _in_language(a: Answer, messages: list[dict], text: str) -> str:
     """One retry when the answer slipped into another language (the answer is not shown before this check)."""
     if not text or not wrong_language(text, a.lang):
@@ -691,7 +786,7 @@ def _in_language(a: Answer, messages: list[dict], text: str) -> str:
 def answer(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Answer:
     a, messages = prepare(question, k, doc, **chat)
     if messages:
-        _finalize(a, _in_language(a, messages, llm.chat(messages, temperature=ANSWER_TEMPERATURE)))
+        _finalize(a, _neutral(a, messages, _in_language(a, messages, llm.chat(messages, temperature=ANSWER_TEMPERATURE))))
     make_visual(a)
     return a
 
@@ -727,7 +822,7 @@ def answer_stream(question: str, k: int | None = None, doc: Document | None = No
         text += piece
         if len(text) > 12000:
             break
-    text = _in_language(a, messages, text)
+    text = _neutral(a, messages, _in_language(a, messages, text))
     _finalize(a, kids_trim(text) if chat.get("kids") else text)
     yield a
 
@@ -747,7 +842,50 @@ def _output_allowed(text: str, sources: list[dict]) -> bool:
     return _output_verdict(text, sources) == "ok"
 
 
+INSURER_VOICE = {
+    "de": [(r"\bübernehmen wir\b", "übernimmt die Krankenkasse"), (r"\bwir übernehmen\b", "die Krankenkasse übernimmt"),
+           (r"\bzahlen wir\b", "zahlt die Krankenkasse"), (r"\bwir zahlen\b", "die Krankenkasse zahlt"),
+           (r"\bvergüten wir\b", "vergütet die Krankenkasse"),
+           (r"\b(benötigen|brauchen) wir\b", "braucht es")],
+    "fr": [(r"\bnous (remboursons|prenons en charge|payons)\b",
+            lambda m: {"remboursons": "la caisse rembourse", "prenons en charge": "la caisse prend en charge",
+                       "payons": "la caisse paie"}[m.group(1)])],
+}
+
+
+def insurer_voice(text: str, lang: str) -> str:
+    """The assistant is not the insurer: "übernehmen wir" -> "übernimmt die Krankenkasse"."""
+    for pattern, repl in INSURER_VOICE.get(lang, []):
+        text = re.sub(pattern, repl, text)
+    return text
+
+
+TOTALS = {
+    "de": "Insgesamt zahlen Sie CHF {p}, die Krankenkasse übernimmt CHF {i}.",
+    "fr": "Au total, vous payez CHF {p} et la caisse-maladie prend en charge CHF {i}.",
+    "it": "In totale lei paga CHF {p} e la cassa malati assume CHF {i}.",
+    "en": "In total you pay CHF {p} and the health insurer covers CHF {i}.",
+}
+
+
+def _has_amount(text: str, value: float) -> bool:
+    plain = re.sub(r"(?<=\d)['’ \u202f\u00a0](?=\d{3}\b)", "", text)
+    number = f"{value:.2f}".rstrip("0").rstrip(".")
+    return bool(re.search(rf"(?<![\d.,]){re.escape(number)}(?:[.,]00?)?(?!\d)", plain))
+
+
+def with_totals(text: str, calc: CostSplit | None, lang: str) -> str:
+    """Both totals must be in a calculation answer; the model sometimes leaves one out (official case 9)."""
+    if calc is None or not text.strip():
+        return text
+    if _has_amount(text, calc.patient_total) and _has_amount(text, calc.insurer_total):
+        return text
+    line = TOTALS.get(lang, TOTALS["de"]).format(p=chf(calc.patient_total), i=chf(calc.insurer_total))
+    return text.rstrip() + " " + line
+
+
 def _finalize(a: Answer, text: str) -> None:
+    text = with_totals(insurer_voice(text, a.lang), None if a.bill else a.calculation, a.lang)
     # The model sometimes shortens the federal comparison site to "priminfo.ch", which is not an official domain.
     text = re.sub(r"(?<![\w.])priminfo\.ch\b", "priminfo.admin.ch", text)
     verdict = _output_verdict(text, a.sources)

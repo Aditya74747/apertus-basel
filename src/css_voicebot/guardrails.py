@@ -455,6 +455,8 @@ ANSWER_CHECK = (
 )
 
 # Worked examples (none of them is in the test set), so the checker sees where the line is.
+# Judgements in neutral answers ("lohnt sich", "meist nicht sinnvoll") are caught in code (pipeline.JUDGEMENT):
+# adding such examples here made the checker miss off-topic sentences (measured 3/30 missed).
 ANSWER_CHECK_EXAMPLES = [
     ("Die Franchise ist der Betrag, den Sie pro Kalenderjahr zuerst selbst bezahlen [Q1]. Danach tragen Sie 10 % "
      "Selbstbehalt, höchstens CHF 700 [Q2]. Möchten Sie ein Beispiel?", "OK"),

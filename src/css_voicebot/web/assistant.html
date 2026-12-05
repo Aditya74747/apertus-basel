@@ -471,6 +471,11 @@
 "use strict";
 const params = new URLSearchParams(location.search);
 let lang = (params.get("lang") || "de").slice(0, 2);
+// Picked explicitly (widget menu, language link, the intro card, or a direct /assistant?lang= link)? Only then is it
+// the answer language (Jiaqi's rule); otherwise the answer follows the question.
+if (params.get("picked") === "1" || (params.get("lang") && params.get("embedded") !== "1"))
+  sessionStorage.setItem("claris-lang-picked", "1");
+const langPicked = () => sessionStorage.getItem("claris-lang-picked") === "1";
 const TXT = {
   de: { title:"Claris", subtitle:"Ihr Pinguin für Franchise & Selbstbehalt", newChat:"Neues Gespräch", close:"Schliessen",
         notice:"Allgemeine Infos mit Quellen, keine Beratung. Bitte keine persönlichen Daten nennen, nichts wird gespeichert.",
@@ -863,7 +868,7 @@ async function ask(text, voice = false) {
   const b = bubble("bot", `<span class="typing">${T.thinking}</span>`);
   let meta = null, answer = "";
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, text, person: sessionStorage.getItem("claris-person") || null, lang, pal, kids }) });
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, text, person: sessionStorage.getItem("claris-person") || null, lang: langPicked() ? lang : null, pal, kids }) });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const reader = r.body.getReader(), dec = new TextDecoder();
     let buf = "";
@@ -1345,6 +1350,7 @@ $("langs").addEventListener("click", e => {
   if (!l || l === lang) return;
   sessionStorage.setItem("claris-name", $("nick").value.trim());
   if (params.get("embedded") === "1") parent.postMessage({ type: "vb-lang", lang: l }, "*");
+  sessionStorage.setItem("claris-lang-picked", "1");
   const u = new URL(location.href); u.searchParams.set("lang", l); u.searchParams.set("intro", "1"); location.replace(u);
 });
 $("go").addEventListener("click", () => {

@@ -1,0 +1,66 @@
+{
+ "backend": "elevenlabs",
+ "model": "apertus-v1-5-70b",
+ "results": [
+  {
+   "file": "Voice 1.mp3",
+   "asr_language": "deu",
+   "transcript": "Grüezi. Ich habe vielleicht zum ersten Mal selber Datentechnik müsse zahle und hätte gern es ganz verstand, wie das lauft. Mini Versicherig statt öppis vor Franchise und Selbsthalt. Kenne Sie mir die einfach erkläre, was der Unterschied isch?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Grüezi. Ihre Krankenkasse verlangt zuerst, dass Sie einen festen Betrag pro Jahr selbst bezahlen – das ist die Franchise. Erst wenn dieser Betrag erreicht ist, übernehmen Sie 10 Prozent der weiteren Kosten – das ist der Selbstbehalt. Die Franchise ist ein fester Betrag (z. B. CHF 300), der Selbstbehalt ist ein Prozentsatz auf dem Restbetrag. Beide zusammen begrenzen Ihre Kostenbeteiligung pro Kalenderjahr. [Q5]",
+   "words": 63,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://om-kv.ch/",
+    "https://om-kv.ch/angebot",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64"
+   ],
+   "asr_seconds": 2.0,
+   "total_seconds": 8.9,
+   "heard": -1.0,
+   "problems": []
+  },
+  {
+   "file": "Voice 2.mp3",
+   "asr_language": "deu",
+   "transcript": "Grüezi. Ich ha da vielleicht zum erste Mal selber Datstrechnig müsse zahle und hätt gern es ganz verstand, wie das lauft. Mini Versichering staat öppis vo Franchise und Sälbsthalt. Könne Sie mir de eifach erkläre, was der Unterschied isch?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Grüezi. Ihre Franchise ist der Betrag, den Sie jedes Jahr zuerst selbst bezahlen, bevor die Krankenkasse etwas übernimmt – sie liegt zwischen 300 und 2500 Franken. Der Selbstbehalt ist der Anteil, den Sie nach Erreichen der Franchise von jeder weiteren Rechnung tragen: 10 Prozent der Kosten, maximal 700 Franken für Erwachsene pro Jahr. Beide zählen pro Kalenderjahr, nicht nach Rechnungsdatum. [Q1, Q5] Möchten Sie ein konkretes Beispiel mit Ihrer gewünschten Franchise sehen?",
+   "words": 72,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://om-kv.ch/",
+    "https://om-kv.ch/angebot",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/versicherungstipps/selbstbehalt-reduzieren.html",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64"
+   ],
+   "asr_seconds": 1.9,
+   "total_seconds": 11.6,
+   "heard": -1.0,
+   "problems": []
+  },
+  {
+   "file": "Voice 3.mp3",
+   "asr_language": "deu",
+   "transcript": "Grüezi. Ich hatte vielleicht zum ersten Mal selber Arztrechnung müssen zahlen und hätte gern erst ganz verstanden, wie das läuft. Meine Versicherung steht etwas vor Franchise und Selbstbehalt. Können Sie mir die einfach erklären, was der Unterschied ist?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Grüezi. Die Franchise ist der Betrag, den Sie jedes Jahr selbst bezahlen, bevor die Krankenkasse etwas übernimmt – Sie zahlen nur, wenn Sie tatsächlich Behandlung brauchen. Der Selbstbehalt ist der Anteil, den Sie zusätzlich übernehmen müssen, sobald die Franchise erreicht ist: 10 % der Kosten über der Franchise, höchstens CHF 700 pro Jahr für Erwachsene. Beispiel: Bei einer Franchise von CHF 300 und einer Rechnung von CHF 1000 zahlen Sie CHF 300 Franchise plus CHF 70 Selbstbehalt (10 % von CHF 700), also total CHF 370 selbst. [Q1] [Q3] [Q4] Möchten Sie ein konkretes Beispiel mit Ihrer Franchise und einem Rechnungsbetrag durchrechnen?",
+   "words": 102,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/versicherungstipps/selbstbehalt-reduzieren.html",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.priminfo.admin.ch/de/versicherungen/grundversicherung",
+    "https://www.priminfo.admin.ch/de/versicherungen/infos"
+   ],
+   "asr_seconds": 0.9,
+   "total_seconds": 10.1,
+   "heard": -1.0,
+   "problems": []
+  }
+ ]
+}

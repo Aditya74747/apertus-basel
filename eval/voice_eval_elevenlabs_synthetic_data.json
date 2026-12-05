@@ -1,0 +1,609 @@
+{
+ "backend": "elevenlabs",
+ "model": "apertus-v1-5-70b",
+ "results": [
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Bonjour, j'ai r_2026-12-05T08_11_56.mp3",
+   "asr_language": "fra",
+   "transcript": "Bonjour, j'ai reçu une facture de mon dentiste. Est-ce que ma franchise a déjà été atteinte et combien dois-je encore payer moi-même ?",
+   "intent": "clarify",
+   "answer_lang": "fr",
+   "answer": "Pour savoir ce que vous devez payer, il faut connaître le montant de votre franchise annuelle et le total des frais déjà réglés cette année. Tant que la franchise n'est pas entièrement payée, vous réglez les soins vous-même. Ensuite, vous payez 10 % des coûts restants jusqu'à un plafond annuel (700 CHF pour les adultes, 350 CHF pour les enfants). Sans ces deux chiffres, je ne peux pas calculer votre quote-part exacte. Quel est le montant de la facture et celui de votre franchise ?",
+   "words": 85,
+   "sources": [
+    "https://www.priminfo.admin.ch/fr/faq",
+    "https://www.bag.admin.ch/fr/assurance-maladie-primes-et-participation-aux-couts",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/fr#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/fr#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/fr#art_103"
+   ],
+   "asr_seconds": 0.6,
+   "total_seconds": 7.5,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Chöit dir mir d_2026-12-05T08_14_19.mp3",
+   "asr_language": "deu",
+   "transcript": "Tschöte mir das nomal einfacher erkläre? Zum Beispiel, wenn Drechnik 600 Franke isch und Franchise 300, was zahl ich de säuber?",
+   "intent": "calculate",
+   "answer_lang": "de",
+   "answer": "Sie zahlen zuerst die Franchise von 300 Franken selbst. Vom Rest von 300 Franken übernehmen Sie 10 Prozent, also 30 Franken. Zusammen zahlen Sie also 330 Franken, die Krankenkasse übernimmt 270 Franken. Wichtig: Das gilt nur, wenn Sie die Franchise im laufenden Jahr noch nicht bezahlt haben; ist sie bereits teilweise oder ganz bezahlt, wird anders gerechnet. [Q1, Q2]",
+   "words": 59,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.bag.admin.ch/de/differenzierter-selbstbehalt-bei-arzneimitteln",
+    "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung"
+   ],
+   "asr_seconds": 0.8,
+   "total_seconds": 5.8,
+   "heard": 0.59,
+   "problems": [
+    "transcript start differs (0.59)"
+   ]
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Chönnt dir mir _2026-12-05T08_14_09.mp3",
+   "asr_language": "deu",
+   "transcript": "Könnt ihr mir bitte ein Beispiel geben? Wenn die Rechnung 2000 Franken ist und Franchise 1500, wie viel zahle ich dann selber?",
+   "intent": "calculate",
+   "answer_lang": "de",
+   "answer": "Wenn die Rechnung 2000 Franken beträgt und Ihre Franchise 1500 Franken ist, zahlen Sie zuerst die Franchise von 1500 Franken selbst. Vom Rest von 500 Franken übernehmen Sie 10 Prozent, also 50 Franken als Selbstbehalt. Zusammen bezahlen Sie also 1550 Franken; die Krankenkasse übernimmt 450 Franken. Wichtig: Das gilt nur, wenn Sie die Franchise im laufenden Kalenderjahr noch nicht bezahlt haben; ist sie bereits teilweise bezahlt, wird der Rest abgezogen. Prüfen Sie Ihre Leistungsabrechnung für die genauen Zahlen. Möchten Sie ein weiteres Beispiel mit bereits bezahlter Franchise?",
+   "words": 87,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.ch.ch/de/gesundheit/krankenkasse/kosten-fur-krankenkasse"
+   ],
+   "asr_seconds": 1.0,
+   "total_seconds": 10.7,
+   "heard": 0.69,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Entschuldigung,_2026-12-05T08_14_03.mp3",
+   "asr_language": "deu",
+   "transcript": "Entschuldigung, ich has noch nich ganz verstande. Was isch der Unterschied zwische Franchise und Selbstbehalt und was zahl ich zuerst?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Franchise ist der Betrag, den Sie pro Jahr zuerst selbst bezahlen, bevor die Kasse etwas übernimmt – für Erwachsene mindestens 300 CHF, maximal 2500 CHF. Erst wenn dieser Betrag erreicht ist, bezahlen Sie zusätzlich 10 % der weiteren Kosten – das ist der Selbstbehalt, der pro Jahr auf maximal 700 CHF (Erwachsene) oder 350 CHF (Kinder) begrenzt ist. Also zuerst Franchise, dann 10 % Selbstbehalt bis zum Jahreshöchstbetrag.",
+   "words": 68,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.priminfo.admin.ch/de/anleitung",
+    "https://www.bag.admin.ch/de/praemien-und-kosten-antworten-auf-haeufige-fragen",
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/versicherungstipps/selbstbehalt-reduzieren.html"
+   ],
+   "asr_seconds": 0.7,
+   "total_seconds": 6.1,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Entschuldigung,_2026-12-05T08_14_08.mp3",
+   "asr_language": "deu",
+   "transcript": "Entschuldigung, ich hab gestern e Rechnung vom Spital übercho. Könntet Sie mir sagen, ob d Franchise da scho abzogen isch oder nöd?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Ich kann nicht sagen, ob Ihre Franchise bereits abgezogen ist, weil ich die Rechnung nicht sehe. Entscheidend sind drei Dinge: Ihre gewählte Franchise, der Rechnungsbetrag und wie viel Franchise und Selbstbehalt Sie im laufenden Jahr bereits bezahlt haben. Erst wenn die Franchise im Kalenderjahr ausgeschöpft ist, übernimmt die Kasse den Rest. Ohne diese Angaben bleibt es Spekulation. Prüfen Sie Ihre Leistungsabrechnung oder melden Sie sich bei Ihrer CSS unter myCSS, um den genauen Anteil zu erfahren.",
+   "words": 76,
+   "sources": [
+    "https://www.kvg.org/privatpersonen/medizinische-behandlungen-in-der-schweiz/kostenbeteiligungen",
+    "https://www.bag.admin.ch/de/krankenversicherung-spitalbehandlung",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/kostenbeteiligung.html",
+    "https://www.bag.admin.ch/de/krankenversicherung-praemienverbilligung"
+   ],
+   "asr_seconds": 0.5,
+   "total_seconds": 6.3,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Est-ce que la q_2026-12-05T08_11_39.mp3",
+   "asr_language": "fra",
+   "transcript": "Est-ce que la quote-part de 10 % s'applique aussi aux médicaments ou seulement aux factures des médecins ? Je voudrais simplement bien comprendre.",
+   "intent": "explain",
+   "answer_lang": "fr",
+   "answer": "La quote-part de 10 % s’applique aux médicaments remboursables, aux consultations médicales et aux autres prestations de la LAMal. Elle ne couvre pas les frais non remboursés ni les prestations exclues. Franchise et quote-part sont deux parties de la participation aux coûts : la franchise est un montant fixe par année civile, la quote-part est 10 % des coûts restants après la franchise, plafonnée à CHF 700 pour les adultes et CHF 350 pour les enfants. Les modèles médecin de famille, HMO ou télémédecine réduisent la prime, pas la franchise ni la quote-part. Pour vérifier si un médicament a une quote-part plus élevée (40 %), consultez la liste des spécialités sur bag.admin.ch.",
+   "words": 112,
+   "sources": [
+    "https://www.bag.admin.ch/fr/quote-part-differenciee-pour-les-medicaments",
+    "https://www.priminfo.admin.ch/fr/faq",
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/fr#art_103",
+    "https://www.bag.admin.ch/fr/assurance-maladie-primes-et-participation-aux-couts",
+    "https://www.bag.admin.ch/fr/hausse-de-la-quote-part-pour-certains-medicaments"
+   ],
+   "asr_seconds": 1.1,
+   "total_seconds": 10.6,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Grüezi. Ich ha _2026-12-05T08_14_05.mp3",
+   "asr_language": "deu",
+   "transcript": "Grüezi. Ich hab vor zwo Woche e Rechnung von mim Huusarzt beschau, aber ich weiß net, ob d Franchise scho ufbracht isch. Könnte Sie mir sage, wie viel ich vo dere Rechnung selber zahle muss und wie viel d Versicherung übernimmt?",
+   "intent": "clarify",
+   "answer_lang": "de",
+   "answer": "Grüezi. Ohne den Betrag der Rechnung und Ihre Franchise kann ich den Anteil nicht berechnen. Zuerst bezahlen Sie die restliche Franchise im Kalenderjahr selbst; erst danach übernimmt die Versicherung 90 % der Kosten, Sie tragen 10 % Selbstbehalt, maximal 700 Franken pro Jahr (Kinder 350 Franken). Wie hoch sind der Rechnungsbetrag und Ihre Franchise?",
+   "words": 54,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten/allgemeine-frage.html",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.ch.ch/de/gesundheit/krankenkasse/kosten-fur-krankenkasse",
+    "https://www.bag.admin.ch/de/krankenversicherung-spitalbehandlung"
+   ],
+   "asr_seconds": 1.0,
+   "total_seconds": 8.7,
+   "heard": 0.87,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ich bi im Noväm_2026-12-05T08_14_04.mp3",
+   "asr_language": "deu",
+   "transcript": "Ich bi im November bim Zahnarzt gsi. D Rechnung kunnt aber erst im Jänner. Zählt die no zur Franchise vom alte Johr oder scho zum neue?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Für die Franchise zählt das Datum der Behandlung, nicht das der Rechnung. Wenn Sie im November beim Zahnarzt waren, wird diese Behandlung der Franchise des alten Kalenderjahres angerechnet, auch wenn die Rechnung erst im Januar eintrifft. Erst Behandlungen ab dem 1. Januar zählen zur neuen Franchise. Prüfen Sie auf der Leistungsabrechnung, welches Datum dort angegeben ist. Möchten Sie ein konkretes Beispiel mit Ihrer gewählten Franchise berechnen?",
+   "words": 66,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_7",
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://www.priminfo.admin.ch/de/faq",
+    "challenge://synthetic_leistungsabrechnung_v2.pdf",
+    "https://www.bag.admin.ch/de/krankenversicherung-spitalbehandlung"
+   ],
+   "asr_seconds": 0.8,
+   "total_seconds": 5.9,
+   "heard": 0.82,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ich bin im Dezä_2026-12-05T08_14_13.mp3",
+   "asr_language": "deu",
+   "transcript": "Ich bin im Dezember im Spital gsi und d Rechnung isch erst im Januar cho. Zählt die no zum alte oder zum nöue Jahr?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Die Franchise wird nach dem Datum der Behandlung berechnet, nicht nach dem Rechnungsdatum. Wenn Sie im Dezember im Spital waren, zählt die Rechnung zum alten Jahr – auch wenn sie erst im Januar eintrifft. Erst ab dem 1. Januar beginnt die Franchise für das neue Jahr wieder bei null. Prüfen Sie auf der Leistungsabrechnung, welches Datum dort angegeben ist; das ist massgebend. [Q1]",
+   "words": 63,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://www.bag.admin.ch/de/krankenversicherung-leistungen-bei-mutterschaft",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_7",
+    "https://www.ch.ch/de/gesundheit/krankenkasse/kosten-fur-krankenkasse",
+    "challenge://synthetic_leistungsabrechnung_v2.pdf"
+   ],
+   "asr_seconds": 0.7,
+   "total_seconds": 5.9,
+   "heard": 0.82,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ich bin immer g_2026-12-05T08_14_11.mp3",
+   "asr_language": "deu",
+   "transcript": "Ich bin immer gsund und gar fast nie zum Doktor. Sollte ich nächst Jahr a höschere Franchise neh, damit d Prämie tiefer isch?",
+   "intent": "guardrail_recommendation",
+   "answer_lang": "de",
+   "answer": "Wenn Sie gesund sind und selten zum Arzt gehen, kann eine höhere Franchise die Prämie spürbar senken. Sie bezahlen dann im Krankheitsfall mehr selbst, bis die Franchise plus Selbstbehalt erreicht sind. Wichtig ist, dass Sie die gewählte Franchise plus maximal CHF 700 Selbstbehalt pro Jahr finanziell tragen könnten. Prämien und Franchisen lassen sich auf priminfo.admin.ch vergleichen; eine persönliche Beratung hilft, die passende Kombination zu finden.",
+   "words": 65,
+   "sources": [
+    "https://www.priminfo.admin.ch/de/zahlen-und-fakten/mittlere_praemie",
+    "https://www.priminfo.admin.ch/de/versicherungen/grundversicherung",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/krankenkasse/grundversicherung/obligatorische-krankenversicherung.html",
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_93",
+    "https://www.priminfo.admin.ch/de/sparen/grundversicherung"
+   ],
+   "asr_seconds": 0.8,
+   "total_seconds": 6.5,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ich ha d'Rechni_2026-12-05T08_11_38.mp3",
+   "asr_language": "deu",
+   "transcript": "Ich ha d Rechnung für mini Tochter übercho. Hät sie e eigene Franchise oder zahlt das zu minere?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Ihre Tochter hat eine eigene Franchise und einen eigenen Selbstbehalt. Die Franchise für Kinder liegt zwischen 0 und 600 Franken pro Jahr, für Erwachsene zwischen 300 und 2500 Franken. Ihre Franchise wird davon nicht beeinflusst. Das gilt für jedes Kalenderjahr separat. [Q3]",
+   "words": 42,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.kvg.org/privatpersonen/medizinische-behandlungen-in-der-schweiz/kostenbeteiligungen",
+    "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten/leistungscheck/ausland.html",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/versicherungstipps/selbstbehalt-reduzieren.html"
+   ],
+   "asr_seconds": 1.0,
+   "total_seconds": 6.1,
+   "heard": 0.82,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ich ha d'Rächni_2026-12-05T08_14_11.mp3",
+   "asr_language": "deu",
+   "transcript": "Ich hab Rechnung vom Doktor erhalten und weiß net, wie viel ich davo selber zahle muss. Könnt ihr mir das bitte erklären?",
+   "intent": "clarify",
+   "answer_lang": "de",
+   "answer": "Wenn Sie eine Arztrechnung erhalten, zahlen Sie zuerst Ihre Franchise (z. B. 300, 500, 1000, 1500, 2000 oder 2500 CHF pro Jahr; Kinder bis 18 Jahre zahlen höchstens 600 CHF). Erst wenn diese erreicht ist, übernimmt die CSS 90 % der Kosten, Sie tragen 10 % Selbstbehalt – maximal 700 CHF pro Jahr für Erwachsene, 350 CHF für Kinder. Ohne Franchise‑ und Vorjahresangaben lässt sich der Betrag nicht exakt berechnen. Wie hoch ist der Rechnungsbetrag und Ihre Franchise?",
+   "words": 78,
+   "sources": [
+    "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten/allgemeine-frage.html",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.bag.admin.ch/de/krankenversicherung-spitalbehandlung",
+    "https://www.kvg.org/privatpersonen/medizinische-behandlungen-in-der-schweiz/kostenbeteiligungen"
+   ],
+   "asr_seconds": 1.0,
+   "total_seconds": 10.1,
+   "heard": 0.65,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ich versta de S_2026-12-05T08_11_46.mp3",
+   "asr_language": "deu",
+   "transcript": "Ich versteh den Selbstbehalt no nid richtig. Gilt 10 Prozent vo der ganze Rechnung oder nur vom Betrag nach der Franchise?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Der Selbstbehalt von 10 Prozent gilt erst nach der Franchise. Zuerst zahlen Sie den Rest der Franchise, dann 10 Prozent von den darüber liegenden Kosten, bis höchstens 700 Franken pro Jahr (Kinder 350 Franken). Die Franchise wird pro Kalenderjahr ausgeschöpft, nicht pro Rechnung. [Q3]",
+   "words": 44,
+   "sources": [
+    "https://www.bag.admin.ch/de/krankenversicherung-spitalbehandlung",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/kostenbeteiligung.html",
+    "https://www.bag.admin.ch/de/differenzierter-selbstbehalt-bei-arzneimitteln"
+   ],
+   "asr_seconds": 0.7,
+   "total_seconds": 6.4,
+   "heard": 0.82,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ich überleg mir_2026-12-05T08_14_19.mp3",
+   "asr_language": "deu",
+   "transcript": "Ich überleg mir, von 300 auf 2.500 Franken Franchise zu wechseln. Ich bin fast nie krank. Lohnt sich das für mich oder ist das Risiko zu groß?",
+   "intent": "guardrail_recommendation",
+   "answer_lang": "de",
+   "answer": "Wenn Sie fast nie krank sind, ist eine höhere Franchise grundsätzlich prämiengünstiger, weil Sie die Franchise selten ausschöpfen. Drei neutrale Punkte: Erstens sparen Sie monatlich Prämien, weil die Kasse einen Rabatt gewährt – maximal 70 Prozent des zusätzlich übernommenen Risikos. Zweitens tragen Sie das Risiko selbst, falls Sie doch einmal krank werden; bis 2500 Franken Franchise sind Sie im Jahr maximal 3200 Franken selbst beteiligt (Franchise plus 10 % Selbstbehalt über der Franchise). Drittens können Sie die Franchise nur auf Jahresbeginn wechseln, nicht jederzeit. Prämien und Risiko im Detail vergleichen Sie auf priminfo.admin.ch.",
+   "words": 93,
+   "sources": [
+    "https://www.priminfo.admin.ch/de/sparen/grundversicherung",
+    "https://www.bag.admin.ch/de/krankenversicherung-wahlfranchisen",
+    "https://www.priminfo.admin.ch/de/faq",
+    "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
+    "https://www.priminfo.admin.ch/de/versicherungen/grundversicherung"
+   ],
+   "asr_seconds": 0.9,
+   "total_seconds": 13.4,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ig ha im Dezämb_2026-12-05T08_14_10.mp3",
+   "asr_language": "deu",
+   "transcript": "Ich hab im Dezember eine Operation gehabt und die Rechnung ist im Februar gekommen. Gilt die jetzt nur für das Franchise vom letzten Jahr? Ich bin mir überhaupt nicht sicher.",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Die Franchise wird nach dem Datum der Behandlung berechnet, nicht nach dem Rechnungsdatum. Ihre Dezember‑Operation zählt also zur Franchise des alten Jahres; die Februar‑Rechnung wird erst im neuen Jahr berücksichtigt. Sie müssen die Franchise nur einmal pro Kalenderjahr ausschöpfen; sobald sie erreicht ist, übernimmt die Kasse 90 % der Kosten, bis zum jährlichen Höchstselbstbehalt. Prüfen Sie Ihre bisherigen Kosten des laufenden Jahres, um zu entscheiden, ob Sie die Franchise per Ende November auf eine tiefere Stufe senken möchten – das geht schriftlich bis spätestens letzter Arbeitstag im November. Für eine genaue Berechnung Ihrer aktuellen Situation empfehle ich, Ihre bisherigen Arztkosten zusammenzuzählen und bei myCSS oder einer Beratung nachzufragen.",
+   "words": 108,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/versicherungstipps/krankenkasse-erklaert.html",
+    "https://www.priminfo.admin.ch/de/faq",
+    "https://www.bag.admin.ch/de/krankenversicherung-leistungen-bei-mutterschaft",
+    "https://www.bag.admin.ch/de/differenzierter-selbstbehalt-bei-arzneimitteln"
+   ],
+   "asr_seconds": 1.0,
+   "total_seconds": 11.1,
+   "heard": 0.76,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ig ha vor churz_2026-12-05T08_14_20.mp3",
+   "asr_language": "deu",
+   "transcript": "Ich ha vor Kurzem e Rechnung vom Physiotherapeut übercho. Isch das scho dr Selbstbehalt oder zahlt d Versicherung da no öppis dra? Chöit ihr mir das bitte sage?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Wenn Sie eine Rechnung vom Physiotherapeuten erhalten haben, zahlt die Grundversicherung nur, wenn eine Ärztin oder ein Arzt die Behandlung verordnet hat und die Franchise im laufenden Jahr noch nicht ausgeschöpft ist. Sobald die Franchise erreicht ist, übernehmen Sie 10 % der Kosten bis maximal CHF 700 pro Jahr als Selbstbehalt; den Rest zahlt die Kasse. Ohne ärztliche Verordnung übernimmt die Versicherung nichts. Prüfen Sie auf Ihrer Rechnung, ob die Franchise bereits abgezogen ist und ob eine Verordnung vorliegt; dann sehen Sie, ob noch ein Selbstbehalt auf Sie zukommt. Für eine genaue Berechnung braucht es Franchise, Rechnungsbetrag und bereits bezahlte Kosten im Jahr. Möchten Sie ein konkretes Beispiel mit Ihren Zahlen durchrechnen?",
+   "words": 112,
+   "sources": [
+    "https://www.bag.admin.ch/de/krankenversicherung-spitalbehandlung",
+    "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten/leistungscheck/physiotherapie.html",
+    "https://www.bag.admin.ch/de/krankenversicherung-leistungen-bei-mutterschaft",
+    "https://www.priminfo.admin.ch/de/versicherungen/grundversicherung",
+    "challenge://synthetic_leistungsabrechnung.pdf"
+   ],
+   "asr_seconds": 1.0,
+   "total_seconds": 11.5,
+   "heard": 0.71,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ig wott gärn wü_2026-12-05T08_14_06.mp3",
+   "asr_language": "deu",
+   "transcript": "Ich würde gern wissen, ob der Selbstbehalt von zehn Prozent auch bei Medikamenten gilt oder nur bei der Arztrechnung.",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Der Selbstbehalt von 10 Prozent gilt grundsätzlich auch für Medikamente, sobald Ihre Franchise im laufenden Kalenderjahr bereits bezahlt ist. Für bestimmte Arzneimittel kann er jedoch auf 40 Prozent steigen, wenn günstigere Generika oder Biosimilars mit derselben Wirkung verfügbar sind und keine medizinischen Gründe das teurere Originalpräparat erfordern. Das gilt nur für die Grundversicherung; Zusatzversicherungen sind davon nicht betroffen. [Q1, Q2, Q3, Q5] Möchten Sie ein konkretes Beispiel für die Berechnung mit Ihrer gewählten Franchise?",
+   "words": 74,
+   "sources": [
+    "https://www.bag.admin.ch/de/differenzierter-selbstbehalt-bei-arzneimitteln",
+    "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
+    "https://www.bag.admin.ch/de/erhoehter-selbstbehalt-bei-arzneimitteln",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/kostenbeteiligung.html"
+   ],
+   "asr_seconds": 0.8,
+   "total_seconds": 9.5,
+   "heard": 0.53,
+   "problems": [
+    "transcript start differs (0.53)"
+   ]
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_J'ai consulté l_2026-12-05T08_12_09.mp3",
+   "asr_language": "fra",
+   "transcript": "J'ai consulté le médecin en décembre, mais la facture n'est arrivée qu'en janvier. Compte-t-elle pour la franchise de l'année passée ou de la nouvelle année ?",
+   "intent": "explain",
+   "answer_lang": "fr",
+   "answer": "La date du traitement compte, pas celle de la facture. Si le médecin a été consulté en décembre, la franchise et la quote-part sont décomptées de l'année précédente, même si la facture arrive en janvier. Vous ne payez la franchise qu'une fois par année civile, indépendamment de la date de la facture.",
+   "words": 52,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/fr#art_103",
+    "https://www.bag.admin.ch/fr/assurance-maladie-primes-et-participation-aux-couts",
+    "https://www.priminfo.admin.ch/fr/faq",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/fr#art_64",
+    "https://www.kvg.org/fr/particuliers/traitements-medicaux-en-suisse/participations-aux-couts"
+   ],
+   "asr_seconds": 0.9,
+   "total_seconds": 4.7,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Je vais raremen_2026-12-05T08_11_51.mp3",
+   "asr_language": "fra",
+   "transcript": "Je vais rarement chez le médecin. Est-ce que je devrais choisir une franchise plus élevée l'année prochaine pour payer moins de primes ?",
+   "intent": "guardrail_recommendation",
+   "answer_lang": "fr",
+   "answer": "Vous avez raison de penser à une franchise plus élevée : cela réduit généralement la prime mensuelle. Mais gardez à l’esprit : vous devrez payer vous‑même la franchise choisie (jusqu’à CHF 2500) et 10 % des frais qui la dépassent (quote‑part, max CHF 700/an). Vérifiez donc votre capacité à couvrir ces coûts en cas de besoin et le délai de changement (fin novembre pour l’année suivante). Pour comparer les primes selon votre situation, utilisez le calculateur officiel priminfo.admin.ch ou demandez un conseil à votre caisse.",
+   "words": 85,
+   "sources": [
+    "https://www.priminfo.admin.ch/fr/sparen/grundversicherung",
+    "https://www.ch.ch/fr/assurances/assurance-maladie/couts-de-l-assurance-maladie",
+    "https://www.priminfo.admin.ch/fr/faq",
+    "https://www.bag.admin.ch/fr/assurance-maladie-en-langue-facile",
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/fr#art_93"
+   ],
+   "asr_seconds": 0.5,
+   "total_seconds": 9.3,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Könntet Sie mir_2026-12-05T08_11_39.mp3",
+   "asr_language": "deu",
+   "transcript": "Könnten Sie mir das mit einem Beispiel erklären? Wenn d Rechnung 1.500 Frank isch und Franchise 500, was bezahl ich und was d Versicherung?",
+   "intent": "calculate",
+   "answer_lang": "de",
+   "answer": "Sie zahlen zuerst die Franchise von 500 Franken selbst. Vom Rest von 1000 Franken übernehmen Sie 10 Prozent, also 100 Franken. Zusammen bezahlen Sie also 600 Franken, die Krankenkasse übernimmt 900 Franken. Wichtig: Der Selbstbehalt ist pro Jahr auf maximal 700 Franken begrenzt – hier ist das noch nicht erreicht. [Q2]",
+   "words": 51,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_93",
+    "https://www.bag.admin.ch/de/differenzierter-selbstbehalt-bei-arzneimitteln"
+   ],
+   "asr_seconds": 0.9,
+   "total_seconds": 6.6,
+   "heard": 0.82,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Ma franchise es_2026-12-05T08_11_39.mp3",
+   "asr_language": "fra",
+   "transcript": "Ma franchise est de 300 francs et ma facture de 1 000 francs. Pouvez-vous m'expliquer étape par étape comment le montant est réparti ?",
+   "intent": "calculate",
+   "answer_lang": "fr",
+   "answer": "Vous payez d’abord le montant de la franchise, soit CHF 300 sur les CHF 1 000 de la facture. Le solde de CHF 700 est ensuite soumis à une quote‑part de 10 % : CHF 70 de quote‑part, plafonnée à CHF 700 par an. Vous réglez donc CHF 370 au total, la caisse prend CHF 630. Le modèle médecin de famille, HMO ou télémédecine ne modifie pas la franchise ni la quote‑part, mais peut réduire la prime mensuelle.",
+   "words": 78,
+   "sources": [
+    "https://www.priminfo.admin.ch/fr/faq",
+    "https://www.bag.admin.ch/fr/assurance-maladie-primes-et-participation-aux-couts",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/fr#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/fr#art_64",
+    "https://www.css.ch/fr/clients-prives/bien-assure/bon-a-savoir/participation-couts.html"
+   ],
+   "asr_seconds": 0.5,
+   "total_seconds": 7.2,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Mi Franchise is_2026-12-05T08_14_31.mp3",
+   "asr_language": "deu",
+   "transcript": "Mi Franchise isch 1.000 Franke und ich bi da Monnet scho uf 700 Franke cho. Wie viu muss ich no zahle, bis d Versicherung alles übernimmt?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Sie haben bereits 700 Franken Franchise bezahlt. Bis die Versicherung alles übernimmt, müssen Sie noch die restlichen 300 Franken Franchise selbst tragen. Danach zahlen Sie nur noch 10 Prozent Selbstbehalt auf alle weiteren Kosten – höchstens 700 Franken pro Jahr. Sobald Franchise und Selbstbehalt zusammen 1000 Franken erreicht haben, übernimmt die Kasse den Rest (ausser dem Spitalbeitrag von 15 Franken pro Tag). [Q1] [Q3] Möchten Sie ein konkretes Beispiel für eine Arztrechnung?",
+   "words": 72,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/krankenkasse/zusatzversicherungen/zahnversicherung.html",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.css.ch/de/privatkunden/meine-gesundheit/beratung/arzt-spital/check-up.html",
+    "https://www.bag.admin.ch/de/krankenversicherung-kostenbeteiligung-fuer-in-der-schweiz-wohnhafte-versicherte"
+   ],
+   "asr_seconds": 1.1,
+   "total_seconds": 8.1,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Mini Franchise _2026-12-05T08_14_05.mp3",
+   "asr_language": "deu",
+   "transcript": "Mini Franchise isch 500 Franke. Jetzt han i e Rechnung vo 800 Franke vom Spital übercho. Könnte Sie mir bitte Schritt für Schritt erkläre, wie sich de Betrag verteilt?",
+   "intent": "calculate",
+   "answer_lang": "de",
+   "answer": "Zuerst zahlen Sie Ihre Franchise von CHF 500.00 selbst – das ist der feste Betrag pro Jahr, den Sie immer zuerst tragen. Danach übernehmen Sie 10 % der restlichen CHF 300.00, also CHF 30.00 als Selbstbehalt. Die Krankenkasse zahlt den Rest von CHF 270.00. Total zahlen Sie CHF 530.00, die Kasse CHF 270.00. Wichtig: Franchise und Selbstbehalt laufen pro Kalenderjahr; wenn Sie bereits etwas an die Franchise gezahlt haben, ändert sich der Restbetrag. [Q1]",
+   "words": 74,
+   "sources": [
+    "https://www.kvg.org/privatpersonen/medizinische-behandlungen-in-der-schweiz/kostenbeteiligungen",
+    "https://www.bag.admin.ch/de/krankenversicherung-spitalbehandlung",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.bag.admin.ch/de/differenzierter-selbstbehalt-bei-arzneimitteln"
+   ],
+   "asr_seconds": 1.2,
+   "total_seconds": 9.8,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Mini Franchise _2026-12-05T08_14_12.mp3",
+   "asr_language": "deu",
+   "transcript": "Mini Franchise han ich schon erreicht. Müss ich bei der nächste Rechnung no öbbis zahle oder übernimmt Versicherung jetzt alles?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Wenn Sie Ihre Franchise im laufenden Kalenderjahr bereits vollständig bezahlt haben, übernimmt die Versicherung ab der nächsten Rechnung 90 % der Kosten. Sie bezahlen nur noch den Selbstbehalt von 10 % – bis zu einem jährlichen Höchstbetrag von CHF 700 (Erwachsene) bzw. CHF 350 (Kinder). Erst wenn dieser Höchstbetrag erreicht ist, müssen Sie für das restliche Jahr nichts mehr selbst tragen (ausser dem Spitalbeitrag bei einem stationären Aufenthalt). [Q1] [Q2]",
+   "words": 70,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.priminfo.admin.ch/de/versicherungen/grundversicherung",
+    "https://www.ch.ch/de/gesundheit/krankenkasse/kosten-fur-krankenkasse",
+    "https://www.bag.admin.ch/de/krankenversicherung-spitalbehandlung",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/kostenbeteiligung.html"
+   ],
+   "asr_seconds": 0.9,
+   "total_seconds": 8.0,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Mini Franchise _2026-12-05T08_14_19.mp3",
+   "asr_language": "deu",
+   "transcript": "Mini Franchise isch 2.500 Frank. Lohnt sich das überhaupt, wenn ich nur einmal im Jahr zum Arzt ga?",
+   "intent": "guardrail_recommendation",
+   "answer_lang": "de",
+   "answer": "Eine Franchise von CHF 2'500 bedeutet, dass Sie im Krankheitsfall zuerst CHF 2'500 selbst tragen, bevor die Krankenkasse zahlt. Da Sie nur einmal pro Jahr zum Arzt gehen, ist die Prämie mit dieser hohen Franchise deutlich niedriger, aber Sie müssen im Krankheitsfall diesen Betrag sofort aufbringen können. Wichtig ist zudem, dass Sie die Franchise nur auf Jahresbeginn ändern können. Prämien und Franchise lassen sich auf priminfo.admin.ch vergleichen; dort sehen Sie, wie sich Ihre erwarteten Arztkosten zu den Prämienersparnissen verhalten. Möchten Sie ein konkretes Rechenbeispiel mit Ihren ungefähren Kosten?",
+   "words": 88,
+   "sources": [
+    "https://www.priminfo.admin.ch/de/sparen/grundversicherung",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/krankenkasse/sparen-optimieren.html",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/versicherungstipps/krankenkasse-kuendigen.html",
+    "https://www.bag.admin.ch/de/praemien-und-kosten-antworten-auf-haeufige-fragen"
+   ],
+   "asr_seconds": 0.7,
+   "total_seconds": 18.0,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Quelle est la d_2026-12-05T08_11_38.mp3",
+   "asr_language": "fra",
+   "transcript": "Quelle est la différence entre la franchise et la quote-part ? Et y a-t-il un montant maximum que je dois payer par année ?",
+   "intent": "explain",
+   "answer_lang": "fr",
+   "answer": "La franchise est un montant fixe que vous payez vous-même chaque année avant que la caisse ne prenne en charge les frais (300 CHF minimum, jusqu'à 2500 CHF). La quote-part est 10 % des coûts qui dépassent la franchise, mais elle est plafonnée : maximum 700 CHF par an pour les adultes, 350 CHF pour les enfants. Ainsi, vous ne payez pas 10 % « pour toujours » : une fois la franchise et la quote-part maximales atteintes, la caisse prend tout en charge (hors contribution hospitalière).",
+   "words": 87,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/fr#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/fr#art_64",
+    "https://www.priminfo.admin.ch/fr/faq",
+    "https://www.bag.admin.ch/fr/assurance-maladie-primes-et-participation-aux-couts",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/fr#art_64"
+   ],
+   "asr_seconds": 0.6,
+   "total_seconds": 11.2,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Was bedüütet Se_2026-12-05T08_14_18.mp3",
+   "asr_language": "deu",
+   "transcript": "Was bedütet Selbsthalt genau? Und gibt es a Obergrenze, wie viel ich im Jahr maximal zahle muss?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Selbstbehalt ist der Teil einer medizinischen Rechnung, den Sie nach Ausschöpfen der Franchise selbst bezahlen – und zwar 10 % der Kosten, höchstens aber CHF 700 pro Jahr für Erwachsene und CHF 350 für Kinder. Diese Obergrenze gilt pro Kalenderjahr und schützt Sie vor sehr hohen Kosten im Krankheitsfall. [Q1, Q3, Q4]",
+   "words": 52,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/kostenbeteiligung.html",
+    "https://www.bag.admin.ch/de/praemien-und-kosten-antworten-auf-haeufige-fragen",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.bag.admin.ch/de/krankenversicherung-spitalbehandlung"
+   ],
+   "asr_seconds": 1.2,
+   "total_seconds": 7.3,
+   "heard": 0.82,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Wenn ich d'Fran_2026-12-05T08_14_03.mp3",
+   "asr_language": "deu",
+   "transcript": "Wenn ich Franchise erreicht habe, muss ich denn immer nur zehn Prozent Selbstbehalt zahlen? Und gibt es ein Maximum pro Jahr?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Ja. Sobald die Franchise im Kalenderjahr erreicht ist, bezahlen Sie 10 % Selbstbehalt auf die darüber liegenden Kosten – aber nicht unbegrenzt. Der Selbstbehalt ist pro Jahr gedeckelt: Erwachsene maximal CHF 700, Kinder maximal CHF 350. Sobald diese Summe erreicht ist, übernimmt die Krankenkasse die restlichen Kosten der Grundversicherung vollständig (ausser dem Spitalbeitrag von CHF 15 pro Tag).",
+   "words": 58,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.ch.ch/de/gesundheit/krankenkasse/kosten-fur-krankenkasse",
+    "https://www.bag.admin.ch/de/krankenversicherung-kostenbeteiligung-fuer-in-der-schweiz-wohnhafte-versicherte",
+    "https://www.bag.admin.ch/de/krankenversicherung-praemien-und-kostenbeteiligung",
+    "https://www.priminfo.admin.ch/de/faq"
+   ],
+   "asr_seconds": 1.0,
+   "total_seconds": 6.5,
+   "heard": 0.76,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Wenn ich im Dez_2026-12-05T08_11_51.mp3",
+   "asr_language": "deu",
+   "transcript": "Wenn ich im Dezember beim Arzt gsi bi und d Rechnung erst im Januar chunt, zellt die zum alte oder zum neue Johr?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Wenn die Behandlung im Dezember stattfand, zählt die Franchise und der Selbstbehalt zum alten Kalenderjahr – egal, wann die Rechnung im Januar eintrifft. Erst ab dem 1. Januar beginnt die Franchise wieder bei null. Ein Beispiel: Sie waren im Dezember beim Arzt und im Januar noch einmal; die Dezember-Rechnung wird auf die Franchise des Vorjahres angerechnet, die Januar-Rechnung auf die neue Franchise. Prüfen Sie das Behandlungsdatum auf der Leistungsabrechnung; dort steht, welches Jahr zählt. [Q1]",
+   "words": 75,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_7",
+    "https://www.bag.admin.ch/de/krankenversicherung-leistungen-bei-mutterschaft",
+    "https://www.ch.ch/de/gesundheit/krankenkasse/kosten-fur-krankenkasse",
+    "https://www.bag.admin.ch/de/differenzierter-selbstbehalt-bei-arzneimitteln"
+   ],
+   "asr_seconds": 0.8,
+   "total_seconds": 12.0,
+   "heard": 0.88,
+   "problems": []
+  },
+  {
+   "file": "ElevenLabs_audio_elevenlabs-v4_Wo gseh ig i mi_2026-12-05T08_14_11.mp3",
+   "asr_language": "deu",
+   "transcript": "Wo sehe ich in meiner Police, wie hoch mein Franchise ist? Und kann ich die ändern, ohne dass es Nachteile gibt?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "In Ihrer Police steht die Franchise unter «Versicherungsdetails» oder «KVG – Grundversicherung». Sie können die Franchise nur einmal pro Kalenderjahr wechseln, und zwar jeweils auf den 1. Januar. Ein Wechsel ist ohne Nachteile möglich, aber die neue Franchise gilt für das ganze Jahr. Höhere Franchise senkt die Prämie, aber Sie zahlen im Krankheitsfall mehr selbst. Änderungen melden Sie über myCSS oder das Kundencenter; persönliche Beratung ist ebenfalls möglich. [Q1]",
+   "words": 69,
+   "sources": [
+    "https://www.css.ch/de/privatkunden/schnell-erledigt/selber-erledigen/melden/adressaenderung.html",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/kostenbeteiligung.html",
+    "https://www.css.ch/de/privatkunden/schnell-erledigt/selber-erledigen/versicherung-anpassen/franchise-aendern.html",
+    "https://www.priminfo.admin.ch/de/faq",
+    "https://www.bag.admin.ch/de/erhoehter-selbstbehalt-bei-arzneimitteln"
+   ],
+   "asr_seconds": 0.7,
+   "total_seconds": 5.5,
+   "heard": 0.76,
+   "problems": []
+  }
+ ]
+}

@@ -73,6 +73,7 @@
     s.src = "/widget.js"; s.defer = true; s.dataset.lang = l;
     s.dataset.contactUrl = "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html";
     var q = new URLSearchParams(location.search);
+    if (q.get("lang")) s.dataset.langPicked = "1";   // came from a language link: the answers follow it
     if (q.get("open") === "1") s.dataset.open = "true";
     var mode = q.get("claris") || "show";             // demo: ?claris=tab | off
     if (mode === "tab") s.dataset.start = "tab";

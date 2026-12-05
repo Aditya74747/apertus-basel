@@ -68,9 +68,10 @@
     document.documentElement.lang = l;
     document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = TXT[l][el.dataset.t]; });
     var cur = document.querySelector('[data-l="' + l + '"]'); if (cur) cur.setAttribute("aria-current", "true");
-    document.getElementById("go").href = "/portal?lang=" + l;
+    document.getElementById("go").href = "/portal" + (q.get("lang") ? "?lang=" + l : "");
     var s = document.createElement("script");
     s.src = "/widget.js"; s.defer = true; s.dataset.lang = l;
+    if (q.get("lang")) s.dataset.langPicked = "1";
     s.dataset.contactUrl = "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html";
     if (q.get("open") === "1") s.dataset.open = "true";
     if (q.get("claris") === "tab") s.dataset.start = "tab";
