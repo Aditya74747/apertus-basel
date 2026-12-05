@@ -469,3 +469,9 @@ when CUDA DLLs are missing.
 ### 2026-12-05 · Jiaqi + Claude · Renamed to CSTwins
 - Decided by Jiaqi: the pair is "CSTwins" (plural, grammatically correct), e.g. "Ask CSTwins", in every
   language, the widget wordmark, the summary sheet and the docs.
+
+### 2026-12-05 · Jiaqi + Claude · Coin rain on calculations
+- Demo "wow" (option picked from four): every calculation card opens with a coin rain. Coins pour from the bill
+  first into the Franchise piggy bank 🐷, then 10 % into the Selbstbehalt jar 🫙, the rest to the insurer 🛡️;
+  the totals count up to the exact amounts from `calculator.py`. Static with reduced motion; the card is kept
+  across repaints so the animation is not restarted.
