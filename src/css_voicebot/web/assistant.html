@@ -99,9 +99,7 @@
   body.kids .chip { border-radius:20px; border-color:#ffd6a5; background:linear-gradient(#fffaf0,#fff1dc); }
   body.kids .chip::after { content:"✨"; font-size:12px; }
   body.kids #stage { background:radial-gradient(120% 140% at 18% 100%,#fff1dc 0%,#ffe3ec 45%,#e9f8ff 100%); }
-  .kidsopt { display:flex; gap:10px; align-items:flex-start; margin:0 0 16px; padding:10px 12px; border:1.5px dashed #ffc58a; border-radius:14px; background:#fffaf2; cursor:pointer; }
-  .kidsopt input { margin-top:3px; width:18px; height:18px; accent-color:#00A5DF; }
-  .kidsopt span { display:flex; flex-direction:column; } .kidsopt small { color:var(--muted); font-size:12.5px; }
+
   /* Calm reading layout: Claris's answers are plain text with a small action row; the user's turns are pills. */
   .user { align-self:flex-end; background:#e3f4fc; color:var(--ink); padding:7px 13px; border-radius:16px; max-width:80%; font-size:14.5px; }
   .bot { align-self:flex-start; font-size:15.5px; line-height:1.6; padding:2px 2px 0; }
@@ -351,7 +349,6 @@
     <label class="opt"><input type="radio" name="who" value="adult" checked><span data-t="forMe"></span></label>
     <label class="opt"><input type="radio" name="who" value="child"><span data-t="forChild"></span></label>
   </div>
-  <label class="kidsopt"><input type="checkbox" id="kidsBox"><span><b data-t="kidsMode"></b><small data-t="kidsHint"></small></span></label>
   <label class="f" data-t="askPal"></label>
   <div class="opts two">
     <label class="opt"><input type="radio" name="pal" value="claris" checked><span>Claris · <small data-t="palF"></small></span></label>
@@ -473,7 +470,7 @@ const TXT = {
         more:"Mehr", finish:"Gespräch beenden", sumTitle:"Ihre Zusammenfassung", sumSub:"Das Wichtigste aus unserem Gespräch, auf einen Blick.", sumWait:"{pal} fasst Ihr Gespräch zusammen …", sumSave:"Bild speichern", sumBack:"Weiter fragen", sumNew:"Neues Gespräch", sumErr:"Die Zusammenfassung ist gerade nicht verfügbar.", sumEnd:"Beenden", backHome:"Zur Startseite", visual:"Infografik anzeigen", voiceMode:"Sprechmodus (Vollbild)", pickTitle:"Mit wem möchten Sie sprechen?", pickSub:"Wählen Sie Ihren Pinguin. Beide erklären dasselbe, nur die Stimme ist anders.", palF:"weibliche Stimme", palM:"männliche Stimme", askPal:"Ihr Pinguin", tapTalk:"Tippen und sprechen", tapStop:"Tippen, wenn Sie fertig sind", heard:"Sie", toChat:"Als Chat", endVoice:"Beenden", switchPal:"Wechseln", readOn:"Ton an", readOff:"Ton aus", vhint:"Sprechmodus · Antworten mit Quellen im Chat", full:"Vollbild", shrink:"Verkleinern", autoRead:"Antworten vorlesen", profile:"Name & Sprache ändern",
         introTitle:"Hoi! Ich bin <em>Claris</em>.", introSub:"Kurz vorab, dann erkläre ich Ihnen Franchise & Selbstbehalt.",
         askName:"Wie darf ich Sie nennen? (optional)", nameHint:"Nur ein Vorname. Er bleibt in diesem Browser-Tab und wird nicht an den Server geschickt.",
-        askFor:"Für wen fragen Sie?", forMe:"Für mich (ab 19 Jahren)", forChild:"Für ein Kind (0–18 Jahre)", askLang:"Sprache", go:"Los geht's",
+        askFor:"Für wen fragen Sie?", forMe:"Für mich (ab 19 Jahren)", forChild:"Für ein Kind (0–18 Jahre) · Kindermodus 🐧", askLang:"Sprache", go:"Los geht's",
         helloName:"Grüezi {name}, ich bin **Claris**!", hi:{claris:"Grüezi{name}, ich bin Claris! Ich bin da, um Ihnen zu helfen, damit Sie sich rundum gut fühlen. Fragen Sie mich alles zu Ihrer Krankenversicherung.", claus:"Hoi{name}, ich bin Claus! Ich bin da, um Ihnen zu helfen, damit Sie sich rundum gut fühlen. Ich rechne Ihnen auch gern vor, was Sie bei einer Rechnung selber zahlen."}, copy:"Kopieren", read:"Vorlesen", good:"Hilfreich", bad:"Nicht hilfreich", copied:"Kopiert.",
         remembered:"Gemerkt:", bill:"Rechnung", franchise:"Franchise", used:"schon bezahlt", exhausted:"ausgeschöpft", child:"Kind", forget:"Vergessen",
         youPay:"Sie zahlen", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Versicherung", steps:"Rechenweg anzeigen", sources:"Quellen",
@@ -490,7 +487,7 @@ const TXT = {
         more:"Plus", finish:"Terminer l'échange", sumTitle:"Votre résumé", sumSub:"L'essentiel de notre échange, en un coup d'œil.", sumWait:"{pal} résume votre échange …", sumSave:"Enregistrer l'image", sumBack:"Continuer", sumNew:"Nouvel échange", sumErr:"Le résumé n'est pas disponible pour le moment.", sumEnd:"Terminer", backHome:"Page d'accueil", visual:"Afficher l'infographie", voiceMode:"Mode vocal (plein écran)", pickTitle:"Avec qui voulez-vous parler ?", pickSub:"Choisissez votre pingouin. Les deux expliquent la même chose, seule la voix change.", palF:"voix féminine", palM:"voix masculine", askPal:"Votre pingouin", tapTalk:"Touchez et parlez", tapStop:"Touchez quand vous avez fini", heard:"Vous", toChat:"En chat", endVoice:"Terminer", switchPal:"Changer", readOn:"Son activé", readOff:"Son coupé", vhint:"Mode vocal · réponses avec sources dans le chat", full:"Plein écran", shrink:"Réduire", autoRead:"Lire les réponses à voix haute", profile:"Changer nom et langue",
         introTitle:"Salut ! Je suis <em>Claris</em>.", introSub:"Deux petites choses, puis je vous explique franchise et quote-part.",
         askName:"Comment puis-je vous appeler ? (facultatif)", nameHint:"Seulement un prénom. Il reste dans cet onglet et n'est pas envoyé au serveur.",
-        askFor:"Pour qui posez-vous la question ?", forMe:"Pour moi (dès 19 ans)", forChild:"Pour un enfant (0–18 ans)", askLang:"Langue", go:"C'est parti",
+        askFor:"Pour qui posez-vous la question ?", forMe:"Pour moi (dès 19 ans)", forChild:"Pour un enfant (0–18 ans) · mode enfant 🐧", askLang:"Langue", go:"C'est parti",
         helloName:"Bonjour {name}, je suis **Claris** !", hi:{claris:"Bonjour{name}, je suis Claris ! Je suis là pour vous aider et pour que vous vous sentiez bien. Posez-moi toutes vos questions sur votre assurance-maladie.", claus:"Salut{name}, moi c'est Claus ! Je suis là pour vous aider et pour que vous vous sentiez bien. Je vous montre aussi volontiers ce que vous payez vous-même sur une facture."}, copy:"Copier", read:"Lire à voix haute", good:"Utile", bad:"Pas utile", copied:"Copié.",
         remembered:"Retenu :", bill:"Facture", franchise:"Franchise", used:"déjà payé", exhausted:"atteinte", child:"Enfant", forget:"Oublier",
         youPay:"Vous payez", franchisePart:"Franchise", sbPart:"Quote-part (10 %)", insurerPart:"Assurance", steps:"Afficher le calcul", sources:"Sources",
@@ -508,7 +505,7 @@ TXT.it = { title:"Claris", subtitle:"Il suo pinguino per franchigia e aliquota p
         more:"Altro", finish:"Termina la conversazione", sumTitle:"Il suo riepilogo", sumSub:"L'essenziale della nostra conversazione, a colpo d'occhio.", sumWait:"{pal} riassume la conversazione …", sumSave:"Salva l'immagine", sumBack:"Continua", sumNew:"Nuova conversazione", sumErr:"Il riepilogo non è disponibile al momento.", sumEnd:"Termina", backHome:"Pagina iniziale", visual:"Mostra l'infografica", voiceMode:"Modalità voce (schermo intero)", pickTitle:"Con chi vuole parlare?", pickSub:"Scelga il suo pinguino. Spiegano la stessa cosa, cambia solo la voce.", palF:"voce femminile", palM:"voce maschile", askPal:"Il suo pinguino", tapTalk:"Tocchi e parli", tapStop:"Tocchi quando ha finito", heard:"Lei", toChat:"Come chat", endVoice:"Termina", switchPal:"Cambia", readOn:"Audio attivo", readOff:"Audio disattivato", vhint:"Modalità voce · risposte con fonti nella chat", full:"Schermo intero", shrink:"Riduci", autoRead:"Leggere le risposte ad alta voce", profile:"Cambiare nome e lingua",
         introTitle:"Ciao! Sono <em>Claris</em>.", introSub:"Due cose veloci, poi le spiego franchigia e aliquota percentuale.",
         askName:"Come posso chiamarla? (facoltativo)", nameHint:"Solo un nome. Resta in questa scheda del browser e non viene inviato al server.",
-        askFor:"Per chi chiede?", forMe:"Per me (dai 19 anni)", forChild:"Per un bambino (0–18 anni)", askLang:"Lingua", go:"Iniziamo",
+        askFor:"Per chi chiede?", forMe:"Per me (dai 19 anni)", forChild:"Per un bambino (0–18 anni) · modalità bambini 🐧", askLang:"Lingua", go:"Iniziamo",
         helloName:"Buongiorno {name}, sono **Claris**!", hi:{claris:"Buongiorno{name}, sono Claris! Sono qui per aiutarla e perché si senta davvero bene. Mi chieda tutto sulla sua assicurazione malattie.", claus:"Ciao{name}, sono Claus! Sono qui per aiutarla e perché si senta davvero bene. Le mostro anche volentieri quanto paga di tasca sua su una fattura."}, copy:"Copia", read:"Leggi ad alta voce", good:"Utile", bad:"Non utile", copied:"Copiato.",
         remembered:"Ricordato:", bill:"Fattura", franchise:"Franchigia", used:"già pagato", exhausted:"esaurita", child:"Bambino", forget:"Dimentica",
         youPay:"Lei paga", franchisePart:"Franchigia", sbPart:"Aliquota percentuale (10 %)", insurerPart:"Assicurazione", steps:"Mostra il calcolo", sources:"Fonti",
@@ -525,7 +522,7 @@ TXT.en = { title:"Claris", subtitle:"Your penguin for Franchise & Selbstbehalt",
         more:"More", finish:"Finish conversation", sumTitle:"Your summary", sumSub:"The key points of our conversation, at a glance.", sumWait:"{pal} is summing up your conversation …", sumSave:"Save picture", sumBack:"Keep asking", sumNew:"New conversation", sumErr:"The summary isn't available right now.", sumEnd:"Finish", backHome:"Back to start page", visual:"Show infographic", voiceMode:"Voice mode (full screen)", pickTitle:"Who would you like to talk to?", pickSub:"Pick your penguin. Both explain the same things, only the voice differs.", palF:"female voice", palM:"male voice", askPal:"Your penguin", tapTalk:"Tap and speak", tapStop:"Tap when you're done", heard:"You", toChat:"Chat view", endVoice:"End", switchPal:"Switch", readOn:"Sound on", readOff:"Sound off", vhint:"Voice mode · answers with sources in the chat", full:"Full screen", shrink:"Exit full screen", autoRead:"Read answers aloud", profile:"Change name & language",
         introTitle:"Hi! I'm <em>Claris</em>.", introSub:"Two quick things, then I'll explain Franchise & Selbstbehalt.",
         askName:"What should I call you? (optional)", nameHint:"First name only. It stays in this browser tab and is not sent to the server.",
-        askFor:"Who are you asking for?", forMe:"For me (19 or older)", forChild:"For a child (0–18)", askLang:"Language", go:"Let's go",
+        askFor:"Who are you asking for?", forMe:"For me (19 or older)", forChild:"For a child (0–18) · kid mode 🐧", askLang:"Language", go:"Let's go",
         helloName:"Hi {name}, I'm **Claris**!", hi:{claris:"Hi{name}, I'm Claris! I'm here to help and to make sure you feel great. Ask me anything about your health insurance.", claus:"Hello{name}, I'm Claus! I'm here to help and to make sure you feel great. I can also work out what you pay yourself on a bill."}, copy:"Copy", read:"Read aloud", good:"Helpful", bad:"Not helpful", copied:"Copied.",
         remembered:"Remembered:", bill:"Bill", franchise:"Franchise", used:"already paid", exhausted:"used up", child:"Child", forget:"Forget",
         youPay:"You pay", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Insurance", steps:"Show the calculation", sources:"Sources",
@@ -588,12 +585,11 @@ function setStatus(t) { statusEl.textContent = t || ""; }
 const LOCALE = { de: "de-CH", fr: "fr-CH", it: "it-CH", en: "en-GB" };
 // On by default: the assistant answers in voice. The switch in the menu turns it off for this tab.
 let autoRead = sessionStorage.getItem("claris-autoread") !== "0";
-let kids = sessionStorage.getItem("claris-kids") === "1";
+let kids = sessionStorage.getItem("claris-person") === "child";   // "For a child (0–18)" = kid mode
 function setKids(on) {
-  kids = !!on; sessionStorage.setItem("claris-kids", kids ? "1" : "0");
+  kids = !!on; sessionStorage.setItem("claris-person", kids ? "child" : "adult");
   document.body.classList.toggle("kids", kids);
   const mi = document.getElementById("kidsItem"); if (mi) mi.setAttribute("aria-checked", String(kids));
-  const box = document.getElementById("kidsBox"); if (box) box.checked = kids;
 }
 // One sound switch for the whole assistant (header speaker, menu entry, voice-mode pill): off = text only,
 // nothing is read aloud, not even the greetings.
@@ -1226,7 +1222,9 @@ document.addEventListener("keydown", e => {
 window.addEventListener("message", e => { if (e.data && e.data.type === "vb-exitfull") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
 const ar = $("autoread");
 ar.addEventListener("click", () => setSound(!autoRead));
-$("kidsItem").addEventListener("click", () => { setKids(!kids); closeMenu(); if (!log.querySelector(".msg.user")) greet(); if (penguin) penguin.wave(); });
+// The menu switch is the same setting as "For a child (0–18)" on the welcome card (child caps + kid mode),
+// so a switch starts a new conversation, as changing it on the card does.
+$("kidsItem").addEventListener("click", () => { setKids(!kids); closeMenu(); reset(); if (penguin) penguin.wave(); });
 setKids(kids);
 $("sound").addEventListener("click", () => setSound(!autoRead));
 setSound(autoRead);
@@ -1290,7 +1288,7 @@ $("go").addEventListener("click", () => {
   const changed = who !== (sessionStorage.getItem("claris-person") || "adult");
   sessionStorage.setItem("claris-name", nick);
   sessionStorage.setItem("claris-person", who);
-  setKids($("kidsBox").checked);
+  setKids(who === "child");
   setPal((($("intro").querySelector("input[name=pal]:checked")) || {}).value || "claris", false);
   sessionStorage.setItem("claris-intro", "done");
   $("intro").classList.remove("on");

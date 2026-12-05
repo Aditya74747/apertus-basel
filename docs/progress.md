@@ -458,7 +458,8 @@ when CUDA DLLs are missing.
   picked language (Jiaqi's rule), they were written for the old rule.
 
 ### 2026-12-05 · Jiaqi + Claude · Kid mode
-- Asked by Jiaqi: a cuter child mode. Switch in the menu ("Kid mode 🐧") and on the first-run card. Prompt
+- Asked by Jiaqi: a cuter child mode. Decided by Jiaqi: it is part of "For a child (0–18)" on the first-run
+  card (child caps + kid mode together); the menu entry "Kid mode 🐧" is the same setting and starts a new chat. Prompt
   `KIDS_STYLE`: du/tu, very short sentences, ≤ 60 words, one playful comparison, at most one emoji; same rules
   (no recommendation, no medical advice, numbers from code); own bills → with parents in myCSS; worries → 147.
 - Look: rounded font, pastel bubbles with a penguin sticker, warm stage gradient, ✨ chips. Voice: livelier
