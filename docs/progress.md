@@ -356,3 +356,11 @@ when CUDA DLLs are missing.
 - Follow-up: `features.md` updated (status of every feature, new sections 9–13, recommended next steps in 14);
   `technical_report.md` drafted from the code and measurements (team, demo link, commit still to fill in);
   AGENTS.md points to the live eval and the Azure document.
+
+### 2026-12-05 · Jiaqi + Claude · Merged aditya/yu-optimize into yu
+- Fast-forward merge of Aditya's branch (scope/privacy guardrails, conversational answers, live eval,
+  Azure doc, report draft). Jiaqi's UI is unchanged by it. Tests 285 passed, intents 10/10.
+- Fix on top: the semantic scope check blocked an English question about students from abroad as
+  off-topic; compulsory insurance, premium reductions and discounts are now named as in scope.
+- Open: answers are validated before display, so they no longer stream (5–8 s with "thinking" only);
+  without GUARD_MODEL / VISUAL_MODEL in .env these calls use the 70B model (summary ~7 s instead of ~1.5 s).
