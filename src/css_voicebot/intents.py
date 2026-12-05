@@ -34,6 +34,8 @@ RECOMMENDATION = re.compile(
     r"|beste[nr]? (kranken)?(kasse|versicherung)|bescht\w* (chranke)?kass|(welche|weli) (kranken)?kasse .{0,20}(soll|best)"
     r"|was (soll|wurden) sie"
     r"|lohnt sich|recommand|conseill|quelle franchise (choisir|dois)|consigli|raccomand|which deductible"
+    r"|(welche|weli|welli) (kranken)?(kasse|versicherung) (ist|isch) (besser|gunstig|billig)|besser,? (die )?css oder"
+    r"|(quelle|meilleure) (caisse|assurance)|which (insurer|insurance company)|(quale|migliore) cassa"
 )
 # "How much do *I* pay?" -- a request for an individual amount.
 OWN_COSTS = re.compile(

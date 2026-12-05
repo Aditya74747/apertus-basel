@@ -33,11 +33,13 @@ EXHAUSTED = re.compile(
     r"|(aufgebraucht|ausgeschopft) (ist|hab|habe)|vollstandig (bezahlt|erreicht)"
     r"|deja (\w+ ){0,2}(epuise|atteint|payee?)|epuisee?|gia (esaurit|raggiunt|pagat)"
 )
-DONT_KNOW = re.compile(r"weiss (es )?nicht|weiss nid|keine ahnung|ne sais pas|sais pas|non (lo )?so|unklar")
+DONT_KNOW = re.compile(r"weiss (es |ich )?nicht|weiss nid|weiss ned|keine ahnung|ka ahnig|ne sais pas|sais pas"
+                       r"|non (lo )?so|unklar|don.?t know|no idea")
 # "nothing paid yet this year" -> franchise_used_before = 0.
 NOTHING_PAID = re.compile(
     r"(noch )?(nichts|nuet|nut|keine kosten)\b.{0,25}(bezahlt|zahlt|gsi)|noch nie beim arzt"
     r"|rien (encore )?paye|pas encore paye|niente|ancora nulla"
+    r"|^\W*(noch )?(nichts|nuet|nut|rien|rien encore|encore rien|pas encore|aucun\w*|niente|nulla|nothing( yet)?)\W*$"
 )
 CHILD = re.compile(r"\b(kind|kinder|chind|sohn|tochter|enfant|fils|fille|bambin|figli)")
 ADULT = re.compile(r"\b(erwachsen|adulte|adulto)")
@@ -190,7 +192,10 @@ class Conversation:
             expected_field = "franchise_used_before" if was_pending == "used" else was_pending
             expected_changed = getattr(self.slots, expected_field) != getattr(before.slots, expected_field)
             numeric_reply = bool(intent.amounts) or bare is not None
-            if numeric_reply and not expected_changed:
+            # "Und wenn die Rechnung 2000 wäre?" while we wait for "already paid": a new bill or franchise
+            # named with its keyword is a new value, not a wrong answer to our question.
+            other_named = intent.bill is not None or intent.franchise is not None
+            if numeric_reply and not expected_changed and not other_named:
                 self.__dict__.update(before.__dict__)
                 return self._invalid_numeric_follow_up(was_pending)
             for field_name in ("bill", "franchise", "franchise_used_before"):
@@ -346,7 +351,11 @@ def respond_stream(conv: Conversation, question: str, k: int | None = None, ui_l
     before = copy.deepcopy(conv)
     pending = conv.pending
     turn = conv.decide(question)
-    turn.follow_up = pending is not None and bool(PLAIN_REPLY.fullmatch(words_to_digits(_fold(question)).strip()))
+    folded = words_to_digits(_fold(question)).strip()
+    # A short reply to the question we just asked ("300", "weiss nicht", "rien encore") needs no topic check.
+    turn.follow_up = pending is not None and (
+        bool(PLAIN_REPLY.fullmatch(folded))
+        or (len(folded.split()) <= 5 and bool(DONT_KNOW.search(folded) or NOTHING_PAID.search(folded))))
     conv.last_ask = turn.ask
     last = None
     for a in answer_stream(question, k=k, turn=turn, history=conv.recent(), lang=conv.lang):

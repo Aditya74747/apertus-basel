@@ -6,8 +6,8 @@ Q = "Franchise 300, Rechnung 1000 Franken. Was zahle ich?"
 
 def _live(monkeypatch, order, verdict_for_output="ok", question_verdict="ok"):
     monkeypatch.setattr(type(settings), "llm_configured", property(lambda self: True))
-    verdicts = iter([question_verdict, verdict_for_output])
-    monkeypatch.setattr(guardrails, "_ask_model", lambda t: next(verdicts))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda t: question_verdict)
+    monkeypatch.setattr(guardrails, "check_answer", lambda t: verdict_for_output)
 
     def stream(messages, **kw):
         order.append("model")

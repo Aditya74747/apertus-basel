@@ -64,6 +64,17 @@ def data_message(**fields) -> str:
     return json.dumps(fields, ensure_ascii=False)
 
 
+# Official sites the answer may link to even when they are not among the retrieved sources (the prompt asks
+# the model to name priminfo.admin.ch as a next step; rejecting the whole answer for that was a false alarm).
+OFFICIAL_DOMAINS = ("admin.ch", "ch.ch", "fedlex.admin.ch", "priminfo.admin.ch", "bag.admin.ch", "css.ch",
+                    "om-kv.ch", "kvg.org")
+
+
+def _official(url: str) -> bool:
+    host = re.sub(r"^https?://", "", url).split("/")[0].split(":")[0].lower()
+    return any(host == d or host.endswith("." + d) for d in OFFICIAL_DOMAINS)
+
+
 def output_safe(text: str, sources: list[dict]) -> bool:
     """Local output checks, complemented by the fail-closed semantic guard in live mode."""
     if not text.strip() or len(text) > 12000 or injection(text) or unrelated(text):
@@ -72,7 +83,7 @@ def output_safe(text: str, sources: list[dict]) -> bool:
         return False
     allowed = {str(s.get("url", "")).rstrip("/ ") for s in sources}
     urls = re.findall(r"https?://[^\s<>\]\)\"']+", text)
-    if any(url.rstrip(".,;/ ") not in allowed for url in urls):
+    if any(url.rstrip(".,;/ ") not in allowed and not _official(url) for url in urls):
         return False
     ids = {str(s.get("n")) for s in sources}
     return all(n in ids for n in re.findall(r"\[Q(\d+)\]", text))

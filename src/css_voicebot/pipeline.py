@@ -59,6 +59,30 @@ HEALTH_MENTIONED = (
     "Ob und welche Behandlung nötig ist, entscheidet eine Ärztin oder ein Arzt; sag das in einem Satz."
 )
 
+# Core numbers the model must never get wrong (the 70B once said "max. CHF 350" for adults). Stated in
+# every prompt; the sources still provide the citations.
+KEY_FACTS = (
+    "FESTE FAKTEN (Art. 64 KVG, Art. 93 und 103 KVV; gelten immer): Franchise für Erwachsene CHF 300 bis 2500 "
+    "(Stufen 300, 500, 1000, 1500, 2000, 2500), für Kinder CHF 0 bis 600. Selbstbehalt: 10 % der Kosten über "
+    "der Franchise, höchstens CHF 700 pro Kalenderjahr für Erwachsene und CHF 350 für Kinder. Massgebend ist das "
+    "Behandlungsdatum, nicht das Rechnungsdatum. Spitalbeitrag CHF 15 pro Tag bei stationärem Aufenthalt "
+    "(mit Ausnahmen)."
+)
+
+# How the answer should sound: a conversation, not an encyclopedia entry. Read aloud by the web assistant.
+STYLE = (
+    "STIL: Antworte wie eine freundliche, kompetente Beraterin im Gespräch, nicht wie ein Lexikon. Sprich die "
+    "Person direkt an (Deutsch: Sie, Französisch: vous, Italienisch: Lei, Englisch: you). Steig direkt mit der "
+    "Antwort ein, ohne Floskeln wie «Gerne erkläre ich Ihnen» und ohne Überschriften. Kurze Sätze und "
+    "Alltagssprache; erkläre einen Fachbegriff beim ersten Mal in wenigen Worten. Höchstens etwa 90 Wörter, "
+    "denn die Antwort wird auf dem Handy gelesen oder vorgelesen; nur Rechenschritte dürfen eine kurze Liste sein. "
+    "Setze die Quellenangaben [Q1] ans Satzende, nicht nach jedem Halbsatz. Sprich von «der Krankenkasse», nicht "
+    "von «wir»: du sagst keine Leistungen zu. Läuft das Gespräch schon, knüpfe "
+    "daran an: keine neue Begrüssung, nichts wiederholen, was schon erklärt wurde. Ende mit einer kurzen, "
+    "natürlichen Anschlussfrage oder einem Angebot (z. B. ein Rechenbeispiel), ausser die AUFGABE schreibt "
+    "eine bestimmte Rückfrage vor."
+)
+
 # Domain terms added to the search query per intent. Everyday words ("empfehlen", "Rechnung")
 # otherwise pull unrelated pages (e.g. medicine FAQs) above the cost-sharing rules.
 RETRIEVAL_HINTS = {
@@ -71,13 +95,24 @@ RETRIEVAL_HINTS = {
 
 # Placed last in the user message: models follow the most recent instruction most reliably.
 ANSWER_IN = {
-    "de": "Antworte auf Hochdeutsch.",
-    "fr": "Réponds en français, même si les consignes sont en allemand.",
-    "it": "Rispondi in italiano, anche se le istruzioni sono in tedesco.",
-    "en": "Answer in English, even though the instructions are in German. Keep the Swiss terms Franchise and Selbstbehalt in brackets.",
+    "de": "Antworte auf Hochdeutsch (auch wenn die Frage auf Schweizerdeutsch war).",
+    "fr": ("Réponds uniquement en français, même si les consignes, les sources ou les messages précédents sont "
+           "en allemand. Termes : franchise, quote-part (Selbstbehalt), participation aux coûts."),
+    "it": ("Rispondi solo in italiano, anche se le istruzioni, le fonti o i messaggi precedenti sono in tedesco. "
+           "Termini: franchigia, aliquota percentuale (Selbstbehalt), partecipazione ai costi."),
+    "en": ("Answer only in English, even though the instructions, sources or earlier messages are in German. "
+           "Terms: deductible (Franchise), 10 % co-payment (Selbstbehalt), cost sharing."),
 }
 
 FR_RETRIEVAL_HINT = "franchise quote-part participation aux coûts année civile"
+
+# Shown before the answer when a question contained personal health details (removed before the model).
+PRIVACY_NOTICE = {
+    "de": "Hinweis: Ihre Gesundheitsangaben brauche ich nicht, ich habe sie weggelassen. Allgemein gilt:",
+    "fr": "Remarque : je n'ai pas besoin de vos données de santé, je les ai omises. En général :",
+    "it": "Nota: non mi servono i suoi dati sanitari, li ho omessi. In generale:",
+    "en": "Note: I don't need your health details, so I left them out. In general:",
+}
 
 REFER_PERSONAL_DATA = {
     "de": (
@@ -116,9 +151,11 @@ LANG_WORDS = {
         isch han hani mini nid nod gsi cha chan mues muess zahle rachnig vo uf hett het""".split()),
     "fr": set("""je tu il elle nous vous et ou mais ne pas est sont ai le la les un une des du mon ma mes que qui
         quoi comment combien pourquoi pour avec dans sur facture assurance payer quote part merci bonjour
-        deja encore cette ce dois faut annee""".split()),
+        deja encore cette ce dois faut annee quel quelle quels quelles votre vos au aux est-ce plait
+        conseillez recommandez caisse maladie enfants aussi rembourse francs""".split()),
     "it": set("""io sono che non della il lo gli per con mia mio quanto fattura franchigia grazie buongiorno
-        devo pagare assicurazione anche ho questa anno""".split()),
+        devo pagare assicurazione anche ho questa anno di del dei delle se cosa come quale quali perche pago
+        costa franchi cassa malati aliquota percentuale questo quella posso nel alla al una sul""".split()),
     "en": set("""the is are my what how much does have has pay paid bill insurance deductible should which you your
         can please this year already explain between difference and but if of to get it its am do don was were
         would could will there they we me be been from about student health discount co payment""".split()),
@@ -142,7 +179,8 @@ def detect_langs(text: str) -> tuple[str, str | None]:
     A second language counts when it has at least 2 words and 30 % of the main language's count.
     """
     words = re.findall(r"[a-z]+", _fold(text))
-    counts = {lang: sum(w in vocab for w in words) for lang, vocab in LANG_WORDS.items()}
+    shared = {w for w in words if sum(w in vocab for vocab in LANG_WORDS.values()) > 1}  # e.g. "la"
+    counts = {lang: sum(w in vocab and w not in shared for w in words) for lang, vocab in LANG_WORDS.items()}
     first = {lang: next((i for i, w in enumerate(words) if w in vocab), len(words))
              for lang, vocab in LANG_WORDS.items()}
     ranked = sorted(counts, key=lambda l: (-counts[l], first[l]))
@@ -177,6 +215,7 @@ class Answer:
     outro: str | None = None                     # friendly closing note (e.g. a document not from CSS)
     visual_messages: list[dict] | None = None    # or: ask Apertus to design it
     retain_in_summary: bool = True
+    notice: str | None = None                    # shown before the text (e.g. health details were removed)
 
 
 @lru_cache(maxsize=1)
@@ -231,7 +270,8 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
         if not guardrails.contains_sensitive_data(message.get("content", ""))
     ]
     rule = INTENT_RULES.get("document" if doc else intent.name, INTENT_RULES["explain"])
-    system = scope_policy.POLICY + "\n" + SYSTEM_PROMPT + "\n\nAUFGABE: " + rule
+    system = (scope_policy.POLICY + "\n" + SYSTEM_PROMPT + "\n\n" + KEY_FACTS + "\n\n" + STYLE
+              + "\n\nAUFGABE: " + rule)
     if ask:  # multi-turn: the conversation decided which single value is still missing
         known = [f"{label} CHF {chf(v)}" for label, v in (("Rechnung", intent.bill), ("Franchise", intent.franchise))
                  if v is not None]
@@ -240,7 +280,6 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
     if history:
         system += ("\nDer bisherige Gesprächsverlauf steht vor der aktuellen Frage. Zahlen NUR aus der BERECHNUNG "
                    "unten verwenden, nicht aus früheren Antworten.")
-    system += "\nHalte dich kurz (höchstens etwa 120 Wörter): die Antwort wird auf dem Handy gelesen."
     system += "\n" + NO_MEDICAL_ADVICE
     if guardrails.mentions_health(question):
         system += "\n" + HEALTH_MENTIONED
@@ -381,10 +420,17 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
         )
     )
     in_calc = turn is not None and turn.intent.name in ("calculate", "clarify")
-    verdict = guardrails.check(
-        question, has_document=doc is not None or in_calc,
-        follow_up=bool(turn and (turn.follow_up or turn.fixed_response)) or document_has_sensitive_data,
-    )
+    # In a conversation the checker sees our previous message: "weiss nicht" answers our question.
+    context = next((m["content"] for m in reversed(history or []) if m.get("role") == "assistant"), None)
+    check_kw = dict(has_document=doc is not None or in_calc, context=context,
+                    follow_up=bool(turn and (turn.follow_up or turn.fixed_response)) or document_has_sensitive_data)
+    verdict = guardrails.check(question, **check_kw)
+    notice = None
+    if verdict == "privacy_health":
+        # "Ich habe Grippe, zahlt die Kasse ...?": drop the health words, answer the insurance question.
+        question = guardrails.redact_health(question)
+        verdict = guardrails.check(question, **check_kw)
+        notice = PRIVACY_NOTICE.get(lang, PRIVACY_NOTICE["de"])
     if document_has_sensitive_data and verdict == "ok":
         verdict = "refer_personal_data"
     if verdict == "refer_personal_data" or (verdict == "ok" and intent.name == "refer_personal_data"):
@@ -438,6 +484,8 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
 
     # 5. Retrieval.
     search = turn.search if turn and turn.search else question
+    if notice:  # health details were removed from the question: never search with them either
+        search = guardrails.redact_health(search)
     hint = RETRIEVAL_HINTS.get(name, "") + (" " + FR_RETRIEVAL_HINT if "fr" in (lang, lang2) else "")
     hits = index().search(search + " " + hint, k=k or settings.top_k, per_source=1)
     hits = [h for h in hits if len(h.chunk["context"]) <= scope_policy.MAX_CONTEXT
@@ -459,6 +507,9 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
         bill=doc.bill if doc else None, **doc_kw,
     )
     a.outro = _outro(doc, lang)
+    a.notice = notice
+    if notice:  # the original question named the person's health: keep it out of the summary
+        a.retain_in_summary = False
     if calc:
         a.visual = visual_for_split(calc, lang, title=None)
     if not settings.llm_configured:
@@ -525,7 +576,7 @@ def _output_verdict(text: str, sources: list[dict]) -> str:
         return "off_topic"
     if not settings.llm_configured:
         return "ok"
-    verdict = guardrails._ask_model(text)
+    verdict = guardrails.check_answer(text)
     if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:
         return verdict
     return "ok" if verdict == "ok" else "off_topic"
@@ -536,9 +587,11 @@ def _output_allowed(text: str, sources: list[dict]) -> bool:
 
 
 def _finalize(a: Answer, text: str) -> None:
+    # The model sometimes shortens the federal comparison site to "priminfo.ch", which is not an official domain.
+    text = re.sub(r"(?<![\w.])priminfo\.ch\b", "priminfo.admin.ch", text)
     verdict = _output_verdict(text, a.sources)
     if verdict == "ok":
-        a.text = text
+        a.text = f"{a.notice}\n\n{text}" if a.notice else text
         return
     a.retain_in_summary = False
     if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:

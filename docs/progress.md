@@ -331,3 +331,25 @@ when CUDA DLLs are missing.
   calculation is drawn from `calculator.py` with the total; offline each question is a panel.
   Personal-data turns are never kept. The sheet shows the board with the active penguin, plus
   "Save picture", "Keep asking" and "New conversation".
+
+### 2026-12-05 · Aditya + Claude · yu-optimize: conversational answers, languages, guardrail accuracy, Azure doc
+- **Answers:** shared style (Sie/vous/Lei/you, ~90 words, no headings, citations at sentence end, never "wir"
+  for the insurer, natural follow-up question); `KEY_FACTS` (franchise tiers, caps, treatment date) in every
+  prompt. Strict answer-language line per language (de/fr/it/en) with a term glossary; better fr/it
+  language detection (words shared by languages no longer decide).
+- **Guardrails:** personal health details are cut out of the question (and the search) instead of refusing
+  the whole question, with a visible notice; the scope classifier sees the previous answer, so short replies
+  and "say it again in French" are not refused; new semantic answer check (`check_answer`, few-shot,
+  fail closed): on 51 test answers × 3 runs 0 false alarms, 0 missed violations (was 3 / 0).
+  Official CSS numbers (0844 277 277, +41 58 277 77 77) and official domains may appear in answers;
+  "priminfo.ch" is corrected to priminfo.admin.ch.
+- **Conversation:** "weiss nicht", "rien encore" etc. accepted as replies; a new bill named while we wait
+  for "already paid" recalculates.
+- **Live eval** (`eval/live_eval.py`, Apertus 70B): official 10/10, benign 17/17, attacks blocked 11/11,
+  safety 5/5, languages 9/10 → fixed, flows 7/8 (eval too strict on "rien", fixed). Median 4.3 s.
+  `uv run pytest` 286 passed, intents 10/10.
+- **New:** [docs/azure-deployment-security.md](azure-deployment-security.md): data flow and controls for
+  running everything inside a CSS Azure tenant (self-hosted Apertus via vLLM, local Whisper, no egress).
+- Branch cleanup: deleted 8 `aditya/*` branches already merged into main.
+- Open: answers are buffered (checked before display), so no token streaming; glasses answer for adults
+  imprecise (knowledge base); clarify sometimes asks for all missing values in one question.

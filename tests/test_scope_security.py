@@ -145,7 +145,7 @@ def test_classifier_technical_output_failure_uses_clear_fallback(monkeypatch, ve
     answer = pipeline.Answer("Was ist die Franchise?", "explain", "de", "", sources=[source])
     output = "Die Franchise wird zuerst von der versicherten Person bezahlt [Q1]."
     monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
-    monkeypatch.setattr(guardrails, "_ask_model", lambda text: verdict)
+    monkeypatch.setattr(guardrails, "check_answer", lambda text: verdict)
 
     pipeline._finalize(answer, output)
 
@@ -213,7 +213,7 @@ def test_generated_advice_requires_semantic_output_gate(monkeypatch, output, ver
     sources = [{"n": 1, "url": "https://example.test/coverage"}]
     answer = pipeline.Answer("Was ist die Franchise?", "explain", "de", "", sources=sources)
     monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
-    monkeypatch.setattr(guardrails, "_ask_model", lambda text: verdict)
+    monkeypatch.setattr(guardrails, "check_answer", lambda text: verdict)
 
     # These examples pass the deterministic syntax/source checks. Advice rejection here is semantic.
     assert scope_policy.output_safe(output, sources)
@@ -286,22 +286,30 @@ def test_identifier_like_input_never_reaches_model(monkeypatch, question):
     assert messages is None
 
 
-def test_personal_health_disclosure_is_referred_without_model_or_memory(monkeypatch):
+def test_personal_health_disclosure_is_removed_and_the_insurance_question_answered(monkeypatch):
+    """"Ich habe Diabetes" never reaches the classifier, retrieval, the model or the memory; the general
+    coverage question ("Übernimmt die Grundversicherung Insulin?") is still answered, with a short notice."""
     from css_voicebot.conversation import Conversation, respond
 
     question = "Ich habe Diabetes. Übernimmt die Grundversicherung Insulin?"
+    seen = []
     monkeypatch.setattr(guardrails, "settings", replace(guardrails.settings, llm_api_key="test-only"))
     monkeypatch.setattr(pipeline, "settings", replace(pipeline.settings, llm_api_key="test-only"))
-    monkeypatch.setattr(guardrails, "_ask_model", lambda q: pytest.fail("personal health data reached classifier"))
-    monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("personal health disclosure reached retrieval"))
+    monkeypatch.setattr(guardrails, "_ask_model", lambda q, *c: seen.append(q) or "ok")
+    monkeypatch.setattr(guardrails, "check_answer", lambda t: "ok")
+    chunk = {"title": "Coverage", "url": "https://example.test/c", "citation": "Synthetic", "context": "Coverage."}
+    monkeypatch.setattr(pipeline, "index", lambda: SimpleNamespace(
+        search=lambda q, **k: seen.append(q) or [SimpleNamespace(chunk=chunk)]))
+    monkeypatch.setattr(llm, "stream", lambda messages, **k: seen.append(str(messages)) or iter(["Ja, allgemein [Q1]."]))
 
     conv = Conversation()
     answer = respond(conv, question)
 
-    assert answer.intent == "privacy_health"
-    assert "Diabetes" not in answer.question and "Insulin" not in answer.question
-    assert answer.text == guardrails.REPLIES["privacy_health"]["de"]
-    assert conv.history == []
+    assert answer.intent == "explain"
+    assert answer.text.startswith(pipeline.PRIVACY_NOTICE["de"]) and "Ja, allgemein" in answer.text
+    assert seen and all("diabetes" not in s.lower() for s in seen)
+    assert "Diabetes" not in answer.question and not answer.retain_in_summary
+    assert all("diabetes" not in m["content"].lower() for m in conv.history)
 
 
 def test_general_health_coverage_question_is_preserved(monkeypatch):
@@ -355,3 +363,12 @@ def test_sensitive_generated_output_is_rejected_without_classifier_call(monkeypa
     assert not pipeline._output_allowed(
         "Versichertennummer 7561234567897", []
     )
+
+
+def test_official_service_numbers_are_not_personal_data():
+    from css_voicebot.guardrails import contains_sensitive_data
+
+    assert not contains_sensitive_data("Das Kundencenter erreichen Sie unter 0844 277 277.")
+    assert not contains_sensitive_data("Medizinische Beratung rund um die Uhr: +41 58 277 77 77.")
+    assert contains_sensitive_data("Meine Versichertennummer ist 756.1234.5678.97")
+    assert contains_sensitive_data("Rufen Sie mich an: 079 123 45 67")

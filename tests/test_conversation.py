@@ -211,20 +211,27 @@ def test_invalid_numeric_follow_up_uses_fixed_response_without_model_or_retrieva
     assert conv.pending == "franchise" and conv.slots.franchise is None
 
 
-def test_numeric_answer_for_wrong_pending_slot_is_rejected_without_model_or_retrieval(
-        monkeypatch):
-    from css_voicebot import guardrails, pipeline
-
+def test_other_named_amount_while_waiting_is_kept_and_the_missing_one_asked_again():
+    """Asked for the bill, the user names the franchise: keep it (smoother) and still ask for the bill."""
     conv = Conversation()
     conv.pending = "bill"
-    monkeypatch.setattr(guardrails, "_ask_model", lambda q: pytest.fail("wrong-slot answer reached classifier"))
-    monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("wrong-slot answer reached retrieval"))
 
-    answer = respond(conv, "Franchise 300")
+    turn = conv.decide("Franchise 300")
 
-    assert answer.intent == "clarify"
-    assert "Rechnungsbetrag" in answer.text
-    assert conv.pending == "bill" and conv.slots.franchise is None
+    assert turn.intent.name == "clarify" and conv.slots.franchise == 300
+    assert conv.pending == "bill" and "Rechnungsbetrag" in turn.ask
+
+
+def test_new_bill_while_waiting_for_already_paid_recalculates():
+    """"Und wenn die Rechnung 2000 wäre?" while we wait for the amount already paid."""
+    conv = Conversation()
+    conv.slots.franchise, conv.slots.bill = 300, 1000
+    conv.pending, conv.asked_used, conv.own_bill = "used", True, True
+
+    turn = conv.decide("Und wenn die Rechnung 2000 wäre?")
+
+    assert turn.intent.name == "calculate"
+    assert (turn.calc.patient_total, turn.calc.insurer_total) == (470, 1530)
 
 
 def test_valid_numeric_follow_up_still_calculates_exactly():
