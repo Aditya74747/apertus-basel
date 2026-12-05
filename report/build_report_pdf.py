@@ -82,7 +82,9 @@ async def main() -> None:
 
     text = SOURCE.read_text(encoding="utf-8")
     body = markdown.markdown(text, extensions=["tables", "fenced_code"])
-    body = re.sub(r"<p>(<div class=\"diagram\">)", r"\1", body)
+    # Diagrams are SVG files next to the report (GitHub shows them as images): embed them in the PDF.
+    body = re.sub(r'<p><img alt="[^"]*" src="([^"]+\.svg)" ?/?></p>',
+                  lambda m: '<div class="diagram">' + (ROOT / m.group(1)).read_text(encoding="utf-8") + "</div>", body)
     html = f"<!DOCTYPE html><html><head><meta charset='utf-8'><style>{CSS}</style></head><body>{body}</body></html>"
     (ROOT / "report" / "technical_report.html").write_text(html, encoding="utf-8")
 

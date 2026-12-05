@@ -1,0 +1,33 @@
+<svg viewBox="0 0 760 196" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="10">
+<rect width="760" height="196" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#00327D"/></marker></defs>
+<g fill="#E6F6FC" stroke="#00A5DF" stroke-width="1.4">
+<rect x="4" y="18" width="104" height="58" rx="8"/><rect x="132" y="18" width="128" height="58" rx="8"/>
+<rect x="284" y="18" width="128" height="58" rx="8"/><rect x="436" y="18" width="150" height="58" rx="8"/>
+<rect x="610" y="18" width="146" height="58" rx="8"/>
+<rect x="284" y="118" width="128" height="62" rx="8"/><rect x="436" y="118" width="150" height="62" rx="8"/>
+<rect x="132" y="118" width="128" height="62" rx="8"/><rect x="610" y="118" width="146" height="62" rx="8"/>
+</g>
+<g fill="#00327D" font-weight="700" text-anchor="middle">
+<text x="56" y="40">Voice, text, photo</text><text x="196" y="40">Speech-to-text</text><text x="348" y="40">Guardrails</text>
+<text x="511" y="40">Intent + slots</text><text x="683" y="40">Apertus 70B answer</text>
+<text x="348" y="138">Calculator</text><text x="511" y="138">BM25 retrieval</text><text x="196" y="138">Local OCR + redaction</text>
+<text x="683" y="138">Output checks</text>
+</g>
+<g fill="#33475B" text-anchor="middle">
+<text x="56" y="56">web widget, phone UI</text><text x="56" y="69">voice call mode</text>
+<text x="196" y="56">ElevenLabs Scribe (demo)</text><text x="196" y="69">or local Whisper</text>
+<text x="348" y="56">emergency, medical, data,</text><text x="348" y="69">injection, scope (Apertus)</text>
+<text x="511" y="56">explain · calculate · clarify</text><text x="511" y="69">recommend · personal data</text>
+<text x="683" y="56">sources + steps + style,</text><text x="683" y="69">answer language</text>
+<text x="348" y="156">franchise, 10 %, caps</text><text x="348" y="169">(code, never the LLM)</text>
+<text x="511" y="156">11,404 chunks, de/fr/it</text><text x="511" y="169">official sources, in-process</text>
+<text x="196" y="156">photos/PDFs of bills,</text><text x="196" y="169">names, numbers removed</text>
+<text x="683" y="156">local rules + Apertus check</text><text x="683" y="169">(fails closed) → UI, voice</text>
+</g>
+<g stroke="#00327D" stroke-width="1.4" fill="none" marker-end="url(#a)">
+<path d="M108 47H130"/><path d="M260 47H282"/><path d="M412 47H434"/><path d="M586 47H608"/>
+<path d="M511 76V116"/><path d="M470 76L380 116"/><path d="M683 76V116"/><path d="M196 118V78"/>
+</g>
+<text x="380" y="10" fill="#5A6880" text-anchor="middle" font-size="10">fixed answers (no model): emergency 144/112, medical referral, personal data → myCSS / customer service</text>
+</svg>
