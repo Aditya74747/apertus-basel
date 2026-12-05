@@ -348,3 +348,12 @@ def test_kid_mode_reaches_the_prompt():
     msgs = build_messages("Was ist die Franchise?", Intent("explain"), [], None, "en", kids=True)
     assert "KINDERMODUS" in msgs[0]["content"] and "Kid mode" in msgs[-1]["content"]
     assert "KINDERMODUS" not in build_messages("Was ist die Franchise?", Intent("explain"), [], None, "en")[0]["content"]
+
+
+def test_kids_trim_keeps_short_answers_and_the_question():
+    from css_voicebot.pipeline import kids_trim
+    short = "Du zahlst zuerst die Franchise. Danach 10 Prozent."
+    assert kids_trim(short) == short
+    long = " ".join(["Das ist ein ganz normaler Satz mit genau zehn Wörtern drin."] * 12) + " Wie hoch ist deine Franchise?"
+    out = kids_trim(long)
+    assert len(out.split()) <= 80 and out.endswith("Wie hoch ist deine Franchise?")

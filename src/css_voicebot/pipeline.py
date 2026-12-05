@@ -81,7 +81,7 @@ HEALTH_MENTIONED = (
 # every prompt; the sources still provide the citations.
 KEY_FACTS = (
     "FESTE FAKTEN (Art. 64 KVG, Art. 93 und 103 KVV; gelten immer): Franchise für Erwachsene CHF 300 bis 2500 "
-    "(Stufen 300, 500, 1000, 1500, 2000, 2500), für Kinder CHF 0 bis 600. Selbstbehalt: 10 % der Kosten über "
+    "(Stufen 300, 500, 1000, 1500, 2000, 2500), für Kinder ordentlich CHF 0, wählbar bis CHF 600 (also «meist keine Franchise», nicht «keine Franchise»). Selbstbehalt: 10 % der Kosten über "
     "der Franchise, höchstens CHF 700 pro Kalenderjahr für Erwachsene und CHF 350 für Kinder. Massgebend ist das "
     "Behandlungsdatum, nicht das Rechnungsdatum. Spitalbeitrag CHF 15 pro Tag bei stationärem Aufenthalt "
     "(mit Ausnahmen). PRÄMIEN: Die Leistungen der Grundversicherung sind bei allen Krankenkassen gleich. Die "
@@ -695,6 +695,23 @@ def answer(question: str, k: int | None = None, doc: Document | None = None, **c
     return a
 
 
+def kids_trim(text: str, limit: int = 70) -> str:
+    """Kid mode: the model often ignores the 60-word limit. Keep whole sentences up to `limit` words and the
+    closing question, so a child gets a short answer (amounts come first in calculations, so they stay)."""
+    if len(text.split()) <= limit + 10:
+        return text
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    kept, n = [], 0
+    for sentence in sentences:
+        if kept and n + len(sentence.split()) > limit:
+            break
+        kept.append(sentence); n += len(sentence.split())
+    last = sentences[-1]
+    if last.rstrip().endswith("?") and last not in kept:
+        kept.append(last)
+    return " ".join(kept)
+
+
 def answer_stream(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Iterator[Answer]:
     """Yield the same Answer object with growing text, for the live demo (picture: see make_visual).
     `chat`: turn, history, lang from conversation.py (see prepare())."""
@@ -709,7 +726,8 @@ def answer_stream(question: str, k: int | None = None, doc: Document | None = No
         text += piece
         if len(text) > 12000:
             break
-    _finalize(a, _in_language(a, messages, text))
+    text = _in_language(a, messages, text)
+    _finalize(a, kids_trim(text) if chat.get("kids") else text)
     yield a
 
 
