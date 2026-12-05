@@ -1,11 +1,28 @@
 # Hack Apertus Basel — Challenge Partner: CSS
 
-> **Mirror note (css_basel):** Jiaqi's copy of the team project. Same code as branch `yu` of
-> https://github.com/Aditya74747/apertus-basel (team baseline by Aditya, `main` @ `992d30e`, plus
-> Jiaqi/Claude's work). Coordination entry: [JIAQI_CLAUDE.md](JIAQI_CLAUDE.md).
+**Team Sustainable:** Aditya Prabhakar Ghatage, Mert Kirtas, Jiaqi Yu
 
+## CS twins: Claris & Claus
 
-`team name`
+A voice and chat assistant that explains Swiss basic health insurance (KVG/LAMal) in plain language, in Swiss
+German, German, French, Italian and English. Two penguin assistants, Claris and Claus, show how a bill is split
+between the **Franchise** (deductible), the **Selbstbehalt** (10 % co-payment, capped at CHF 700 a year) and the
+insurer, and every answer cites official sources.
+
+- **Apertus v1.5 70B** writes the answers; **amounts are calculated in code**, never by the model.
+- **Safe and neutral:** never recommends a franchise, model or insurer; no medical advice; emergencies get
+  144/112 and personal data is refused before any model call.
+- **Personal and kind:** it takes the person's situation and worries seriously and always names a next step.
+- **Swiss hosting:** the app and the knowledge base run on **Infomaniak Jelastic Cloud** (Swiss data centres);
+  Apertus runs at CSCS. The same Docker image runs on-premise or in CSS's own cloud.
+- **Measured:** 60/66 live test turns pass, including all 10 official cases.
+
+| Deliverable | Where |
+| --- | --- |
+| Technical report (3 pages) | [Sustainable_Report.pdf](Sustainable_Report.pdf), source [technical_report.md](technical_report.md) |
+| Demo video (built by a script) | [video/make_demo_video.py](video/make_demo_video.py) |
+| Architecture, data, deployment | [docs/architecture.md](docs/architecture.md), [knowledge/README.md](knowledge/README.md), [docs/deploy-jelastic.md](docs/deploy-jelastic.md) |
+| Team log | [docs/progress.md](docs/progress.md) |
 
 Template repository for [Hack Apertus](https://hackapertus.ch/) submissions.
 Every project keeps the same layout, so organizers and judges find the same
@@ -32,8 +49,9 @@ cp .env.example .env                      # fill in LLM_NAME, LLM_BASE_URL, LLM_
 #      cd ..
 
 # 2. Use it
-# Portal demo with the embeddable assistant (needs: uv sync --extra ui --extra voice):
+# Portal demo with Claris & Claus (needs: uv sync --extra ui --extra voice):
 #   uv run css-voicebot web               -> http://localhost:7860/  (help menu bottom right)
+# Same in Docker (this is what runs on Infomaniak): docker compose up -d --build
 uv run css-voicebot ask "Was ist der Unterschied zwischen Franchise und Selbstbehalt?"
 uv run css-voicebot calc --bill 1000 --franchise 300
 uv run css-voicebot eval                  # the 10 challenge test cases
@@ -51,6 +69,7 @@ what is in the knowledge base and why: [knowledge/README.md](knowledge/README.md
 
 **Live demo for phones (public HTTPS link + QR code):** `uv run css-voicebot check`, then
 `uv run css-voicebot ui --share`. Details and demo-day checklist: [docs/deployment.md](docs/deployment.md).
+Swiss hosting on Infomaniak Jelastic Cloud: [docs/deploy-jelastic.md](docs/deploy-jelastic.md).
 
 ## 🎯 The Challenge
 
