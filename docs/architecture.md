@@ -20,6 +20,7 @@ src/css_voicebot/                      the voicebot (uv package, CLI: css-voiceb
   pipeline.py    question -> intent -> BM25 retrieval (+ calculation) -> Apertus -> answer + sources
   llm.py         OpenAI-compatible client for Apertus
   asr.py         speech-to-text: ElevenLabs Scribe (API) or local Whisper (faster-whisper, extra "voice")
+  tts.py         read-aloud: ElevenLabs voice by language and penguin (Claris female, Claus male)
   app.py         Gradio demo with microphone, optional extra "ui"
   cli.py         ask | voice | calc | eval | asr-eval | ui | qr | check
 scraper/                               bag-scraper (uv workspace member): builds the RAG corpus
