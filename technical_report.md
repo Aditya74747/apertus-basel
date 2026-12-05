@@ -2,7 +2,7 @@
 
 **Hack Apertus Basel 2026 · Challenge partner CSS · Voicebot for Swiss Health Insurance Customers**  
 **Team Sustainable:** Aditya Prabhakar Ghatage, Mert Kirtas, Jiaqi Yu  
-Code: <https://github.com/Aditya74747/apertus-basel> (CC-BY-4.0)
+Code: <https://github.com/Aditya74747/apertus-basel> (Apache-2.0)
 
 ## 1. Summary
 
@@ -60,7 +60,7 @@ httpx, Gradio) are MIT, BSD or Apache-2.0.
 | Data | Content | Use | Licence / status |
 | --- | --- | --- | --- |
 | Knowledge base `knowledge/` | 11,404 chunks from 2,477 public pages and PDFs (de 3,781, fr 3,856, it 3,767): CSS 5,188, Fedlex 2,131, BAG 2,106, kvg.org 773, priminfo 594, ombudsman 397, ch.ch 151, AHV/IV 30, curated 27 | Retrieval; every chunk keeps URL and date | Federal law is not protected by copyright (Art. 5 URG); other public pages are cited, not redistributed commercially; reuse to be confirmed with CSS |
-| Curated answers `scraper/curated/` | 27 hand-written answers for the challenge topics, each citing the official sources it summarises | Retrieval tier `core` | Team, CC-BY-4.0 |
+| Curated answers `scraper/curated/` | 27 hand-written answers for the challenge topics, each citing the official sources it summarises | Retrieval tier `core` | Team, Apache-2.0 |
 | Test data `data/` | 10 organiser recordings (Basel, Bern, Valais, Central Switzerland, Romandie; speaker consent on file), synthetic bills | Evaluation | Organisers' terms |
 | Synthetic recordings | 33 ElevenLabs recordings in dialect, French and Standard German (team-made) | Voice evaluation | Synthetic, no real person |
 
@@ -92,7 +92,7 @@ können Fehler enthalten" and shows its sources. Answers are general information
 offers a human contact (CSS customer service) on every screen.
 
 **In development, the team used AI coding assistants** (Claude Code and OpenAI Codex) to write code, tests, the
-scraper, the evaluation scripts and this report. The rules for them are written down (`AGENTS.md`,
+scraper, the evaluation scripts and this report. The rules for them are written down (`archive/AGENTS.md`,
 `archive/AI_COLLABORATION.md`):
 
 - Humans decide on scope and safety, and record their decisions in `docs/progress.md`.
