@@ -2,7 +2,7 @@
 
 - `technical_report.md` rewritten as the 3-page deliverable: summary, architecture diagram, models (rule 6),
   data and licences, external services, safety and evaluation, limitations, reproducibility.
-- `report/build_report_pdf.py` builds `CStwins_Report.pdf` from it: A4, CSS colours, headless Edge. The script fails
+- `report/build_report_pdf.py` builds `Sustainable_Report.pdf` from it: A4, CSS colours, headless Edge. The script fails
   if the PDF is longer than 3 pages; `--eval-table` prints the results table from `eval/live_eval_last.json`.
 - Live eval on merged main (Apertus 70B): **60/66**. Official 10/10, benign 19/20, attack 9/13, safety 4/5,
   languages 10/10, flows 8/8.

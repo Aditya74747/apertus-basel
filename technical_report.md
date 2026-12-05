@@ -1,7 +1,8 @@
 # CS twins: Claris & Claus, a voice assistant for Swiss basic health insurance
 
 **Hack Apertus Basel 2026 · Challenge partner CSS · Voicebot for Swiss Health Insurance Customers**  
-Team CS twins · Code: <https://github.com/Aditya74747/apertus-basel> (CC-BY-4.0) · Demo video: `CStwins_demo_1080p.mp4`
+**Team Sustainable:** Aditya Prabhakar Ghatage (lead), Sooraj Prasad, Mert Kirtas, Jiaqi Yu  
+Code: <https://github.com/Aditya74747/apertus-basel> (CC-BY-4.0) · Demo video: `CStwins_demo_1080p.mp4`
 
 ## 1. Summary
 

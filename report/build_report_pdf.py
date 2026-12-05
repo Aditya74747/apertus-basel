@@ -3,7 +3,7 @@
     uv run --with markdown --with playwright python report/build_report_pdf.py [--pages 3]
 
 Renders the Markdown with a print stylesheet in the CSS colours and prints it to A4 with headless Microsoft Edge
-(Playwright, channel msedge; use --channel chrome elsewhere). Writes CStwins_Report.pdf in the repository root and
+(Playwright, channel msedge; use --channel chrome elsewhere). Writes Sustainable_Report.pdf in the repository root and
 fails if the PDF has more pages than allowed. --eval-table prints the results table for section 6.
 """
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "technical_report.md"
-OUT = ROOT / "CStwins_Report.pdf"
+OUT = ROOT / "Sustainable_Report.pdf"
 
 CSS = """
 @page { size: A4; margin: 11mm 12mm 11mm 12mm; }
