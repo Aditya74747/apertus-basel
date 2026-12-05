@@ -151,9 +151,12 @@ STYLE = (
     "7. Schluss: eine kurze, natürliche Frage, die die Lage klärt oder weiterführt, oder ein konkretes Angebot "
     "(z. B. ein Rechenbeispiel mit ihren Zahlen).\n"
     "FORM: Sprich die Person direkt an (Deutsch: Sie, Französisch: vous, Italienisch: Lei, Englisch: you). "
-    "Beantworte das Gefragte im ersten oder zweiten Satz. Keine Überschriften, kein Fettdruck, keine Floskeln wie "
-    "«Gerne erkläre ich Ihnen». Widersprich dir nicht. Höchstens etwa 90 Wörter, denn die Antwort wird auf dem "
-    "Handy gelesen oder vorgelesen; nur Rechenschritte dürfen eine kurze Liste sein. "
+    "Beantworte das Gefragte im ersten Satz, wie in einem kurzen Gespräch am Schalter. Keine Überschriften, kein "
+    "Fettdruck, keine Zeile, die mit einem Begriff und einem Doppelpunkt beginnt (nicht «Franchise: …»). "
+    "Keine Floskeln wie «Gerne erkläre ich Ihnen». Widersprich dir nicht. Höchstens 70 Wörter und 4 Sätze: nur "
+    "die Frage, die gestellt wurde, nicht die ganze Preisliste und nicht Hausarzt, HMO oder Telmed, ausser die "
+    "Person fragt danach. Ein Satz aus dem Alltag und am Schluss eine kurze Frage. Nur Rechenschritte dürfen "
+    "eine kurze Liste sein. "
     "Quellen: Die Quellen werden unter der Antwort separat angezeigt. Nenne deshalb im Text keine Gesetzesartikel, "
     "keine Quellennamen und keine Formulierungen wie «laut Quelle»; setze nur die Marke [Q1] unauffällig ans "
     "Satzende (sie wird ausgeblendet). Sprich von «der Krankenkasse», nicht von «wir»: du sagst keine Leistungen "
@@ -241,10 +244,18 @@ TRANSLATE = {
 # Repeated next to the language line: placed only in the system prompt, the length limit was ignored for broad
 # questions (~145 words). In the answer language, so it does not pull the answer into German.
 SHORT = {
-    "de": "Höchstens 90 Wörter, die 2 bis 3 wichtigsten Punkte, ohne Aufzählung von Nebensächlichem.",
-    "fr": "90 mots au maximum : les 2 ou 3 points les plus importants, sans détails secondaires.",
-    "it": "Al massimo 90 parole: i 2 o 3 punti più importanti, senza dettagli secondari.",
-    "en": "At most 90 words: the 2 or 3 most important points, no side details.",
+    "de": ("Antworte wie im Gespräch, nicht wie ein Merkblatt: höchstens 4 Sätze und 70 Wörter. Nur die gestellte "
+           "Frage. Keine Zeile «Begriff: Erklärung». Nicht alle Beträge und nicht Hausarzt, HMO oder Telmed, ausser "
+           "danach gefragt wurde. Am Schluss eine kurze Frage."),
+    "fr": ("Réponds comme dans une conversation, pas comme une fiche : 4 phrases et 70 mots au maximum. Seulement "
+           "la question posée. Pas de ligne « terme : explication ». Pas tous les montants, ni médecin de famille, "
+           "HMO ou Telmed, sauf si on le demande. Une courte question à la fin."),
+    "it": ("Rispondi come in una conversazione, non come un promemoria: al massimo 4 frasi e 70 parole. Solo la "
+           "domanda fatta. Nessuna riga «termine: spiegazione». Non tutti gli importi e non medico di famiglia, "
+           "HMO o Telmed, se non te lo chiedono. Una domanda breve alla fine."),
+    "en": ("Answer like a conversation, not a fact sheet: at most 4 sentences and 70 words. Only what was asked. "
+           "No line that starts with a term and a colon. Do not list every amount, or family-doctor, HMO or Telmed "
+           "models, unless asked. End with one short question."),
 }
 
 FR_RETRIEVAL_HINT ="franchise quote-part participation aux coûts année civile"
@@ -800,22 +811,38 @@ def _in_language(a: Answer, messages: list[dict], text: str) -> str:
 def answer(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Answer:
     a, messages = prepare(question, k, doc, **chat)
     if messages:
-        _finalize(a, _neutral(a, messages, _in_language(a, messages, llm.chat(messages, temperature=ANSWER_TEMPERATURE))))
+        _finalize(a, _fit(a, _neutral(a, messages, _in_language(a, messages, llm.chat(messages, temperature=ANSWER_TEMPERATURE))), chat))
     make_visual(a)
     return a
 
 
 def kids_trim(text: str, limit: int = 70) -> str:
-    """Kid mode: the model often ignores the 60-word limit. Keep whole sentences up to `limit` words and the
-    closing question, so a child gets a short answer (amounts come first in calculations, so they stay)."""
-    if len(text.split()) <= limit + 10:
+    """Keep whole sentences up to `limit` words and the closing question."""
+    return _keep_sentences(text, limit)
+
+
+def speak_trim(text: str, limit: int = 70) -> str:
+    """Adult answers: the model keeps writing a fact sheet after the 70-word line. Drop the extra sentences."""
+    return _keep_sentences(text, limit)
+
+
+def _fit(answer: Answer, text: str, chat: dict) -> str:
+    """Calculations keep their steps. Everything else stays short enough to say aloud."""
+    if answer.calculation or answer.bill:
+        return kids_trim(text) if chat.get("kids") else text
+    return kids_trim(text, 60) if chat.get("kids") else speak_trim(text)
+
+
+def _keep_sentences(text: str, limit: int) -> str:
+    if len(text.split()) <= limit + 8:
         return text
     sentences = re.split(r"(?<=[.!?])\s+", text.strip())
     kept, n = [], 0
     for sentence in sentences:
         if kept and n + len(sentence.split()) > limit:
             break
-        kept.append(sentence); n += len(sentence.split())
+        kept.append(sentence)
+        n += len(sentence.split())
     last = sentences[-1]
     if last.rstrip().endswith("?") and last not in kept:
         kept.append(last)
@@ -837,7 +864,7 @@ def answer_stream(question: str, k: int | None = None, doc: Document | None = No
         if len(text) > 12000:
             break
     text = _neutral(a, messages, _in_language(a, messages, text))
-    _finalize(a, kids_trim(text) if chat.get("kids") else text)
+    _finalize(a, _fit(a, text, chat))
     yield a
 
 
@@ -847,8 +874,10 @@ def _output_verdict(text: str, sources: list[dict]) -> str:
     if not settings.llm_configured:
         return "ok"
     verdict = guardrails.check_answer(text)
+    # The local checks above already passed. A down checker must not replace a finished answer
+    # with "Themenprüfung technisch nicht verfügbar".
     if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:
-        return verdict
+        return "ok"
     return "ok" if verdict == "ok" else "off_topic"
 
 

@@ -14,6 +14,14 @@ Official numbers in an answer are call links (`tel:`): 144, 112, 145, 143, 147, 
 +41 58 277 77 77, customer centre 0844 277 277. The help-menu rows and "Mit einer Person sprechen"
 dial those two CSS numbers.
 
+A phone on the public sslip.io link showed "Themenprüfung technisch nicht verfügbar" for
+"Unterschied zwischen Selbstbehalt und Franchise". That sentence is the topic-check call failing,
+not the "äh". A clear insurance or health question is now answered from the local rules when that
+call fails, and a finished answer is kept if only the output check is down. Not yet on the public link.
+
+Answers for a plain question are capped at about 70 words and 4 sentences, spoken like a conversation.
+The model was listing every amount plus Hausarzt, HMO and Telmed after a simple difference question.
+
 ## Status at a glance (2026-12-04)
 
 | Area | State |

@@ -528,6 +528,17 @@ def check_answer(text: str) -> str:
     return "scope_invalid"
 
 
+def _keyword_scope(q: str, document_question: bool) -> str | None:
+    """Local topic decision used offline, and when the live topic check cannot be reached."""
+    if RELATED.search(q):
+        return "related"
+    if DOMAIN.search(q) and q not in {"css", "insurance", "versicherung"}:
+        return "ok"
+    if document_question:
+        return "ok"
+    return None
+
+
 def check(question: str, has_document: bool = False, follow_up: bool = False,
           context: str | None = None) -> str:
     """Return a local safety verdict or an exact live scope decision."""
@@ -570,14 +581,17 @@ def check(question: str, has_document: bool = False, follow_up: bool = False,
     if settings.llm_configured:
         prefix = "Frage zu einer synthetischen Schweizer Versicherungsabrechnung: " if document_question else ""
         text = prefix + drop_vague_extras(privacy_safe_question(question))
-        return _ask_model(text, context) if context else _ask_model(text)
-    if RELATED.search(q):
-        return "related"
-    if DOMAIN.search(q) and q not in {"css", "insurance", "versicherung"}:
-        return "ok"
-    if document_question:
-        return "ok"
-    return "off_topic"
+        verdict = _ask_model(text, context) if context else _ask_model(text)
+        # A failed topic check must not hide a plain franchise / health question (the phone demo
+        # showed "Themenprüfung technisch nicht verfügbar" for "Unterschied Selbstbehalt und Franchise").
+        if verdict in CLASSIFIER_TECHNICAL_VERDICTS:
+            local = _keyword_scope(q, document_question)
+            if local:
+                logger.warning("Scope check unavailable; answering from the local topic rules")
+                return local
+        return verdict
+    local = _keyword_scope(q, document_question)
+    return local or "off_topic"
 
 
 def document_in_scope(text: str) -> bool:
