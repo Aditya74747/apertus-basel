@@ -15,6 +15,7 @@
   #full .i-shrink, body.full #full .i-grow { display:none; } body.full #full .i-shrink { display:block; }
   /* Full screen: same content, in a calm centred column. */
   /* Opened on its own in a browser tab: the same calm centred column, and a clear way back. */
+  .acts .hello-play { width:auto; display:inline-flex; align-items:center; gap:6px; padding:4px 10px; font-size:13px; }
   #home { display:none; }
   body.page #home { display:inline-flex; align-items:center; gap:6px; background:#0B3C5D; color:#fff; text-decoration:none;
                     font-size:13px; font-weight:600; padding:8px 14px; border-radius:18px; white-space:nowrap; }
@@ -545,6 +546,7 @@ function greet() {
   b.appendChild(chips);
   const row = document.createElement("div"); row.className = "acts";
   const play = document.createElement("button"); play.type = "button"; play.title = T.read; play.setAttribute("aria-label", T.read); play.innerHTML = ICON.read;
+  play.classList.add("hello-play"); play.insertAdjacentHTML("beforeend", `<span>${esc(T.read)}</span>`);
   play.onclick = sayHello; row.appendChild(play); b.appendChild(row);
   renderMemory(null);
 }
