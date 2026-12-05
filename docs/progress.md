@@ -279,3 +279,12 @@ when CUDA DLLs are missing.
   "Prototype · not an official CSS document". The CSS logo is drawn only if a file `local/css-logo.svg`
   or `.png` exists on the demo computer and the request is local, so it never reaches git or a share
   link (AGENTS.md: no CSS logo in the public UI). The picture prompt now states the core facts.
+
+### 2026-12-05 · Jiaqi + Claude · One summary picture at the end of the conversation
+- Asked by Jiaqi: no picture per answer; one infographic for the whole conversation at the end.
+  Triggers: the "Finish conversation" pill above the input (appears after the first answer), the
+  menu item, "Finish" in the voice call, and the first click on × after an answer.
+- `/api/summary` (`summary.py`): Apertus (VISUAL_MODEL) condenses the turns into panels; the last
+  calculation is drawn from `calculator.py` with the total; offline each question is a panel.
+  Personal-data turns are never kept. The sheet shows the board with the active penguin, plus
+  "Save picture", "Keep asking" and "New conversation".
