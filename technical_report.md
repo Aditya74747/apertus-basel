@@ -93,7 +93,7 @@ offers a human contact (CSS customer service) on every screen.
 
 **In development, the team used AI coding assistants** (Claude Code and OpenAI Codex) to write code, tests, the
 scraper, the evaluation scripts and this report. The rules for them are written down (`AGENTS.md`,
-`AI_COLLABORATION.md`):
+`archive/AI_COLLABORATION.md`):
 
 - Humans decide on scope and safety, and record their decisions in `docs/progress.md`.
 - Work happens on branches and is merged into `main` only through a reviewed pull request.
