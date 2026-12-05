@@ -401,7 +401,7 @@ def test_related_question_is_answered_warmly_not_refused(monkeypatch):
     a, messages = pipeline.prepare(SCREENSHOT_QUESTION, lang="en")
     assert a.intent == "related" and messages
     system = messages[0]["content"]
-    assert "KEINE Krankenkasse" in system and "Chatfenster" in system and "priminfo.admin.ch" in system
+    assert "KEINE Krankenkasse" in system and "im Chat eingegeben" in system and "priminfo.admin.ch" in system
 
 
 def test_related_offline_route_and_injection_still_blocked():
