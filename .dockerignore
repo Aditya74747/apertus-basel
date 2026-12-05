@@ -1,0 +1,18 @@
+# Only what the Dockerfile copies is needed; keep secrets and big local data out of the build context.
+.env
+.env.*
+!.env.example
+.git
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+build
+models
+scraper/data
+data from the providers
+data/*.wav
+data/*.mp3
+knowledge/corpus
+knowledge/chunks.jsonl
+docs/img

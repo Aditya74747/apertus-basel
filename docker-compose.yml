@@ -1,0 +1,16 @@
+# For a Docker engine node (e.g. Infomaniak Jelastic Cloud "deploy from compose repo") or any server:
+#   put a .env file with LLM_API_KEY and ELEVENLABS_API_KEY next to this file, then
+#   docker compose up -d --build
+# One replica only: conversations are kept in the app's memory.
+services:
+  voicebot:
+    build: .
+    image: css-voicebot
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP: ${APP:-ui}
+    ports:
+      - "80:7860"
