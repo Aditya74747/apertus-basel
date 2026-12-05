@@ -7,6 +7,8 @@ suggest something the bot cannot answer.
 
 from __future__ import annotations
 
+import re
+
 from .calculator import ADULT_FRANCHISES, CHILD_FRANCHISES, chf
 
 BANK = {
@@ -148,6 +150,24 @@ for _l in BANK:
         BANK[_l][_k] = BANK[_l]["off_topic"]
 
 
+# After "I'm injured, how do I get well?" (Jiaqi's dial-mode test, 2026-12-05): follow-ups about accident cover.
+INJURY = re.compile(r"injur|verletz|unfall|accident|bless|infortun|ferit|recover|wieder gesund|guerir|guérir|guarire",
+                    re.I)
+INJURY_FOLLOWUPS = {
+    "de": ["Wer zahlt nach einem Unfall, die Krankenkasse oder der Arbeitgeber?",
+           "Übernimmt die Grundversicherung Physiotherapie?",
+           "Was zahle ich selbst bei einer Arztrechnung von 500 Franken?"],
+    "fr": ["Qui paie après un accident, la caisse maladie ou l'employeur ?",
+           "L'assurance de base prend-elle en charge la physiothérapie ?",
+           "Combien je paie moi-même pour une facture médicale de 500 francs ?"],
+    "it": ["Chi paga dopo un infortunio, la cassa malati o il datore di lavoro?",
+           "L'assicurazione di base copre la fisioterapia?",
+           "Quanto pago io per una fattura medica di 500 franchi?"],
+    "en": ["Who pays after an accident, my health insurer or my employer?",
+           "Does basic insurance cover physiotherapy?",
+           "How much do I pay myself for a 500-franc doctor's bill?"],
+}
+
 NO_SUGGESTIONS = {"emergency", "poison", "self_harm"}  # nothing should distract from the phone number
 
 
@@ -155,6 +175,8 @@ def suggest(intent: str, lang: str, question: str = "", franchise: float | None 
             bill: float | None = None, n: int = 3, person: str | None = None) -> list[str]:
     if intent in NO_SUGGESTIONS:
         return []
+    if intent == "related" and INJURY.search(question or ""):
+        return INJURY_FOLLOWUPS.get(lang, INJURY_FOLLOWUPS["de"])[:n]
     bank = BANK.get(lang, BANK["de"])
     out: list[str] = []
     if intent == "calculate" and franchise is not None and bill is not None:

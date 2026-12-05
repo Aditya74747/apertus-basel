@@ -552,3 +552,4 @@ when CUDA DLLs are missing.
 - Dial mode shows two follow-up questions under the caption (tap to ask) and the voice offers one ("You could also ask me: …") unless the answer already ends with a question.
 - Transcripts are tidied (`asr.tidy`): Chinese punctuation (。，) becomes Western, stray CJK filler characters in a Latin sentence and "uh/äh" fillers are dropped.
 - Tests 306 pass, intents 10/10. Live answers to check on the Mac (needs the key).
+- Live check on the Mac (70B): injury questions now get warm answers in it/en/de; headache + pill still refused; capital of France refused with the new wording. Slips fixed in the prompt: the bot greeted the user with its own name ("Hello Klaus"), "dottora", "models lower the franchise" (they lower the premium), numbered list in a spoken answer. Injury answers now get accident follow-ups (`suggestions.INJURY_FOLLOWUPS`).
