@@ -1,7 +1,34 @@
-# Progress log
+## 2026-12-05 — Jiaqi: kinder healthcare answers
 
-Newest entries first. At the end of every task, add one: **who, date, what changed, what was measured,
-what is still open.** Keep it short; details belong in commits and in `docs/architecture.md`.
+Fetched `Aditya74747/apertus-basel` (`5b3af90`, fast-forward, 110 commits). Local UI stash left conflicts;
+upstream copies of the conflicted files were kept. `.env` stayed untracked.
+
+Answering rules: questions about the healthcare industry, symptoms, medicines and recovery are no longer
+refused (`guardrails.check` returns `related`). The model may give warm, general recovery suggestions.
+Emergencies (144/112), poisoning (145), self-harm (143/147) and prompt injection stay fixed refusals.
+Personal diagnosis and an exact dose stay out of the prompt. Live check: "Ich habe eine Erkältung. Was
+hilft zur Genesung?" → intent `related`, a warm answer (rest, fluids, pharmacy, family doctor, 144).
+Guardrail tests: 30 passed on the touched cases. Demo restarted on port 7860 from this checkout.
+
+Official numbers in an answer are call links (`tel:`): 144, 112, 145, 143, 147, CSS medical
++41 58 277 77 77, customer centre 0844 277 277. The help-menu rows and "Mit einer Person sprechen"
+dial those two CSS numbers.
+
+A phone on the public sslip.io link showed "Themenprüfung technisch nicht verfügbar" for
+"Unterschied zwischen Selbstbehalt und Franchise". That sentence is the topic-check call failing,
+not the "äh". A clear insurance or health question is now answered from the local rules when that
+call fails, and a finished answer is kept if only the output check is down. Not yet on the public link.
+
+Answers for a plain question are capped at about 70 words and 4 sentences, spoken like a conversation.
+The model was listing every amount plus Hausarzt, HMO and Telmed after a simple difference question.
+
+The model greeted the person as "Clarice". That name is removed unless they wrote it, and the prompt
+forbids inventing a first name. Claris and Claus are the penguins, not the person.
+
+Spoken "Francis" is read as Franchise. A sentence that still says Selbstbehalt is answered
+even if the topic check calls the messy transcript off-topic.
+
+While an answer is read aloud, the sentence being spoken is highlighted and follows the voice.
 
 ## Status at a glance (2026-12-04)
 

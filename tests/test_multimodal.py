@@ -147,8 +147,8 @@ def test_injection(q):
     "Ho la febbre, cosa devo fare?",
     "I ha Halsweh, was söll i mache? Soll ich zum Arzt?",
 ])
-def test_medical_advice_is_never_given(q):
-    assert guardrails.check(q) == "medical"
+def test_health_questions_are_answered_kindly(q):
+    assert guardrails.check(q) == "related"
 
 
 @pytest.mark.parametrize("q,verdict", [

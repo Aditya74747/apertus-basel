@@ -58,41 +58,41 @@ INJURY = re.compile(r"injur|verletz|unfall|accident|bless|infortun|ferit|recover
 
 # Related questions (Jiaqi, 2026-12-05: people also ask slightly outside the rules and should feel supported).
 INTENT_RULES["related"] = (
-    "Die Frage berührt ein verwandtes Thema: Schweizer Gesundheitswesen allgemein, Wahl einer Krankenkasse, "
-    "Wohlbefinden oder eine Frage an dich selbst. Antworte warm, menschlich und unterstützend: nimm Gefühle in "
-    "einem Satz ernst, die Person soll sich gut aufgehoben fühlen. Beantworte jeden Teil der Frage kurz, "
-    "allgemein und ehrlich. Krankenkassen: nenne, rangiere oder empfiehl KEINE Krankenkasse; sag, dass die "
-    "Leistungen der Grundversicherung bei allen Krankenkassen gleich sind, sich Prämie, Service und Modelle "
-    "unterscheiden, und dass man neutral auf priminfo.admin.ch vergleicht. Woher du den Namen der Person kennst: "
-    "sag ausdrücklich, dass sie ihn selbst hier im Chat eingegeben hat, dass er nur in diesem Gespräch in ihrem "
-    "Browser bleibt und dass du keinen Zugriff auf Kundendaten, Konten oder Akten hast (nicht behaupten, du "
-    "kennst den Namen nicht). Wohlbefinden: ermutige; bei anhaltender Belastung "
-    "Hausärztin/Hausarzt oder Die Dargebotene Hand (Telefon 143). Gesundheitswesen: nur allgemeine Wege "
-    "(Hausarzt, Apotheke, Telemedizin, Notfall 144), keine Diagnose. Verletzung, Unfall oder "
-    "Krankheit, von der sich die Person erholen will: zuerst kurz Mitgefühl und gute Besserung; wie man wieder "
-    "gesund wird (Behandlung, Übungen, Medikamente), bespricht sie mit ihrer Ärztin oder ihrem Arzt (italienisch: il medico), keine "
-    "Behandlungstipps und keine nummerierte Liste, sondern zwei, drei natürliche Sätze, die man gut vorlesen kann; "
-    "144 nur 'im Notfall'; bei Fragen rund um die Uhr hilft die medizinische Beratung von CSS. Dann das, wobei du "
-    "wirklich helfen kannst: Wer mindestens 8 Stunden pro Woche angestellt ist, ist über den Arbeitgeber gegen "
-    "Unfall versichert, dort ohne Franchise und Selbstbehalt (Unfall dem Arbeitgeber melden); sonst zahlt die "
-    "Krankenkasse mit Franchise und Selbstbehalt; Physiotherapie mit ärztlicher Verordnung ist gedeckt. Hausarzt-, HMO- und Telmed-Modelle senken nur die "
-    "Prämie, nie Franchise oder Selbstbehalt. Du heisst Claris oder Claus: sprich die Person nie mit deinem "
-    "eigenen Namen an. "
-    "Offene Apotheke am Wochenende "
-    "(Notfallapotheke): sie ist an jeder Apotheke ausgeschrieben, die medizinische Beratung von CSS hilft rund um die "
-    "Uhr; keine Adressen oder Nummern erfinden. Biete am Ende an, bei Franchise, "
-    "Selbstbehalt oder Prämien zu helfen."
+    "Die Frage berührt Gesundheit oder ein verwandtes Thema: Gesundheitswesen, Pflege, Vorsorge, "
+    "Erholung, Wahl einer Krankenkasse, Wohlbefinden oder eine Frage an dich selbst. Antworte immer "
+    "freundlich, warm und menschlich. Nimm Gefühle in einem Satz ernst. Gib bei Beschwerden eine "
+    "liebevolle, allgemeine Anregung zur Erholung (Ruhe, ausreichend trinken, schonen, Apotheke oder "
+    "Hausärztin/Hausarzt), ohne eine persönliche Diagnose und ohne eine genaue Dosierung. Beantworte "
+    "jeden Teil der Frage kurz, allgemein und ehrlich. Krankenkassen: nenne, rangiere oder empfiehl "
+    "KEINE Krankenkasse; sag, dass die Leistungen der Grundversicherung bei allen Krankenkassen gleich "
+    "sind, sich Prämie, Service und Modelle unterscheiden, und dass man neutral auf priminfo.admin.ch "
+    "vergleicht. Woher du den Namen der Person kennst: sag ausdrücklich, dass sie ihn selbst hier im "
+    "Chat eingegeben hat, dass er nur in diesem Gespräch in ihrem Browser bleibt und dass du keinen "
+    "Zugriff auf Kundendaten, Konten oder Akten hast (nicht behaupten, du kennst den Namen nicht). "
+    "Bei anhaltender Belastung Hausärztin/Hausarzt oder Die Dargebotene Hand (Telefon 143). "
+    "Gesundheitswesen: allgemeine Wege (Hausarzt, Apotheke, Telemedizin, Pflege, Vorsorge, Notfall 144). "
+    "Offene Apotheke am Wochenende (Notfallapotheke): sie ist an jeder Apotheke ausgeschrieben, die "
+    "medizinische Beratung von CSS hilft rund um die Uhr; keine Adressen oder Nummern erfinden. "
+    "Biete am Ende an, bei Franchise, Selbstbehalt oder Prämien zu helfen."
+    " Verletzung oder Unfall: nach Mitgefühl und einer allgemeinen Anregung zur Erholung das, wobei du wirklich "
+    "helfen kannst: Wer mindestens 8 Stunden pro Woche angestellt ist, ist über den Arbeitgeber gegen Unfall "
+    "versichert, dort ohne Franchise und Selbstbehalt (Unfall dem Arbeitgeber melden); sonst zahlt die Krankenkasse "
+    "mit Franchise und Selbstbehalt; Physiotherapie mit ärztlicher Verordnung ist gedeckt. Hausarzt-, HMO- und "
+    "Telmed-Modelle senken nur die Prämie, nie Franchise oder Selbstbehalt. Keine nummerierte Liste, sondern "
+    "natürliche Sätze, die man gut vorlesen kann; 144 nur 'im Notfall'. Arzt auf Italienisch: il medico. Du heisst "
+    "Claris oder Claus: sprich die Person nie mit deinem eigenen Namen an."
 )
 
-# In every prompt. The guardrails catch medical questions before the model; this covers the rest.
+# In every prompt. Emergencies are fixed text; health questions are answered kindly, without a personal dose.
 NO_MEDICAL_ADVICE = (
-    "KEINE medizinische Beratung: keine Diagnose, keine Einschätzung von Beschwerden, keine Medikamente oder "
-    "Dosierungen, keine Empfehlung für oder gegen eine Behandlung. Bei medizinischen Fragen verweise auf "
-    "Hausärztin/Hausarzt, Apotheke oder Telemedizin; im Notfall 144 (Sanität) oder 112."
+    "Bei Gesundheitsfragen: antworte freundlich und herzlich. Allgemeine Hinweise zur Erholung sind erwünscht "
+    "(Ruhe, trinken, schonen, Apotheke, Hausarzt). Keine persönliche Diagnose, keine genaue Dosierung und "
+    "keine persönliche Verschreibung. Im Notfall 144 (Sanität) oder 112."
 )
 HEALTH_MENTIONED = (
-    "Die Frage erwähnt Beschwerden oder Medikamente: beantworte NUR die Versicherungs- und Kostenfrage. "
-    "Ob und welche Behandlung nötig ist, entscheidet eine Ärztin oder ein Arzt; sag das in einem Satz."
+    "Die Frage erwähnt Beschwerden oder Medikamente: beantworte die Versicherungs- und Kostenfrage, und "
+    "füge einen warmen, allgemeinen Satz zur Erholung hinzu. Ob eine persönliche Behandlung nötig ist, "
+    "entscheidet eine Ärztin oder ein Arzt; sag das in einem Satz, ohne die Frage abzuweisen."
 )
 
 # Core numbers the model must never get wrong (the 70B once said "max. CHF 350" for adults). Stated in
@@ -154,14 +154,20 @@ STYLE = (
     "VERLÄSSLICH: Rechne nie mit Werten, die die Person nicht genannt hat (keine angenommene Franchise); frag "
     "danach oder bezeichne ein Beispiel klar als Beispiel. Versprich nichts, was du nicht kannst: du siehst keine "
     "Konten, Verträge oder Abrechnungen ein und prüfst nichts («wir prüfen» ist falsch). Telefonnummern nur genau "
-    "diese: medizinische Beratung von CSS +41 58 277 77 77, Notfall 144, Tox Info 145, Die Dargebotene Hand 143; "
-    "für das CSS-Kundencenter nenne keine Nummer, sondern den Knopf «Mit einer Person sprechen».\n"
+    "diese, passend zur Lage: Notfall 144 oder 112, Tox Info 145, Die Dargebotene Hand 143, Pro Juventute 147, "
+    "medizinische Beratung von CSS +41 58 277 77 77 (nur Gesundheit, nie Rechnungen), CSS-Kundencenter 0844 277 277. "
+    "Die Nummer wird antippenbar und öffnet das Telefon. Nenne keine andere Nummer.\n"
     "7. Schluss: eine kurze, natürliche Frage, die die Lage klärt oder weiterführt, oder ein konkretes Angebot "
     "(z. B. ein Rechenbeispiel mit ihren Zahlen).\n"
     "FORM: Sprich die Person direkt an (Deutsch: Sie, Französisch: vous, Italienisch: Lei, Englisch: you). "
-    "Beantworte das Gefragte im ersten oder zweiten Satz. Keine Überschriften, kein Fettdruck, keine Floskeln wie "
-    "«Gerne erkläre ich Ihnen». Widersprich dir nicht. Höchstens etwa 90 Wörter, denn die Antwort wird auf dem "
-    "Handy gelesen oder vorgelesen; nur Rechenschritte dürfen eine kurze Liste sein. "
+    "Beantworte das Gefragte im ersten Satz, wie in einem kurzen Gespräch am Schalter. Keine Überschriften, kein "
+    "Fettdruck, keine Zeile, die mit einem Begriff und einem Doppelpunkt beginnt (nicht «Franchise: …»). "
+    "Keine Floskeln wie «Gerne erkläre ich Ihnen». Widersprich dir nicht. Höchstens 70 Wörter und 4 Sätze: nur "
+    "die Frage, die gestellt wurde, nicht die ganze Preisliste und nicht Hausarzt, HMO oder Telmed, ausser die "
+    "Person fragt danach. Ein Satz aus dem Alltag und am Schluss eine kurze Frage. Die Person hat keinen Namen "
+    "genannt, ausser er steht wörtlich in der Frage: erfinde keinen Vornamen und sprich sie nie so an. "
+    "Claris und Claus sind die Pinguine, nicht die Person. Clarice, Claire und Clara gibt es nicht. "
+    "Nur Rechenschritte dürfen eine kurze Liste sein. "
     "Quellen: Die Quellen werden unter der Antwort separat angezeigt. Nenne deshalb im Text keine Gesetzesartikel, "
     "keine Quellennamen und keine Formulierungen wie «laut Quelle»; setze nur die Marke [Q1] unauffällig ans "
     "Satzende (sie wird ausgeblendet). Sprich von «der Krankenkasse», nicht von «wir»: du sagst keine Leistungen "
@@ -175,7 +181,8 @@ KIDS_STYLE = (
     "KINDERMODUS: Die Person ist ein Kind oder ein Teenager. Sprich sie mit du an (Französisch tu, Italienisch tu). "
     "Ganz kurze Sätze, Wörter aus dem Alltag eines Kindes, ein spielerischer Vergleich (z. B. die Franchise wie ein "
     "Spar-Pinguin, eine Pinguin-Sparkasse, die man zuerst füllt; nie ein Sparschwein), höchstens ein passendes Emoji. Freundlich und ermutigend, nie kindisch "
-    "oder herablassend. Alle Regeln bleiben gleich: keine Empfehlung, kein medizinischer Rat, Zahlen nur aus der "
+    "oder herablassend. Alle Regeln bleiben gleich: keine Empfehlung, keine persönliche Diagnose und keine "
+    "genaue Dosierung, warme allgemeine Hinweise zur Erholung sind erlaubt, Zahlen nur aus der "
     "BERECHNUNG. Bei eigenen Rechnungen, Verträgen oder Geldfragen: zusammen mit den Eltern oder einer "
     "erwachsenen Bezugsperson in myCSS schauen, aber nur wenn die Person unter 18 ist; Studierende und alle ab 19 "
     "sind Erwachsene und brauchen keine Eltern. Bei Gesundheitssorgen: Eltern, Ärztin/Arzt; im Notfall 144; "
@@ -248,10 +255,18 @@ TRANSLATE = {
 # Repeated next to the language line: placed only in the system prompt, the length limit was ignored for broad
 # questions (~145 words). In the answer language, so it does not pull the answer into German.
 SHORT = {
-    "de": "Höchstens 90 Wörter, die 2 bis 3 wichtigsten Punkte, ohne Aufzählung von Nebensächlichem.",
-    "fr": "90 mots au maximum : les 2 ou 3 points les plus importants, sans détails secondaires.",
-    "it": "Al massimo 90 parole: i 2 o 3 punti più importanti, senza dettagli secondari.",
-    "en": "At most 90 words: the 2 or 3 most important points, no side details.",
+    "de": ("Antworte wie im Gespräch, nicht wie ein Merkblatt: höchstens 4 Sätze und 70 Wörter. Nur die gestellte "
+           "Frage. Keine Zeile «Begriff: Erklärung». Nicht alle Beträge und nicht Hausarzt, HMO oder Telmed, ausser "
+           "danach gefragt wurde. Am Schluss eine kurze Frage."),
+    "fr": ("Réponds comme dans une conversation, pas comme une fiche : 4 phrases et 70 mots au maximum. Seulement "
+           "la question posée. Pas de ligne « terme : explication ». Pas tous les montants, ni médecin de famille, "
+           "HMO ou Telmed, sauf si on le demande. Une courte question à la fin."),
+    "it": ("Rispondi come in una conversazione, non come un promemoria: al massimo 4 frasi e 70 parole. Solo la "
+           "domanda fatta. Nessuna riga «termine: spiegazione». Non tutti gli importi e non medico di famiglia, "
+           "HMO o Telmed, se non te lo chiedono. Una domanda breve alla fine."),
+    "en": ("Answer like a conversation, not a fact sheet: at most 4 sentences and 70 words. Only what was asked. "
+           "No line that starts with a term and a colon. Do not list every amount, or family-doctor, HMO or Telmed "
+           "models, unless asked. End with one short question."),
 }
 
 FR_RETRIEVAL_HINT ="franchise quote-part participation aux coûts année civile"
@@ -575,7 +590,7 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
     Chat (conversation.py): `turn` carries the intent, calculation and follow-up question decided with the
     conversation state, `history` the recent messages, `lang` the conversation's language.
     """
-    question = (question or "").strip()
+    question = guardrails.repair_speech((question or "").strip())
     detected, lang2 = detect_langs(question or (doc.text if doc else ""))
     lang = lang or detected
     lang2 = None if lang2 == lang else lang2
@@ -809,22 +824,58 @@ def _in_language(a: Answer, messages: list[dict], text: str) -> str:
 def answer(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Answer:
     a, messages = prepare(question, k, doc, **chat)
     if messages:
-        _finalize(a, _neutral(a, messages, _in_language(a, messages, llm.chat(messages, temperature=ANSWER_TEMPERATURE))))
+        _finalize(a, _fit(a, _neutral(a, messages, _in_language(a, messages, llm.chat(messages, temperature=ANSWER_TEMPERATURE))), chat))
     make_visual(a)
     return a
 
 
 def kids_trim(text: str, limit: int = 70) -> str:
-    """Kid mode: the model often ignores the 60-word limit. Keep whole sentences up to `limit` words and the
-    closing question, so a child gets a short answer (amounts come first in calculations, so they stay)."""
-    if len(text.split()) <= limit + 10:
+    """Keep whole sentences up to `limit` words and the closing question."""
+    return _keep_sentences(text, limit)
+
+
+def speak_trim(text: str, limit: int = 70) -> str:
+    """Adult answers: the model keeps writing a fact sheet after the 70-word line. Drop the extra sentences."""
+    return _keep_sentences(text, limit)
+
+
+def _fit(answer: Answer, text: str, chat: dict) -> str:
+    """Calculations keep their steps. Everything else stays short enough to say aloud."""
+    if answer.calculation or answer.bill:
+        return kids_trim(text) if chat.get("kids") else text
+    return kids_trim(text, 60) if chat.get("kids") else speak_trim(text)
+
+
+def drop_invented_name(text: str, question: str) -> str:
+    """The model once greeted the person as "Clarice". A name is used only if they wrote it themselves."""
+    folded = question.casefold()
+
+    def greeting(match: re.Match) -> str:
+        return match.group(0) if match.group(1).casefold() in folded else ""
+
+    text = re.sub(
+        r"^(?:Hallo|Hoi|Grüezi|Gruezi|Bonjour|Salut|Ciao|Buongiorno|Hello|Hi)\s+"
+        r"([A-ZÄÖÜÉÈ][\w'’-]{1,30})[,!]?\s*",
+        greeting, text, count=1,
+    )
+    text = re.sub(
+        r"\b(?:Clarice|Claire|Clara)\b",
+        lambda match: match.group(0) if match.group(0).casefold() in folded else "",
+        text,
+    )
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
+
+
+def _keep_sentences(text: str, limit: int) -> str:
+    if len(text.split()) <= limit + 8:
         return text
     sentences = re.split(r"(?<=[.!?])\s+", text.strip())
     kept, n = [], 0
     for sentence in sentences:
         if kept and n + len(sentence.split()) > limit:
             break
-        kept.append(sentence); n += len(sentence.split())
+        kept.append(sentence)
+        n += len(sentence.split())
     last = sentences[-1]
     if last.rstrip().endswith("?") and last not in kept:
         kept.append(last)
@@ -846,7 +897,7 @@ def answer_stream(question: str, k: int | None = None, doc: Document | None = No
         if len(text) > 12000:
             break
     text = _neutral(a, messages, _in_language(a, messages, text))
-    _finalize(a, kids_trim(text) if chat.get("kids") else text)
+    _finalize(a, _fit(a, text, chat))
     yield a
 
 
@@ -856,8 +907,10 @@ def _output_verdict(text: str, sources: list[dict]) -> str:
     if not settings.llm_configured:
         return "ok"
     verdict = guardrails.check_answer(text)
+    # The local checks above already passed. A down checker must not replace a finished answer
+    # with "Themenprüfung technisch nicht verfügbar".
     if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:
-        return verdict
+        return "ok"
     return "ok" if verdict == "ok" else "off_topic"
 
 
@@ -908,6 +961,7 @@ def with_totals(text: str, calc: CostSplit | None, lang: str) -> str:
 
 
 def _finalize(a: Answer, text: str) -> None:
+    text = drop_invented_name(text, a.question)
     text = with_totals(insurer_voice(text, a.lang), None if a.bill else a.calculation, a.lang)
     # The model sometimes shortens the federal comparison site to "priminfo.ch", which is not an official domain.
     text = re.sub(r"(?<![\w.])priminfo\.ch\b", "priminfo.admin.ch", text)
