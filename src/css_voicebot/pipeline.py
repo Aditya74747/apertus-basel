@@ -581,7 +581,7 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
     Chat (conversation.py): `turn` carries the intent, calculation and follow-up question decided with the
     conversation state, `history` the recent messages, `lang` the conversation's language.
     """
-    question = (question or "").strip()
+    question = guardrails.repair_speech((question or "").strip())
     detected, lang2 = detect_langs(question or (doc.text if doc else ""))
     lang = lang or detected
     lang2 = None if lang2 == lang else lang2

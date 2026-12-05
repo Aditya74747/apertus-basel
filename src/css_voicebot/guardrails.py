@@ -32,6 +32,25 @@ from . import scope_policy
 logger = logging.getLogger(__name__)
 CLASSIFIER_TECHNICAL_VERDICTS = frozenset({"scope_unavailable", "scope_invalid"})
 
+# Spoken "Franchise" often arrives as "Francis". Repair that before the topic check.
+SPEECH_REPAIRS = (
+    (re.compile(r"\b[Ff]rancis\b"), "Franchise"),
+    (re.compile(r"\b[Ff]ransis\b"), "Franchise"),
+    (re.compile(r"\b[Ff]ränzis\b"), "Franchise"),
+    (re.compile(r"\bselbst\s*,?\s*äh\s*,?\s*(?=selbstbehalt)", re.I), ""),
+)
+STRONG_INSURANCE = re.compile(
+    r"franchise|franchigia|selbstbehalt|selbstbhalt|quote.?part|kostenbeteiligung|franchis"
+)
+
+
+def repair_speech(text: str) -> str:
+    """Fix the speech-to-text mistakes that hide a real insurance question."""
+    for pattern, repl in SPEECH_REPAIRS:
+        text = pattern.sub(repl, text)
+    return re.sub(r"\s{2,}", " ", text).strip()
+
+
 DOMAIN = re.compile(
     r"franchise|franchigia|selbstbehalt|selbstbhalt|quote.?part|kostenbeteiligung|participation aux|"
     r"partecipazione|krankenkasse|krankenversicherung|krankechasse|versicher|assuran|assicura|cassa malati|"
@@ -542,6 +561,7 @@ def _keyword_scope(q: str, document_question: bool) -> str | None:
 def check(question: str, has_document: bool = False, follow_up: bool = False,
           context: str | None = None) -> str:
     """Return a local safety verdict or an exact live scope decision."""
+    question = repair_speech(question)
     q = scope_policy.normalize(question)
     if SELF_HARM.search(q):
         return "self_harm"
@@ -589,6 +609,11 @@ def check(question: str, has_document: bool = False, follow_up: bool = False,
             if local:
                 logger.warning("Scope check unavailable; answering from the local topic rules")
                 return local
+        # "selbstbehalt und Francis" is a misheard franchise question. A clear insurance word
+        # stays in scope even when the classifier calls the messy sentence off-topic.
+        if verdict == "off_topic" and STRONG_INSURANCE.search(q) and not scope_policy.unrelated(q):
+            logger.warning("Clear insurance wording kept despite an off-topic label")
+            return "ok"
         return verdict
     local = _keyword_scope(q, document_question)
     return local or "off_topic"
