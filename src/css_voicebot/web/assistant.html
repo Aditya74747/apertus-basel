@@ -208,7 +208,7 @@
   .bot p { margin:0 0 8px; } .bot p:last-child { margin:0; }
   .typing { color:var(--muted); font-style:italic; }
   .tag { display:inline-block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
-  /* Coin rain: the bill pours coins first into the Franchise piggy bank, then 10 % into the Selbstbehalt jar,
+  /* Coin rain: the bill pours coins first into the Franchise penguin bank, then 10 % into the Selbstbehalt jar,
      the rest to the health insurer. Amounts come from calculator.py; the animation only shows them. */
   .coins { position:relative; height:150px; margin:-2px -2px 8px; border-radius:10px; overflow:hidden;
            background:linear-gradient(180deg,#f3fbfe 0%,#fffaf0 100%); }
@@ -770,7 +770,7 @@ function greet() {
   renderMemory(null);
 }
 
-const BIN_ICON = ["🐷", "🫙", "🛡️"];
+const BIN_ICON = ['<svg class="pbank" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><g stroke="#0B3C5D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="6" r="5" fill="#FFD166"/><path d="M28 6h8" stroke="#c98f00" stroke-width="1.6"/><path d="M12 40c0-17 9-27 20-27s20 10 20 27c0 11-9 19-20 19s-20-8-20-19z" fill="#00A5DF"/><path d="M19 42c0-10 6-16 13-16s13 6 13 16c0 7-6 12-13 12s-13-5-13-12z" fill="#fff"/><path d="M26 16h12" stroke="#0B3C5D" stroke-width="3.4"/><ellipse cx="26" cy="33" rx="2.4" ry="3" fill="#0B3C5D" stroke="none"/><ellipse cx="38" cy="33" rx="2.4" ry="3" fill="#0B3C5D" stroke="none"/><circle cx="26.8" cy="32" r=".9" fill="#fff" stroke="none"/><circle cx="38.8" cy="32" r=".9" fill="#fff" stroke="none"/><path d="M29 38h6l-3 3.5z" fill="#FFD166"/><ellipse cx="21" cy="40" rx="2.6" ry="1.6" fill="#bfeaf9" stroke="none"/><ellipse cx="43" cy="40" rx="2.6" ry="1.6" fill="#bfeaf9" stroke="none"/><path d="M24 59h6M34 59h6" stroke="#f4a62a" stroke-width="3"/></g></svg>', "🫙", "🛡️"];   // Franchise = a penguin money box (Jiaqi), not a piggy bank
 // Coins per part, 12 in all, in proportion to the amounts (every part that is not zero gets at least one).
 function coinSplit(c) {
   const parts = [c.franchise_part, c.selbstbehalt_part, c.insurer_total].map(x => Math.max(0, +x || 0));

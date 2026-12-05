@@ -100,11 +100,12 @@ DRAW: dict[str, str] = {
         f'<rect x="20" y="13" width="24" height="11" rx="2" fill="{SKY}"/>'
         + "".join(f'<rect x="{x}" y="{y}" width="6" height="5" rx="1.5" fill="{BLUE if (x, y) == (38, 47) else NAVY}" stroke="none"/>'
                   for x in (20, 29, 38) for y in (31, 39, 47))),
+    # A penguin money box (Jiaqi, 2026-12-05: "why a piggy bank, not a penguin bank?"); the key stays "piggybank".
     "piggybank": (
-        f'<ellipse cx="31" cy="36" rx="21" ry="16" fill="{PINK}"/><path d="M19 23l-2-8 9 5" fill="{PINK}"/>'
-        f'<rect x="49" y="31" width="9" height="9" rx="3" fill="{PINK}"/><path d="M20 49v7M38 49v7"/>'
-        f'<path d="M26 26h10"/><circle cx="43" cy="31" r="1.8" fill="{NAVY}" stroke="none"/>'
-        f'<circle cx="31" cy="11" r="6" fill="{YELLOW}"/>'),
+        f'<ellipse cx="32" cy="38" rx="19" ry="21" fill="{BLUE}"/><ellipse cx="32" cy="42" rx="12" ry="15" fill="{PAPER}"/>'
+        f'<circle cx="26" cy="29" r="2.2" fill="{NAVY}" stroke="none"/><circle cx="38" cy="29" r="2.2" fill="{NAVY}" stroke="none"/>'
+        f'<path d="M29 34l3 4 3-4z" fill="{YELLOW}"/><path d="M24 59h6M34 59h6" stroke="{YELLOW}" stroke-width="3"/>'
+        f'<path d="M27 19h10" stroke-width="3"/><circle cx="32" cy="9" r="6" fill="{YELLOW}"/>'),
     "clock": (
         f'<circle cx="32" cy="33" r="23" fill="{PAPER}"/><path d="M32 20v13l9 6" stroke="{BLUE}" stroke-width="4"/>'
         f'<path d="M12 12l6 5M52 12l-6 5"/>'),
@@ -142,7 +143,7 @@ EMOJI = {
     "💰": "money", "🧾": "bill", "🩺": "doctor", "🏥": "hospital", "📅": "calendar", "🛡️": "shield",
     "⚖️": "scale", "📜": "law", "💡": "idea", "⚠️": "warning", "📞": "phone", "👤": "person",
     "👨‍👩‍👧": "family", "🧒": "child", "💊": "pill", "📊": "chart", "✅": "check", "❓": "question",
-    "🇨🇭": "swiss", "🏛️": "insurance", "🧮": "calculator", "🐷": "piggybank", "⏰": "clock", "🔒": "lock",
+    "🇨🇭": "swiss", "🏛️": "insurance", "🧮": "calculator", "🐷": "piggybank", "🐧": "piggybank", "⏰": "clock", "🔒": "lock",
     "🔎": "search", "🤝": "handshake", "📄": "document", "💯": "percent", "🛑": "stop", "❤️": "heart",
     "🚨": "emergency", "🚑": "emergency", "🆘": "emergency", "☠️": "poison", "💬": "talk",
 }

@@ -537,3 +537,5 @@ when CUDA DLLs are missing.
   300–2500, child 0–600), drag the year's medical costs 0–10'000, and the split updates live, with a
   "cap reached" note. Numbers from `calculator.py` via `GET /api/whatif` (no LLM, nothing stored). Costs only,
   no premiums, so it shows how the rules work and never which franchise is better (no recommendation).
+- Jiaqi: "Why a piggy bank, not a penguin bank?" The Franchise bin is now a penguin money box (coin slot on its
+  head), in the coin rain and in the sketchnote patch; kid mode says "Spar-Pinguin" instead of "Sparschwein".
