@@ -1,14 +1,15 @@
 """Make the ~2-minute 1080p demo video for CS twins (Claris & Claus).
 
 The storyboard:
-  1. "CS" in white on blue
-  2. "CS twin", then "CSS twin" with the two S underlined (two S = two twins)
+  1. "CSS" in white on CSS navy (colours of css.ch)
+  2. the two S light up as the twins (underlined), then "CSS twin"
   3. the penguins: "Hey, I'm Claris" / "Hey, I'm Claus"
   4. "We are CS twins. We are here to help you and make sure you feel great.
      Ask us anything about your health insurance."
   5. product demo, chat, in a phone frame
   6. product demo, call (voice mode), in a phone frame
-  7. the end-of-chat summary picture, then an outro
+  7. end of the chat: the summary sheet in the phone, next to the user's own bill as one picture
+  8. outro
 
 Steps 5-7 are the REAL app, recorded in headless Microsoft Edge (Playwright + the Chrome DevTools
 screencast). The mic is fed with a synthetic ElevenLabs recording, so the whole stack runs for real:
@@ -51,14 +52,21 @@ OUT = ROOT / "video" / "out"
 sys.path.insert(0, str(ROOT / "src"))
 
 W, H, FPS = 1920, 1080, 30
-BLUE = (0, 84, 166)          # calm insurance blue
-BLUE_DARK = (0, 46, 105)
+# Colours of css.ch (read from the live page's computed styles): navy #00327D is the brand colour,
+# #00A4E0 the cyan of the header, #0078BB the link blue, #4D70A4 the secondary blue, #F2F2ED the sand.
+BLUE = (0, 50, 125)          # CSS navy; also the backdrop the penguins are recorded on
+BLUE_DARK = (0, 26, 70)
 WHITE = (255, 255, 255)
-ACCENT = (255, 196, 61)      # warm yellow for the underline
+ACCENT = (0, 164, 224)       # CSS cyan
+LINK = (0, 120, 187)
+MID = (77, 112, 164)
+SAND = (242, 242, 237)
 
 # The call-demo question: Swiss German, synthetic voice (ElevenLabs), from data/.
 CALL_AUDIO = ROOT / "data" / "elevenlabs synthetic data" / "ElevenLabs_audio_elevenlabs-v4_Mini Franchise _2026-12-05T08_14_05.mp3"
-CHAT_Q1 = "Meine Franchise ist 300 Franken und ich habe eine Rechnung von 1000 Franken. Was muss ich selber zahlen?"
+CHAT_Q1 = ("Ich bin Studentin und habe die Franchise 1500 Franken. Dieses Jahr habe ich schon 1200 Franken "
+           "selber bezahlt. Jetzt kam eine Rechnung über 900 Franken. Wie viel muss ich noch zahlen?")
+CHAT_CASE = {"bill": 900.0, "franchise": 1500.0, "paid": 1200.0}   # the numbers in CHAT_Q1
 CHAT_Q2 = "Welche Franchise empfehlen Sie mir?"
 VO_LINES = [  # (key, penguin, text): English voice-over for the title cards
     ("hey_claris", "claris", "Hey, I'm Claris!"),
@@ -400,53 +408,103 @@ async def capture_penguins(base: str, channel: str) -> None:
 
 
 # ---------------------------------------------------------------------------------------- drawing
+# Everything is drawn on numpy frames (H x W x 3, uint8). The background is a slow "aurora": soft blue
+# and cyan lights drifting over deep blue, computed small and scaled up, so every scene feels alive.
 
 def lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * t
 
 
+def clamp01(t: float) -> float:
+    return min(1.0, max(0.0, t))
+
+
 def ease(t: float) -> float:
-    t = min(1.0, max(0.0, t))
-    return 1 - (1 - t) ** 3
+    return 1 - (1 - clamp01(t)) ** 3
 
 
-def background() -> Image.Image:
-    """Blue gradient with two soft lights (the twins), for the app scenes."""
-    g = np.linspace(0, 1, H)[:, None, None]
-    arr = (np.array(BLUE)[None, None, :] * (1 - g) + np.array(BLUE_DARK)[None, None, :] * g)
-    img = Image.fromarray(np.repeat(arr, W, axis=1).astype(np.uint8), "RGB")
-    glow = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(glow)
-    d.ellipse((-300, -250, 700, 750), fill=40)
-    d.ellipse((1250, 400, 2250, 1400), fill=30)
-    glow = glow.filter(ImageFilter.GaussianBlur(120))
-    return Image.composite(Image.new("RGB", (W, H), (60, 140, 230)), img, glow)
+def ease_back(t: float, s: float = 1.7) -> float:
+    """Ease out with a little overshoot (pops)."""
+    t = clamp01(t) - 1
+    return 1 + t * t * ((s + 1) * t + s)
 
 
-_BG: dict[str, Image.Image] = {}
+AW, AH = 320, 180
+_YY, _XX = np.mgrid[0:AH, 0:AW].astype(np.float32)
+_YY /= AH
+_XX /= AW
+_TOP, _BOTTOM = np.array((0, 50, 125), np.float32), np.array((0, 22, 62), np.float32)
+_BASE = _TOP * (1 - _YY[..., None]) + _BOTTOM * _YY[..., None]
+_VIGNETTE = 1 - 0.42 * (((_XX - 0.5) * 1.3) ** 2 + (_YY - 0.5) ** 2)
 
 
-def bg(flat: bool = False) -> Image.Image:
-    """Title cards are flat blue (as in the storyboard); app scenes use the gradient."""
-    key = "flat" if flat else "grad"
-    if key not in _BG:
-        _BG[key] = Image.new("RGB", (W, H), BLUE) if flat else background()
-    return _BG[key].copy()
+def aurora(t: float, calm: float = 1.0) -> np.ndarray:
+    img = _BASE.copy()
+    lights = [(LINK, 0.25 + 0.09 * math.sin(t * 0.23), 0.32 + 0.12 * math.cos(t * 0.19), 0.30, 0.80),
+              (ACCENT, 0.76 + 0.08 * math.cos(t * 0.21 + 1), 0.72 + 0.10 * math.sin(t * 0.17), 0.26, 0.55),
+              (MID, 0.55 + 0.12 * math.sin(t * 0.13 + 2), 0.10 + 0.07 * math.cos(t * 0.29), 0.22, 0.50)]
+    for col, cx, cy, r, k in lights:
+        g = np.exp(-(((_XX - cx) * 16 / 9) ** 2 + (_YY - cy) ** 2) / (2 * r * r)) * k * calm
+        img += (np.array(col, np.float32) - img) * g[..., None]
+    img *= _VIGNETTE[..., None]
+    return cv2.resize(np.clip(img, 0, 255).astype(np.uint8), (W, H), interpolation=cv2.INTER_CUBIC)
+
+
+def blend(base: np.ndarray, rgba: np.ndarray, x: int, y: int, alpha: float = 1.0) -> np.ndarray:
+    """Alpha-composite an RGBA array onto the frame at (x, y), clipped to the frame."""
+    if alpha <= 0.003:
+        return base
+    h, w = rgba.shape[:2]
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+    if x0 >= x1 or y0 >= y1:
+        return base
+    src = rgba[y0 - y:y1 - y, x0 - x:x1 - x].astype(np.float32)
+    a = src[..., 3:4] / 255.0 * alpha
+    dst = base[y0:y1, x0:x1].astype(np.float32)
+    base[y0:y1, x0:x1] = (dst * (1 - a) + src[..., :3] * a).astype(np.uint8)
+    return base
+
+
+def to_rgba(img: Image.Image) -> np.ndarray:
+    return np.array(img.convert("RGBA"))
+
+
+_TEXT: dict = {}
+
+
+def text_layer(s: str, weight: str, size: int, fill=WHITE) -> Image.Image:
+    """RGBA image of a text: advance width x line height (same baseline for every text of a font),
+    with room around it for blur and glow. Centring it centres the text on its advance and line."""
+    key = (s, weight, size, tuple(fill))
+    if key not in _TEXT:
+        f = font(weight, size)
+        ascent, descent = f.getmetrics()
+        pad = 60
+        img = Image.new("RGBA", (int(f.getlength(s)) + 2 * pad, ascent + descent + 2 * pad), (0, 0, 0, 0))
+        ImageDraw.Draw(img).text((pad, pad + ascent), s, font=f, fill=tuple(fill) + (255,), anchor="ls")
+        _TEXT[key] = img
+    return _TEXT[key]
+
+
+def put(base: np.ndarray, layer: Image.Image, cx: float, cy: float, alpha: float = 1.0, blur: float = 0.0,
+        scale: float = 1.0, glow: tuple | None = None) -> np.ndarray:
+    """Paste a layer centred at (cx, cy), with optional blur, scale and a soft coloured glow behind it."""
+    if alpha <= 0.003:
+        return base
+    im = layer
+    if abs(scale - 1) > 0.002:
+        im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.LANCZOS)
+    if glow:
+        g = Image.new("RGBA", im.size, tuple(glow[0]) + (0,))
+        g.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(glow[2])).point(lambda v: int(v * glow[1])))
+        blend(base, to_rgba(g), int(cx - im.width / 2), int(cy - im.height / 2), alpha)
+    if blur > 0.4:
+        im = im.filter(ImageFilter.GaussianBlur(blur))
+    return blend(base, to_rgba(im), int(cx - im.width / 2), int(cy - im.height / 2), alpha)
 
 
 def text_w(draw: ImageDraw.ImageDraw, s: str, f: ImageFont.FreeTypeFont) -> float:
     return draw.textlength(s, font=f)
-
-
-def alpha_text(img: Image.Image, xy, s: str, f, fill=WHITE, alpha: float = 1.0, anchor="la") -> None:
-    if alpha <= 0:
-        return
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    ImageDraw.Draw(layer).text(xy, s, font=f, fill=tuple(fill) + (int(255 * min(1, alpha)),), anchor=anchor)
-    if img.mode == "RGBA":
-        img.alpha_composite(layer)
-    else:
-        img.paste(layer, (0, 0), layer)
 
 
 def wrap(draw, s: str, f, width: int) -> list[str]:
@@ -469,9 +527,11 @@ class Track:
         self.times = np.array([f[0] for f in frames]) - t0
         self._cache: dict[str, Image.Image] = {}
 
+    def name_at(self, t: float) -> str:
+        return self.names[max(0, int(np.searchsorted(self.times, t, side="right")) - 1)]
+
     def at(self, t: float) -> Image.Image:
-        i = max(0, int(np.searchsorted(self.times, t, side="right")) - 1)
-        name = self.names[i]
+        name = self.name_at(t)
         if name not in self._cache:
             if len(self._cache) > 6:
                 self._cache.clear()
@@ -479,142 +539,217 @@ class Track:
         return self._cache[name]
 
 
+_MATTE: dict = {}
+
+
+def penguin_cutout(pen: Track, t: float, pal: str) -> Image.Image:
+    """One penguin from the recording, cut out of its flat blue backdrop (RGBA)."""
+    key = (pen.name_at(t), pal)
+    if key not in _MATTE:
+        if len(_MATTE) > 12:
+            _MATTE.clear()
+        x = PEN_DIVS[pal]
+        arr = np.asarray(pen.at(t).crop((x - 300, 0, x + 300, PEN_VIEW[1]))).astype(np.float32)
+        blue = np.array(BLUE, np.float32)
+        a = np.clip((np.abs(arr - blue).sum(-1) - 14) / 70, 0, 1)[..., None]
+        rgb = np.clip((arr - (1 - a) * blue) / np.maximum(a, 1e-3), 0, 255)   # remove the blue fringe
+        _MATTE[key] = Image.fromarray(np.dstack([rgb, a * 255]).astype(np.uint8), "RGBA")
+    return _MATTE[key]
+
+
 # ------------------------------------------------------------------------------------ title scenes
 
-def scene_cs(t: float) -> Image.Image:
-    """'CS' -> 'CS twin' -> 'CSS twin' with the two S underlined."""
-    img = bg(flat=True)
-    d = ImageDraw.Draw(img)
-    cy = H // 2 + 10
-    if t < 3.0:                                   # CS, fading and settling in
-        f = font("black", int(300 * (1.08 - 0.08 * ease(t / 2.5))))
-        alpha_text(img, (W / 2, cy), "CS", f, alpha=ease(t / 0.9), anchor="mm")
-        return img
-    if t < 6.0:                                   # CS twin: "twin" slides in
-        k = ease((t - 3.0) / 0.8)
-        fb, ft = font("black", 260), font("light", 260)
-        w_cs, w_tw, gap = text_w(d, "CS", fb), text_w(d, "twin", ft), 50
-        x0 = (W - (w_cs + (gap + w_tw) * k)) / 2
-        alpha_text(img, (x0, cy), "CS", fb, anchor="lm")
-        alpha_text(img, (x0 + w_cs + gap, cy), "twin", ft, alpha=k, anchor="lm")
-        return img
-    # CSS twin: a second S drops in, the "SS" gets a yellow underline, a caption explains it
-    k = ease((t - 6.0) / 0.7)
-    fb, ft = font("black", 260), font("light", 260)
-    w_c, w_s, w_tw, gap = text_w(d, "C", fb), text_w(d, "S", fb), text_w(d, "twin", ft), 50
-    x0 = (W - (w_c + w_s * (1 + k) + gap + w_tw)) / 2
-    alpha_text(img, (x0, cy), "C", fb, anchor="lm")
-    alpha_text(img, (x0 + w_c, cy), "S", fb, anchor="lm")
-    alpha_text(img, (x0 + w_c + w_s, cy - 120 * (1 - k)), "S", fb, alpha=k, anchor="lm")
-    alpha_text(img, (x0 + w_c + w_s * (1 + k) + gap, cy), "twin", ft, anchor="lm")
-    u = ease((t - 7.0) / 0.8)
-    if u > 0:
-        ux0 = x0 + w_c + 6
-        d.rounded_rectangle((ux0, cy + 150, ux0 + (2 * w_s - 12) * u, cy + 170), radius=10, fill=ACCENT)
-    alpha_text(img, (W / 2, cy + 260), "two S  ·  two twins", font("semi", 54), alpha=ease((t - 7.8) / 0.8), anchor="mm")
-    return img
+CS_SIZE = 290
 
 
-def bubble(img: Image.Image, cx: float, y: float, s: str, alpha: float) -> None:
-    if alpha <= 0:
+def scene_cs(t: float, base: np.ndarray) -> np.ndarray:
+    """'CSS' rises in; the two S light up in CSS cyan as the twins, underlined; then 'twin' types on."""
+    fb, fl = font("black", CS_SIZE), font("light", CS_SIZE)
+    letters = [("C", fb.getlength("C")), ("S", fb.getlength("S")), ("S", fb.getlength("S"))]
+    w_t = [fl.getlength(c) for c in "twin"]
+    gap, cy = 70, H / 2 - 20
+    k_twin = ease((t - 4.7) / 0.9)                  # room for "twin"
+    k_out = ease((t - 9.35) / 0.65)                 # exit: blur up and fade
+    w_css = sum(w for _, w in letters)
+    x = W / 2 - (w_css + (gap + sum(w_t)) * k_twin) / 2
+    alpha_all, blur_all, dy_all = 1 - k_out, 14 * k_out, -40 * k_out
+    glow = ((0, 140, 230), 0.55, 26)
+    cyan_glow = (ACCENT, 0.85, 30)
+
+    lx = x
+    for i, (ch, w_) in enumerate(letters):
+        k = ease((t - 0.25 - 0.18 * i) / 0.95)
+        spread = (1 - k) * (i - 1) * 110
+        cx, cy_ = lx + w_ / 2 + spread, cy + (1 - k) * 130 + dy_all
+        tint = ease((t - 2.5 - 0.35 * (i - 1)) / 0.5) if i else 0.0     # the twins: S, then S
+        pop = 1 + 0.07 * math.sin(math.pi * clamp01((t - 2.5 - 0.35 * (i - 1)) / 0.5)) if i else 1.0
+        blur = (1 - k) * 22 + blur_all
+        put(base, text_layer(ch, "black", CS_SIZE), cx, cy_, alpha=k * alpha_all * (1 - tint), blur=blur,
+            scale=pop, glow=glow if k > 0.2 else None)
+        if tint > 0:
+            put(base, text_layer(ch, "black", CS_SIZE, ACCENT), cx, cy_, alpha=k * alpha_all * tint, blur=blur,
+                scale=pop, glow=cyan_glow)
+        lx += w_
+    # "twin", letter by letter
+    tx = x + w_css + gap
+    for i, (c, w_) in enumerate(zip("twin", w_t)):
+        k = ease((t - 4.9 - 0.11 * i) / 0.6)
+        put(base, text_layer(c, "light", CS_SIZE), tx + w_ / 2, cy + (1 - k) * 50 + dy_all, alpha=k * alpha_all,
+            blur=(1 - k) * 10 + blur_all)
+        tx += w_
+    # underline under the twins (SS), sweeping in with a glow
+    u = ease((t - 3.3) / 0.7)
+    if u > 0 and alpha_all > 0:
+        x0 = x + letters[0][1] + 8
+        length = (letters[1][1] + letters[2][1] - 16) * u
+        bar = Image.new("RGBA", (int(length) + 120, 140), (0, 0, 0, 0))
+        ImageDraw.Draw(bar).rounded_rectangle((60, 60, 60 + length, 80), radius=10, fill=ACCENT + (255,))
+        y = int(cy + CS_SIZE * 0.52 - 70 + dy_all)
+        blend(base, to_rgba(bar.filter(ImageFilter.GaussianBlur(16))), int(x0 - 60), y, 0.9 * alpha_all)
+        blend(base, to_rgba(bar), int(x0 - 60), y, alpha_all)
+    return base
+
+
+def bubble(base: np.ndarray, cx: float, y: float, s: str, k: float) -> None:
+    """Speech bubble that pops in (k from 0 to 1, with overshoot)."""
+    if k <= 0.01:
         return
-    f = font("bold", 58)
-    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    tw = text_w(d, s, f)
-    x0, x1, y0, y1 = cx - tw / 2 - 40, cx + tw / 2 + 40, y - 60, y + 60
-    a = int(255 * alpha)
-    d.rounded_rectangle((x0, y0, x1, y1), radius=60, fill=(255, 255, 255, a))
-    d.polygon([(cx - 22, y1 - 2), (cx + 22, y1 - 2), (cx, y1 + 34)], fill=(255, 255, 255, a))
-    d.text((cx, y), s, font=f, fill=BLUE_DARK + (a,), anchor="mm")
-    img.alpha_composite(layer)
+    f = font("bold", 56)
+    tw_ = f.getlength(s)
+    bw, bh = int(tw_ + 90), 116
+    img = Image.new("RGBA", (bw + 80, bh + 110), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((40, 30, 40 + bw, 30 + bh), radius=58, fill=(0, 10, 40, 110))
+    shadow = img.filter(ImageFilter.GaussianBlur(14))
+    img = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    img.alpha_composite(shadow, (0, 14))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((40, 30, 40 + bw, 30 + bh), radius=58, fill=(255, 255, 255, 248))
+    cx_ = 40 + bw / 2
+    d.polygon([(cx_ - 20, 30 + bh - 2), (cx_ + 20, 30 + bh - 2), (cx_, 30 + bh + 30)], fill=(255, 255, 255, 248))
+    d.text((cx_, 30 + bh / 2), s, font=f, fill=BLUE_DARK + (255,), anchor="mm")
+    put(base, img, cx, y + (1 - min(k, 1)) * 30, alpha=clamp01(k * 2), scale=max(0.05, 0.6 + 0.4 * k))
 
 
-PEN_Y = 330   # where the penguin recording sits on the penguin card
+PEN_Y = 330   # top of the penguin recording on the penguin card
 
 
-def scene_penguins(t: float, pen: Track, tl: dict) -> Image.Image:
-    img = bg(flat=True)
-    rec = pen.at(t).copy()
-    blue = Image.new("RGB", rec.size, BLUE)
-    for pal, start in (("claris", tl["claris"]), ("claus", tl["claus"])):   # each penguin pops in
-        k = ease((t - start + 0.4) / 0.5)
-        x = PEN_DIVS[pal]
-        box = (x - 300, 0, x + 300, PEN_VIEW[1])
-        part = Image.blend(blue.crop(box), rec.crop(box), k)
-        rec.paste(part, box[:2])
-    img.paste(rec, (0, PEN_Y))
-    img = img.convert("RGBA")
-    bubble(img, PEN_DIVS["claris"], 250, "Hey, I'm Claris", ease((t - tl["claris"]) / 0.4))
-    bubble(img, PEN_DIVS["claus"], 250, "Hey, I'm Claus", ease((t - tl["claus"]) / 0.4))
-    return img.convert("RGB")
+def scene_penguins(t: float, base: np.ndarray, pen: Track, tl: dict) -> np.ndarray:
+    for pal, start in (("claris", tl["claris"]), ("claus", tl["claus"])):
+        k = ease_back((t - start + 0.45) / 0.6)
+        if k <= 0.01:
+            continue
+        cut = penguin_cutout(pen, t, pal)
+        put(base, cut, PEN_DIVS[pal], PEN_Y + cut.height / 2 + (1 - min(k, 1)) * 80, alpha=clamp01(k * 1.5),
+            scale=0.7 + 0.3 * k)
+    bubble(base, PEN_DIVS["claris"], 250, "Hey, I'm Claris", ease_back((t - tl["claris"]) / 0.45))
+    bubble(base, PEN_DIVS["claus"], 250, "Hey, I'm Claus", ease_back((t - tl["claus"]) / 0.45))
+    return base
 
 
 TAGLINE = ["We are CS twins.", "We are here to help you and make sure you feel great.",
            "Ask us anything about your health insurance."]
+HIGHLIGHT = {"CS", "twins.", "feel", "great.", "health", "insurance."}
 
 
-def small_pair(rec: Image.Image, height: int) -> Image.Image:
-    box = (PEN_DIVS["claris"] - 300, 0, PEN_DIVS["claus"] + 300, PEN_VIEW[1])
-    part = rec.crop(box)
-    return part.resize((int(part.width * height / part.height), height), Image.LANCZOS)
+def penguin_pair(base: np.ndarray, pen: Track, t: float, cy: float, scale: float, alpha: float = 1.0) -> None:
+    for pal, dx in (("claris", -1), ("claus", 1)):
+        cut = penguin_cutout(pen, t, pal)
+        put(base, cut, W / 2 + dx * cut.width * scale * 0.52, cy, alpha=alpha, scale=scale)
 
 
-def scene_tagline(t: float, pen: Track, tl: dict) -> Image.Image:
-    img = bg(flat=True)
-    pair = small_pair(pen.at(tl["pen"] + t), 400)
-    img.paste(pair, ((W - pair.width) // 2, 40))
+def scene_tagline(t: float, base: np.ndarray, pen: Track, tl: dict) -> np.ndarray:
+    penguin_pair(base, pen, tl["pen"] + t, 250, 0.62)
+    y = 520
+    for i, (start, line, key) in enumerate(zip(tl["cues"], TAGLINE, ("we_are", "help", "ask"))):
+        size, weight = (92, "black") if i == 0 else (60, "semi")
+        f = font(weight, size)
+        words = line.split()
+        space = f.getlength(" ")
+        widths = [f.getlength(w_) for w_ in words]
+        x = W / 2 - (sum(widths) + space * (len(words) - 1)) / 2
+        per = tl["vlen"][key] * 0.8 / len(words)
+        for j, (w_, ww) in enumerate(zip(words, widths)):
+            k = ease((t - start - j * per) / 0.4)
+            colour = (90, 200, 245) if w_ in HIGHLIGHT else WHITE
+            layer = text_layer(w_, weight, size, colour)
+            # centre of the ink box: the layer is padded, so place it by its own centre
+            put(base, layer, x + ww / 2, y + size * 0.55 + (1 - k) * 28, alpha=k, blur=(1 - k) * 8)
+            x += ww + space
+        y += int(size * 1.45) + (20 if i == 0 else 4)
+    return base
+
+
+def chf_text(x: float) -> str:
+    return f"{x:,.0f}".replace(",", "’")
+
+
+def info_panel(t: float) -> np.ndarray:
+    """Left of the phone at the end: the user's own question as one picture (numbers from calculator.py)."""
+    from css_voicebot.calculator import split_bill
+
+    c = split_bill(CHAT_CASE["bill"], CHAT_CASE["franchise"], CHAT_CASE["paid"])
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    y = 480
-    for i, (start, s) in enumerate(zip(tl["cues"], TAGLINE)):
-        f = font("black" if i == 0 else "semi", 80 if i == 0 else 60)
-        k = ease((t - start) / 0.6)
-        for line in wrap(d, s, f, 1600):
-            alpha_text(img, (W / 2, y + (1 - k) * 25), line, f, alpha=k, anchor="ma")
-            y += int(f.size * 1.3)
-        y += 26
-    return img
+    a = lambda delay: ease((t - delay) / 0.5)
+    x, y = 110, 170
+    f = font("bold", 28)
+    step = "YOUR QUESTION, IN ONE PICTURE"
+    d.rounded_rectangle((x, y, x + f.getlength(step) + 44, y + 50), radius=25, fill=ACCENT + (45,),
+                        outline=ACCENT + (220,), width=2)
+    d.text((x + 22, y + 25), step, font=f, fill=(120, 215, 250, 255), anchor="lm")
+    d.text((x, y + 80), "The student’s bill, explained", font=font("black", 64), fill=WHITE + (255,))
+    d.text((x, y + 170), f"Franchise CHF {chf_text(c.franchise)}  ·  already paid CHF {chf_text(c.franchise_used_before)}",
+           font=font("regular", 34), fill=(205, 222, 245, 255))
+    d.text((x, y + 214), f"New bill: CHF {chf_text(c.bill)}", font=font("semi", 34), fill=WHITE + (255,))
+
+    # glass card with the bar
+    cx0, cy0, cx1, cy1 = x, y + 290, x + 820, y + 640
+    d.rounded_rectangle((cx0, cy0, cx1, cy1), radius=28, fill=(255, 255, 255, 22), outline=(255, 255, 255, 60), width=2)
+    parts = [("Rest of the franchise", c.franchise_part, ACCENT), ("Selbstbehalt 10 %", c.selbstbehalt_part, (140, 220, 250)),
+             ("CSS pays", c.insurer_total, SAND)]
+    bx0, bx1, by = cx0 + 40, cx1 - 40, cy0 + 50
+    d.rounded_rectangle((bx0, by, bx1, by + 56), radius=28, fill=(255, 255, 255, 30))
+    pos = bx0
+    grow = a(0.4)
+    for i, (label, amount, col) in enumerate(parts):
+        w_ = (bx1 - bx0) * amount / c.bill * ease((t - 0.4 - 0.35 * i) / 0.6)
+        if w_ > 1:
+            d.rounded_rectangle((pos, by, pos + w_, by + 56), radius=12, fill=col + (255,))
+        pos += (bx1 - bx0) * amount / c.bill
+        ly = by + 100 + i * 52
+        k = a(0.6 + 0.35 * i)
+        d.ellipse((bx0, ly + 6, bx0 + 22, ly + 28), fill=col + (int(255 * k),))
+        d.text((bx0 + 40, ly + 17), label, font=font("regular", 34), fill=WHITE + (int(255 * k),), anchor="lm")
+        shown = amount * ease((t - 0.6 - 0.35 * i) / 0.8)
+        d.text((bx1, ly + 17), f"CHF {chf_text(shown)}", font=font("semi", 34), fill=WHITE + (int(255 * k),), anchor="rm")
+    # the answer, big
+    k = a(1.8)
+    d.text((x, cy1 + 40), f"You pay CHF {chf_text(c.patient_total)}", font=font("black", 70),
+           fill=(120, 215, 250, int(255 * k)))
+    d.text((x, cy1 + 130), "Calculated in code, explained by Apertus, nothing stored.", font=font("regular", 32),
+           fill=(205, 222, 245, int(255 * a(2.2))))
+    return np.array(img)
 
 
-def scene_summary(t: float, length: float) -> Image.Image:
-    img = bg().convert("RGBA")
-    sm = Image.open(BUILD / "summary.png").convert("RGBA")
-    h = 860
-    sm = sm.resize((int(sm.width * h / sm.height), h), Image.LANCZOS)
-    if sm.width > 900:
-        sm = sm.resize((900, int(sm.height * 900 / sm.width)), Image.LANCZOS)
-    k = ease(t / 0.8)
-    x, y = 1830 - sm.width, (H - sm.height) // 2 + int((1 - k) * 40)
-    card = Image.new("RGBA", (sm.width + 24, sm.height + 24), (255, 255, 255, int(255 * k)))
-    m = Image.new("L", card.size, 0)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, card.width - 1, card.height - 1), radius=28, fill=int(255 * k))
-    img.paste(card, (x - 12, y - 12), m)
-    sm.putalpha(sm.getchannel("A").point(lambda v: int(v * k)))
-    img.alpha_composite(sm, (x, y))
-    a = ease((t - 0.3) / 0.6)
-    alpha_text(img, (100, 300), "The whole", font("black", 84), alpha=a)
-    alpha_text(img, (100, 400), "conversation", font("black", 84), alpha=a)
-    alpha_text(img, (100, 500), "in one picture", font("black", 84), fill=ACCENT, alpha=a)
-    for i, s in enumerate(["Apertus writes the notes, code draws them:", "no number is invented.", "Nothing personal is kept."]):
-        alpha_text(img, (102, 650 + i * 56), s, font("regular", 42), alpha=ease((t - 0.8 - 0.2 * i) / 0.6))
-    return img.convert("RGB")
-
-
-def scene_outro(t: float, length: float, pen: Track, tl: dict) -> Image.Image:
-    img = bg(flat=True)
-    k = ease(t / 0.8)
-    pair = small_pair(pen.at(tl["pen"] + tl["tag"] - 1.8 + min(t, 1.7)), 420)
-    pair = Image.blend(Image.new("RGB", pair.size, BLUE), pair, k)
-    img.paste(pair, ((W - pair.width) // 2, 70))
-    alpha_text(img, (W / 2, 520), "CS twins", font("black", 130), alpha=k, anchor="ma")
-    alpha_text(img, (W / 2, 690), "Claris & Claus  ·  your health insurance, explained", font("semi", 50),
-               alpha=ease((t - 0.4) / 0.6), anchor="ma")
-    alpha_text(img, (W / 2, 810), "Prototype · Hack Apertus Basel 2026 · Powered by Apertus v1.5 (Swiss AI)",
-               font("regular", 36), fill=(205, 222, 245), alpha=ease((t - 0.8) / 0.6), anchor="ma")
-    alpha_text(img, (W / 2, 862), "Official sources · exact maths in code · no recommendations · no personal data",
-               font("regular", 32), fill=(205, 222, 245), alpha=ease((t - 1.0) / 0.6), anchor="ma")
+def scene_outro(t: float, base: np.ndarray, length: float, pen: Track, tl: dict) -> np.ndarray:
+    k = ease_back(t / 0.8, 1.0)
+    penguin_pair(base, pen, tl["pen"] + tl["tag"] - 1.8 + min(t, 1.7), 250, 0.62 * (0.8 + 0.2 * k), alpha=clamp01(t / 0.5))
+    a = lambda d: ease((t - d) / 0.6)
+    cs, tw_ = text_layer("CS", "black", 150), text_layer("twins", "light", 150)
+    fb, fl = font("black", 150), font("light", 150)
+    w1, w2, gap = fb.getlength("CS"), fl.getlength("twins"), 40
+    x0 = W / 2 - (w1 + gap + w2) / 2
+    put(base, cs, x0 + w1 / 2, 590, alpha=a(0.1), blur=(1 - a(0.1)) * 12, glow=(ACCENT, 0.5, 26))
+    put(base, tw_, x0 + w1 + gap + w2 / 2, 590, alpha=a(0.3), blur=(1 - a(0.3)) * 12)
+    lines = [("Claris & Claus  ·  your health insurance, explained", "semi", 48, WHITE, 0.6, 745),
+             ("Prototype · Hack Apertus Basel 2026 · Powered by Apertus v1.5 (Swiss AI)", "regular", 34, (190, 212, 245), 0.9, 845),
+             ("Official sources  ·  exact maths in code  ·  no recommendations  ·  no personal data", "regular", 30,
+              (190, 212, 245), 1.1, 895)]
+    for s, wgt, size, colour, d, y in lines:
+        put(base, text_layer(s, wgt, size, colour), W / 2, y, alpha=a(d))
     fade = ease((t - (length - 1.0)) / 1.0)
-    return Image.blend(img, Image.new("RGB", (W, H), (0, 0, 0)), fade) if fade > 0 else img
+    return (base * (1 - fade)).astype(np.uint8) if fade > 0 else base
 
 
 # --------------------------------------------------------------------------------- phone + app
@@ -627,38 +762,41 @@ PHONE_Y = (H - PHONE_H) // 2
 
 
 def phone_layers() -> tuple[np.ndarray, np.ndarray]:
-    """Background with the phone body drawn in, plus the rounded mask of the screen."""
-    img = bg().convert("RGBA")
+    """The phone body (shadow, frame, buttons) as an RGBA overlay, and the rounded mask of the screen."""
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     x0, y0 = PHONE_X - BEZEL, PHONE_Y - BEZEL
     x1, y1 = PHONE_X + SCREEN_W + BEZEL, PHONE_Y + PHONE_H + BEZEL
     shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle((x0 + 10, y0 + 24, x1 + 10, y1 + 24), radius=70, fill=(0, 10, 40, 140))
-    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(28)))
+    ImageDraw.Draw(shadow).rounded_rectangle((x0 + 10, y0 + 28, x1 + 10, y1 + 28), radius=70, fill=(0, 8, 35, 160))
+    img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(30)))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((x0 - 3, y0 - 3, x1 + 3, y1 + 3), radius=68, fill=(70, 80, 95))
-    d.rounded_rectangle((x0, y0, x1, y1), radius=64, fill=(14, 16, 20))
+    d.rounded_rectangle((x0 - 3, y0 - 3, x1 + 3, y1 + 3), radius=68, fill=(120, 140, 165, 255))
+    d.rounded_rectangle((x0, y0, x1, y1), radius=64, fill=(12, 14, 18, 255))
     for yy, hh in ((y0 + 170, 70), (y0 + 260, 70)):                  # volume buttons
-        d.rounded_rectangle((x0 - 7, yy, x0 - 2, yy + hh), radius=2, fill=(70, 80, 95))
-    d.rounded_rectangle((x1 + 2, y0 + 220, x1 + 7, y0 + 330), radius=2, fill=(70, 80, 95))
+        d.rounded_rectangle((x0 - 7, yy, x0 - 2, yy + hh), radius=2, fill=(120, 140, 165, 255))
+    d.rounded_rectangle((x1 + 2, y0 + 220, x1 + 7, y0 + 330), radius=2, fill=(120, 140, 165, 255))
     mask = Image.new("L", (SCREEN_W, PHONE_H), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, SCREEN_W - 1, PHONE_H - 1), radius=50, fill=255)
-    return np.array(img.convert("RGB")), (np.array(mask)[..., None] / 255.0)
+    return np.array(img), (np.array(mask)[..., None] / 255.0)
 
 
 def caption_layer(title: str, lines: list[str], step: str) -> np.ndarray:
-    """Left-hand caption for the app scenes (RGBA)."""
+    """Left-hand caption for the app scenes (RGBA): a small pill, a big title, two or three lines."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    x, y = 110, 330
-    d.text((x, y), step, font=font("bold", 34), fill=ACCENT + (255,))
-    y += 62
+    x, y = 110, 320
+    f = font("bold", 28)
+    pw = f.getlength(step) + 44
+    d.rounded_rectangle((x, y, x + pw, y + 50), radius=25, fill=ACCENT + (45,), outline=ACCENT + (220,), width=2)
+    d.text((x + 22, y + 25), step, font=f, fill=(120, 215, 250, 255), anchor="lm")
+    y += 82
     for line in wrap(d, title, font("black", 76), 800):
         d.text((x, y), line, font=font("black", 76), fill=WHITE + (255,))
         y += 92
     y += 22
     for s in lines:
         for line in wrap(d, s, font("regular", 40), 760):
-            d.text((x, y), line, font=font("regular", 40), fill=(220, 232, 250, 255))
+            d.text((x, y), line, font=font("regular", 40), fill=(215, 230, 250, 255))
             y += 54
         y += 10
     return np.array(img)
@@ -674,11 +812,13 @@ def over(base: np.ndarray, layer: np.ndarray, alpha: float) -> np.ndarray:
 # ------------------------------------------------------------------------------------- the edit
 
 CAPTIONS = {
-    "chat": ("Chat: ask in your own words", ["Swiss German, German, French, Italian or English.",
-                                               "Claris answers from official sources."], "PRODUCT DEMO · CHAT"),
-    "calc": ("Exact numbers, calculated in code", ["Franchise first, then 10 % Selbstbehalt.",
-                                                    "Apertus explains, the code does the maths.",
-                                                    "Sources one tap away."], "PRODUCT DEMO · CHAT"),
+    "chat": ("Chat: ask about your own situation", ["Not just the suggested questions: your franchise, what you",
+                                                      "already paid, your bill. In any Swiss language."],
+             "PRODUCT DEMO · CHAT"),
+    "calc": ("Your situation, calculated in code", ["CHF 1’200 of the CHF 1’500 franchise already paid:",
+                                                     "CHF 300 franchise + 10 % of the rest = CHF 360.",
+                                                     "Apertus explains, sources one tap away."],
+             "PRODUCT DEMO · CHAT"),
     "neutral": ("Neutral, never selling", ["No franchise or insurer is recommended.",
                                            "Instead: the factors, and the official comparison priminfo.admin.ch."],
                 "PRODUCT DEMO · CHAT"),
@@ -715,7 +855,7 @@ def build_plan(cap: dict, max_call_answer: float) -> list[dict]:
         seg("spoken", "ans_call", "speak", ("len", 1.8)),  # transcription + Apertus
         seg("ans_call", "call_end", "speak", ("keep", max_call_answer)),
         seg("summary", "sum_shown", "summary", ("len", 1.6)),
-        seg("sum_shown", "end", "summary", ("keep", 5.0)),
+        seg("sum_shown", "end", "summary", ("keep", 8.0)),
     ]
 
 
@@ -772,7 +912,7 @@ def compose(max_call_answer: float = 22.0) -> Path:
         s["out"] = out_t
         out_t += seg_len(s)
     app_len = out_t - app0
-    T_SUM, T_OUT = 6.0, 6.0
+    T_SUM, T_OUT = 0.0, 6.0
     total = app0 + app_len + T_SUM + T_OUT
     print(f"  titles {app0:.1f}s, app {app_len:.1f}s, end {T_SUM + T_OUT:.1f}s -> {total:.1f}s")
 
@@ -791,7 +931,10 @@ def compose(max_call_answer: float = 22.0) -> Path:
                 sound.append((f, o + (lo - a), off + (lo - t0), hi - lo))
 
     # ---- video
-    phone_bg, mask = phone_layers()
+    phone, mask = phone_layers()
+    ys, xs = np.nonzero(phone[..., 3])
+    px0, py0 = int(xs.min()), int(ys.min())
+    phone = phone[py0:int(ys.max()) + 1, px0:int(xs.max()) + 1]     # only the part that has pixels
     cap_layers = {k: caption_layer(*c) for k, c in CAPTIONS.items()}
     OUT.mkdir(parents=True, exist_ok=True)
     silent = BUILD / "video_silent.mp4"
@@ -819,7 +962,7 @@ def compose(max_call_answer: float = 22.0) -> Path:
 
     def app_frame(t: float) -> np.ndarray:
         s = next(x for x in reversed(plan) if x["out"] <= t)
-        f = phone_bg.copy()
+        f = blend(aurora(t), phone, px0, py0)
         scr = screen(seg_src(s, t)).astype(np.float32)
         region = f[PHONE_Y:PHONE_Y + PHONE_H, PHONE_X:PHONE_X + SCREEN_W].astype(np.float32)
         f[PHONE_Y:PHONE_Y + PHONE_H, PHONE_X:PHONE_X + SCREEN_W] = (scr * mask + region * (1 - mask)).astype(np.uint8)
@@ -827,30 +970,31 @@ def compose(max_call_answer: float = 22.0) -> Path:
         k = ease((t - start) / 0.5)
         if prev and k < 1:
             f = over(f, cap_layers[prev], 1 - k)
+        if cur == "summary":
+            return over(f, info_panel(t - start), 1.0)
         return over(f, cap_layers[cur], k)
 
-    def fade(a: np.ndarray, b: np.ndarray, k: float) -> np.ndarray:
-        return (a.astype(np.float32) * (1 - k) + b.astype(np.float32) * k).astype(np.uint8)
+    # scenes: (start, length, draw(t_local, t_global))
+    scenes = [
+        (0.0, T_CS, lambda u, t: scene_cs(u, aurora(t))),
+        (T_CS, T_PEN, lambda u, t: scene_penguins(u, aurora(t), pen, tl)),
+        (T_CS + T_PEN, T_TAG, lambda u, t: scene_tagline(u, aurora(t), pen, tl)),
+        (app0, app_len, lambda u, t: app_frame(t)),
+        (app0 + app_len + T_SUM, T_OUT, lambda u, t: scene_outro(u, aurora(t), T_OUT, pen, tl)),
+    ]
+    XFADE = 0.5   # every scene dissolves out of the last frame of the one before
 
     n = int(total * FPS)
     for i in range(n):
         t = i / FPS
-        if t < T_CS:
-            img = np.array(scene_cs(t))
-        elif t < T_CS + T_PEN:
-            img = np.array(scene_penguins(t - T_CS, pen, tl))
-        elif t < app0:
-            img = np.array(scene_tagline(t - T_CS - T_PEN, pen, tl))
-        elif t < app0 + app_len:
-            img = app_frame(t)
-            if t - app0 < 0.6:
-                img = fade(np.array(scene_tagline(T_TAG, pen, tl)), img, ease((t - app0) / 0.6))
-        elif t < app0 + app_len + T_SUM:
-            img = np.array(scene_summary(t - app0 - app_len, T_SUM))
-            if t - app0 - app_len < 0.5:
-                img = fade(app_frame(app0 + app_len - 0.01), img, ease((t - app0 - app_len) / 0.5))
-        else:
-            img = np.array(scene_outro(t - app0 - app_len - T_SUM, T_OUT, pen, tl))
+        j = max(k for k, sc in enumerate(scenes) if sc[0] <= t)
+        start, length, draw = scenes[j]
+        img = draw(t - start, t)
+        if j > 1 and t - start < XFADE:       # (the CS card fades out by itself)
+            p_start, p_len, p_draw = scenes[j - 1]
+            prev = p_draw(p_len - 1 / FPS, start - 1 / FPS)
+            k = ease((t - start) / XFADE)
+            img = (prev.astype(np.float32) * (1 - k) + img.astype(np.float32) * k).astype(np.uint8)
         enc.stdin.write(np.ascontiguousarray(img, dtype=np.uint8).tobytes())
         if i % (FPS * 10) == 0:
             print(f"  {t:5.1f}s / {total:.0f}s")
