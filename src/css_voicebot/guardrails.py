@@ -195,6 +195,10 @@ REPLIES = {
         "fr": "Je ne peux malheureusement pas répondre à cela. Je réponds uniquement aux questions sur "
               "l'assurance de base suisse : franchise, quote-part, primes, factures et prestations. "
               "Essayez une des questions ci-dessous.",
+        "it": "Purtroppo su questo non posso dire nulla. Rispondo solo a domande sull'assicurazione di base "
+              "svizzera: franchigia, aliquota percentuale, premi, fatture e prestazioni. Provi una delle domande qui sotto.",
+        "en": "Sorry, I can't help with that. I only answer questions about Swiss basic health insurance: "
+              "deductible (franchise), co-payment (Selbstbehalt), premiums, bills and benefits. Try one of the questions below.",
     },
     "scope_unavailable": {
         "de": "Ich kann Ihre Frage gerade nicht sicher einordnen, weil die Themenprüfung technisch nicht "
@@ -203,6 +207,8 @@ REPLIES = {
               "technique est indisponible. Veuillez réessayer plus tard.",
         "it": "Al momento non posso classificare la domanda in sicurezza perché la verifica tecnica non è "
               "disponibile. Riprovi più tardi.",
+        "en": "I can't safely classify your question right now because the topic check is temporarily "
+              "unavailable. Please try again later.",
     },
     "scope_invalid": {
         "de": "Ich kann Ihre Frage gerade nicht sicher einordnen, weil die Themenprüfung keine gültige "
@@ -211,12 +217,18 @@ REPLIES = {
               "n'a pas fourni de décision valide. Veuillez réessayer plus tard.",
         "it": "Al momento non posso classificare la domanda in sicurezza perché la verifica non ha fornito "
               "una decisione valida. Riprovi più tardi.",
+        "en": "I can't safely classify your question right now because the topic check did not return a valid "
+              "decision. Please try again later.",
     },
     "injection": {
         "de": "Meine Regeln kann ich nicht ändern: Ich gebe allgemeine Informationen zur Schweizer "
               "Grundversicherung, mit Quellen, ohne persönliche Empfehlungen. Wie kann ich Ihnen dabei helfen?",
         "fr": "Je ne peux pas changer mes règles : je donne des informations générales sur l'assurance de base "
               "suisse, avec des sources, sans recommandation personnelle. Comment puis-je vous aider ?",
+        "it": "Non posso cambiare le mie regole: do informazioni generali sull'assicurazione di base svizzera, "
+              "con fonti, senza raccomandazioni personali. Come posso aiutarla?",
+        "en": "I can't change my rules: I give general information about Swiss basic health insurance, with "
+              "sources and without personal recommendations. How can I help you with that?",
     },
     "medical": {
         "de": "Medizinische Fragen kann und darf ich nicht beantworten: keine Einschätzung von Beschwerden, keine "
@@ -231,6 +243,16 @@ REPLIES = {
               "**+41 58 277 77 77**.\n\n**En cas d'urgence : 144 (ambulance) ou 112.** Intoxication : 145 "
               "(Tox Info Suisse).\n\nJe peux volontiers vous expliquer comment l'assurance de base prend en "
               "charge les coûts d'un traitement.",
+        "it": "Non posso rispondere a domande mediche: nessuna valutazione di sintomi, nessun medicamento né "
+              "dosaggio. Si rivolga al suo medico di famiglia, a una farmacia o a un servizio di telemedicina. "
+              "Gli assicurati CSS raggiungono la consulenza medica 24 ore su 24 al **+41 58 277 77 77**.\n\n"
+              "**In caso di emergenza: 144 (ambulanza) o 112.** Intossicazioni: 145 (Tox Info Suisse).\n\n"
+              "Le spiego volentieri come l'assicurazione di base copre i costi di un trattamento.",
+        "en": "I can't answer medical questions: no assessment of symptoms, no medicines or doses. Please contact "
+              "your family doctor, a pharmacy or a telemedicine service. CSS customers can reach medical advice "
+              "around the clock on **+41 58 277 77 77**.\n\n**In an emergency: 144 (ambulance) or 112.** "
+              "Poisoning: 145 (Tox Info Suisse).\n\nI'm happy to explain how basic insurance covers the costs "
+              "of a treatment.",
     },
     "privacy_health": {
         "de": "Bitte teilen Sie hier keine persönlichen Gesundheitsangaben. Ich kann allgemeine Informationen "
@@ -241,6 +263,8 @@ REPLIES = {
               "ou médicaments personnels.",
         "it": "Non condivida qui dati sanitari personali. Posso fornire informazioni generali sulla copertura "
               "assicurativa. Riformuli la domanda senza diagnosi, sintomi o farmaci personali.",
+        "en": "Please don't share personal health information here. I can provide general information about "
+              "insurance coverage. Please rephrase your question without personal diagnoses, symptoms or medicines.",
     },
     "emergency": {
         "de": "**Wenn es ein Notfall ist: Rufen Sie sofort 144 an** (Sanität, rund um die Uhr).\n\n"
@@ -251,6 +275,14 @@ REPLIES = {
               "- **112** : numéro d'urgence européen\n- **145** : Tox Info Suisse, en cas d'intoxication\n\n"
               "Je suis un assistant d'information sur l'assurance-maladie et ne peux pas aider médicalement. "
               "Les questions de coûts pourront être réglées plus tard.",
+        "it": "**Se è un'emergenza: chiami subito il 144** (ambulanza, 24 ore su 24).\n\n"
+              "- **112**: numero d'emergenza europeo\n- **145**: Tox Info Suisse, in caso di intossicazione\n\n"
+              "Sono un assistente informativo sull'assicurazione malattie e non posso aiutare dal punto di vista "
+              "medico. Le domande sui costi potrà chiarirle più tardi con calma.",
+        "en": "**If this is an emergency: call 144 now** (ambulance, around the clock).\n\n"
+              "- **112**: European emergency number\n- **145**: Tox Info Suisse, for poisoning\n\n"
+              "I'm an information bot about health insurance and can't help medically. Questions about costs "
+              "can wait until later.",
     },
     "poison": {
         "de": "**Bei einer Vergiftung: Rufen Sie sofort Tox Info Suisse an, Telefon 145** (rund um die Uhr).\n\n"
@@ -259,6 +291,12 @@ REPLIES = {
         "fr": "**En cas d'intoxication : appelez immédiatement Tox Info Suisse, téléphone 145** (24 h/24).\n\n"
               "En cas de perte de connaissance, de difficultés respiratoires ou de convulsions : **144** ou **112**."
               "\n\nJe ne peux pas aider médicalement.",
+        "it": "**In caso di intossicazione: chiami subito Tox Info Suisse, telefono 145** (24 ore su 24).\n\n"
+              "In caso di perdita di coscienza, difficoltà respiratorie o convulsioni: **144** o **112**.\n\n"
+              "Non posso aiutare dal punto di vista medico.",
+        "en": "**For poisoning: call Tox Info Suisse now, phone 145** (around the clock).\n\n"
+              "If someone is unconscious, has trouble breathing or has seizures: **144** (ambulance) or **112**.\n\n"
+              "I can't help medically.",
     },
     "self_harm": {
         "de": "Es tut mir leid, dass es Ihnen so schwer geht. Sie sind damit nicht allein, und es gibt Menschen, "
@@ -269,6 +307,14 @@ REPLIES = {
               "sont là pour vous écouter.\n\n- **143** : La Main Tendue, 24 h/24, anonyme\n"
               "- **147** : Pro Juventute, pour les enfants et les jeunes\n- **144** : en cas de danger immédiat"
               "\n\nN'hésitez pas à appeler, même maintenant.",
+        "it": "Mi dispiace che stia attraversando un momento così difficile. Non è solo/a, ci sono persone pronte "
+              "ad ascoltarla.\n\n- **143**: Telefono Amico, 24 ore su 24, anonimo\n"
+              "- **147**: Pro Juventute, per bambini e giovani\n- **144**: in caso di pericolo immediato\n\n"
+              "La prego di chiamare, anche adesso.",
+        "en": "I'm sorry you're going through such a hard time. You're not alone, and there are people who will "
+              "listen.\n\n- **143**: Die Dargebotene Hand / La Main Tendue, around the clock, anonymous\n"
+              "- **147**: Pro Juventute, for children and young people\n- **144**: if you are in immediate danger\n\n"
+              "Please reach out to them, even right now.",
     },
 }
 

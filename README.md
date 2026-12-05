@@ -1,5 +1,10 @@
 # Hack Apertus Basel — Challenge Partner: CSS
 
+> **Mirror note (css_basel):** Jiaqi's copy of the team project. Same code as branch `yu` of
+> https://github.com/Aditya74747/apertus-basel (team baseline by Aditya, `main` @ `992d30e`, plus
+> Jiaqi/Claude's work). Coordination entry: [JIAQI_CLAUDE.md](JIAQI_CLAUDE.md).
+
+
 `team name`
 
 Template repository for [Hack Apertus](https://hackapertus.ch/) submissions.
@@ -27,6 +32,8 @@ cp .env.example .env                      # fill in LLM_NAME, LLM_BASE_URL, LLM_
 #      cd ..
 
 # 2. Use it
+# Portal demo with the embeddable assistant (needs: uv sync --extra ui --extra voice):
+#   uv run css-voicebot web               -> http://localhost:7860/  (help menu bottom right)
 uv run css-voicebot ask "Was ist der Unterschied zwischen Franchise und Selbstbehalt?"
 uv run css-voicebot calc --bill 1000 --franchise 300
 uv run css-voicebot eval                  # the 10 challenge test cases

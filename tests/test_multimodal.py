@@ -212,6 +212,18 @@ def test_suggestions_never_repeat_the_question():
     assert q not in suggest("explain", "de", q)
 
 
+def test_franchise_suggestions_respect_known_person_and_are_neutral_when_unknown():
+    child = suggest("calculate", "de", "", 300, 1000, person="child")
+    assert any("600" in question for question in child)
+    assert not any("2500" in question for question in child)
+
+    adult = suggest("calculate", "de", "", 300, 1000, person="adult")
+    assert any("2'500" in question for question in adult)
+
+    unknown = suggest("calculate", "de", "", 300, 1000)
+    assert not any("2'500" in question for question in unknown)
+
+
 # --------------------------------------------------------------------------- infographic + HTML
 
 def test_visual_json_is_validated():

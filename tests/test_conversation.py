@@ -292,3 +292,35 @@ def test_unsupported_franchise_tier_stays_pending_and_shows_supported_values(per
     assert valid_tiers in turn.fixed_response
     assert conv.pending == "franchise"
     assert conv.slots.franchise is None
+
+
+def test_ui_language_is_used_unless_the_question_is_clearly_another(monkeypatch):
+    from css_voicebot.config import settings
+
+    monkeypatch.setattr(type(settings), "llm_configured", property(lambda self: False), raising=False)
+    conv = Conversation()
+    respond(conv, "Franchise 300, Rechnung 1000", ui_lang="it")  # no function words: the window's language
+    assert conv.lang == "it"
+    conv = Conversation()
+    respond(conv, "What is the difference between the deductible and the Selbstbehalt?", ui_lang="de")
+    assert conv.lang == "en"
+
+
+def test_english_student_question_is_answered_in_english(monkeypatch):
+    # Reported in the demo: a spoken English question came back in German ("i" counted as German).
+    from css_voicebot.config import settings
+
+    monkeypatch.setattr(type(settings), "llm_configured", property(lambda self: False), raising=False)
+    from css_voicebot.conversation import Conversation, respond_stream
+    from css_voicebot.pipeline import detect_langs
+
+    q = ("And, uh, um, I am a student in Italy. Can I get the health insurance in Switzerland, "
+         "and is there a discount if I'm a student in Switzerland?")
+    assert detect_langs(q)[0] == "en"
+    for ui in (None, "en", "de"):
+        conv = Conversation()
+        next(respond_stream(conv, q, ui_lang=ui), None)
+        assert conv.lang == "en", ui
+    conv = Conversation()
+    next(respond_stream(conv, "Was ist der Selbstbehalt?", ui_lang="en"), None)
+    assert conv.lang == "de"

@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Claris · Franchise & Selbstbehalt einfach erklärt</title>
+<style>
+  :root { --ink:#0b2a5b; --muted:#5a6880; --line:#e3e8ef; --soft:#f4f7fb; --accent:#0077b6; --accent-ink:#fff;
+          --franchise:#3f6fd1; --sb:#e39b2d; --insurer:#3aa38a; --warn:#fff6e0; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; } body { position:relative; }
+  body { font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#fff; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); }
+  #full .i-shrink, body.full #full .i-grow { display:none; } body.full #full .i-shrink { display:block; }
+  /* Full screen: same content, in a calm centred column. */
+  /* Opened on its own in a browser tab: the same calm centred column, and a clear way back. */
+  .acts .hello-play { width:auto; display:inline-flex; align-items:center; gap:6px; padding:4px 10px; font-size:13px; }
+  /* Finish → one summary picture for the whole conversation. */
+  #finish { display:none; margin:0 auto 8px; font:inherit; font-size:13px; font-weight:600; color:#0B3C5D; background:#fff;
+            border:1px solid #cfe3ef; border-radius:18px; padding:7px 14px 7px 10px; cursor:pointer; align-items:center; gap:6px;
+            box-shadow:0 2px 10px rgba(11,60,93,.08); transition:transform .15s, box-shadow .15s; }
+  #finish:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(11,60,93,.14); }
+  #finish svg { width:16px; height:16px; color:#00A5DF; }
+  body.answered #finish { display:inline-flex; }
+  .finrow { text-align:center; }
+  #sum { position:fixed; inset:0; z-index:60; display:none; flex-direction:column; background:linear-gradient(180deg,#EAF7FC 0%,#F7FBFD 38%,#fff 100%);
+         overflow:auto; }
+  #sum.on { display:flex; animation:sumIn .35s cubic-bezier(.2,.8,.2,1); }
+  @keyframes sumIn { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+  #sum .sbar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 4px; }
+  #sum .sbar b { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#00A5DF; }
+  #sum .sx { width:36px; height:36px; border-radius:50%; border:1px solid #cfe3ef; background:#fff; color:#0B3C5D; cursor:pointer;
+             display:grid; place-items:center; }
+  #sum .sx svg { width:18px; height:18px; }
+  #sum .shead { text-align:center; padding:4px 22px 10px; }
+  #sum h2 { margin:4px 0 4px; font-size:22px; color:#0B3C5D; letter-spacing:-.01em; }
+  #sum .shead p { margin:0; color:var(--muted); font-size:14px; }
+  #sum .board { width:min(720px, calc(100% - 28px)); margin:8px auto 0; border-radius:26px; background:#fff;
+                box-shadow:0 18px 50px rgba(11,60,93,.16), 0 2px 6px rgba(11,60,93,.06); overflow:hidden; }
+  #sum .board svg { display:block; width:100%; height:auto; }
+  #sum .wait { display:flex; flex-direction:column; align-items:center; gap:14px; padding:36px 20px 40px; color:#0B3C5D; font-weight:600; }
+  #sum .wait img { width:96px; height:96px; animation:bob 1.2s ease-in-out infinite; }
+  @keyframes bob { 50% { transform:translateY(-8px) rotate(-3deg); } }
+  #sum .shim { width:min(520px,90%); height:12px; border-radius:6px; background:linear-gradient(90deg,#e8f4fa 0%,#d3ecf7 50%,#e8f4fa 100%);
+               background-size:200% 100%; animation:shim 1.2s linear infinite; }
+  #sum .shim.s2 { width:min(380px,70%); }
+  @keyframes shim { to { background-position:-200% 0; } }
+  #sum .sacts { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; padding:18px 16px 26px; }
+  #sum .sacts button, #sum .sacts a { font:inherit; font-size:14px; font-weight:600; border-radius:22px; padding:10px 18px; cursor:pointer;
+                                      border:1px solid #cfe3ef; background:#fff; color:#0B3C5D; text-decoration:none; }
+  #sum .sacts .primary { background:#0B3C5D; border-color:#0B3C5D; color:#fff; }
+  #sum .sacts .primary:hover { background:#124e78; }
+  #home { display:none; }
+  body.page #home { display:inline-flex; align-items:center; gap:6px; background:#0B3C5D; color:#fff; text-decoration:none;
+                    font-size:13px; font-weight:600; padding:8px 14px; border-radius:18px; white-space:nowrap; }
+  body.page #home:hover { background:#124e78; }
+  @media (max-width:600px) { body.page #home span { display:none; } body.page #home { padding:8px 10px; } }
+  body.page #log, body.page form#f, body.page .status, body.page .foot, body.page #memory { width:min(780px,100%); margin-left:auto; margin-right:auto; }
+  body.full #log, body.full form#f, body.full .status, body.full .foot, body.full #memory { width:min(780px,100%); margin-left:auto; margin-right:auto; }
+
+  .avatar { width:46px; height:46px; border-radius:50%; background:#e8f6fd; border:2px solid #00A5DF; flex:none; position:relative; }
+  .avatar img { width:42px; height:42px; display:block; }
+  /* Claris's stage: the 3D penguin and what it is doing right now. */
+  #stage { position:relative; display:flex; align-items:center; gap:4px; height:136px; padding:0 14px 0 4px;
+           background:radial-gradient(120% 140% at 18% 100%, #d9f2fc 0%, #f3fbfe 55%, #ffffff 100%); border-bottom:1px solid var(--line); flex:none; }
+  #stage .pen { width:132px; height:136px; flex:none; position:relative; }
+  #stage .pen img { position:absolute; left:22px; top:18px; width:92px; height:92px; }
+  #stage .pen::after { content:""; position:absolute; left:34px; right:34px; bottom:10px; height:10px; border-radius:50%;
+           background:radial-gradient(closest-side, rgba(0,90,140,.22), transparent); }
+  #say { position:relative; background:#fff; border:1px solid #cfe8f6; border-radius:16px; padding:10px 14px; font-size:14px; line-height:1.35;
+         box-shadow:0 6px 18px rgba(0,120,170,.10); color:var(--ink); max-width:230px; transition:opacity .25s; }
+  #say::before { content:""; position:absolute; left:-7px; top:50%; width:12px; height:12px; background:#fff; border-left:1px solid #cfe8f6;
+         border-bottom:1px solid #cfe8f6; transform:translateY(-50%) rotate(45deg); }
+  #say b { display:block; color:#0077b6; font-size:12px; text-transform:uppercase; letter-spacing:.05em; margin-bottom:2px; }
+  @media (max-height:600px) { #stage { height:96px; } #stage .pen { width:96px; height:96px; } #stage .pen img { left:14px; top:10px; width:68px; height:68px; } }
+  header h1 { font-size:16px; margin:0; font-weight:600; line-height:1.2; }
+  header p { margin:0; font-size:12px; color:var(--muted); }
+  /* Claris / Claus switch in the header */
+  .palsw { display:flex; gap:2px; padding:2px; margin-right:4px; border-radius:999px; background:#eef6fb; }
+  .palsw button { border:0; padding:2px; border-radius:50%; background:none; cursor:pointer; line-height:0; opacity:.55; transition:opacity .15s, background .15s, transform .15s; }
+  .palsw button:hover { opacity:.9; transform:translateY(-1px); }
+  .palsw button[aria-pressed=true] { opacity:1; background:#fff; box-shadow:0 1px 4px rgba(11,42,91,.18); }
+  .palsw img { width:26px; height:26px; border-radius:50%; display:block; }
+  .hbtn { margin-left:auto; display:flex; gap:4px; }
+  .icon { border:0; background:none; color:var(--ink); width:36px; height:36px; border-radius:8px; cursor:pointer; display:grid; place-items:center; }
+  .icon:hover { background:var(--soft); }
+  .icon svg { width:20px; height:20px; }
+  .notice { margin:0; padding:6px 14px; font-size:12px; color:#5c4300; background:var(--warn); border-bottom:1px solid #f0dfa8; }
+  #log { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px; scroll-behavior:smooth; }
+  .msg { max-width:92%; white-space:normal; word-wrap:break-word; }
+  /* Calm reading layout: Claris's answers are plain text with a small action row; the user's turns are pills. */
+  .user { align-self:flex-end; background:#e3f4fc; color:var(--ink); padding:7px 13px; border-radius:16px; max-width:80%; font-size:14.5px; }
+  .bot { align-self:flex-start; font-size:15.5px; line-height:1.6; padding:2px 2px 0; }
+  .bot > p:first-child::before { content:""; }
+  .acts { display:flex; gap:2px; margin-top:6px; }
+  .acts button { border:0; background:none; color:#7a879b; width:30px; height:30px; border-radius:8px; cursor:pointer; display:grid; place-items:center; }
+  .acts button:hover { background:var(--soft); color:var(--ink); }
+  .acts button[aria-pressed=true] { color:#0077b6; background:#e3f4fc; }
+  .acts svg { width:16px; height:16px; }
+  .menu { position:absolute; right:10px; top:52px; z-index:20; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 30px rgba(11,42,91,.16);
+          padding:6px; min-width:210px; display:none; }
+  .menu.on { display:block; }
+  .menu button, .menu a { display:flex; align-items:center; gap:10px; width:100%; border:0; background:none; font:inherit; font-size:14px; color:var(--ink);
+          padding:9px 10px; border-radius:8px; cursor:pointer; text-decoration:none; text-align:left; }
+  .menu button:hover, .menu a:hover { background:var(--soft); }
+  .menu .sw { margin-left:auto; width:34px; height:20px; border-radius:10px; background:#cfd8e3; position:relative; transition:background .15s; flex:none; }
+  .menu .sw::after { content:""; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .15s; }
+  .menu [aria-checked=true] .sw { background:#00A5DF; } .menu [aria-checked=true] .sw::after { left:16px; }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
+  /* First-run card: a few things first (name stays in this tab, never sent). */
+  /* Voice mode (full screen): one big penguin, one big button, captions. Inspired by voice-first companions. */
+  #voice { position:fixed; inset:0; z-index:40; display:none; flex-direction:column; align-items:center;
+           background:radial-gradient(120% 80% at 50% 30%, #ffffff 0%, #eef8fd 55%, #dcf0fa 100%); padding:18px 20px 26px; overflow:auto; }
+  body.voice #voice { display:flex; }
+  #voice .vtop { align-self:stretch; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  #voice .vtop-r { display:flex; gap:8px; align-items:center; }
+  #voice .vtop span { font-size:13px; color:var(--muted); }
+  #voice .pill { font:inherit; font-size:14px; border:1px solid #cfe3ef; background:rgba(255,255,255,.75); color:var(--ink);
+                 padding:8px 14px; border-radius:20px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  #voice .pill:hover { background:#fff; }
+  /* One obvious way out of full screen: a solid button with a label (plus Esc). */
+  #voice #minVoice { background:#0B3C5D; color:#fff; border-color:#0B3C5D; font-weight:600; padding:10px 16px; font-size:15px; }
+  #voice #minVoice:hover { background:#124e78; }
+  #voice #minVoice span { color:#fff; font-size:15px; }
+  #full .lbl { display:none; }
+  body.full #full { width:auto; padding:0 14px 0 10px; gap:6px; background:#0B3C5D; color:#fff; border-radius:18px; display:inline-flex; align-items:center; }
+  body.full #full .lbl { display:inline; font-size:13px; font-weight:600; white-space:nowrap; }
+  #voice h2 { font-size:clamp(24px,3.4vw,34px); font-weight:600; letter-spacing:-.01em; margin:4vh 0 4px; text-align:center; }
+  #voice .vsub { color:var(--muted); margin:0 0 3vh; text-align:center; }
+  /* Picker: two big call blocks stacked in one rounded card (Claris on top, Claus below). */
+  #pick { display:flex; flex-direction:column; width:min(600px,92vw); border-radius:18px; overflow:hidden; box-shadow:0 24px 60px rgba(11,42,91,.22); }
+  .pal { position:relative; display:flex; align-items:center; justify-content:center; gap:16px; height:min(260px,30vh); min-height:150px; border:0; cursor:pointer;
+         color:#fff; font:inherit; transition:filter .18s; }
+  .pal[data-pal=claris] { background:linear-gradient(135deg,#19b4ea 0%,#0094cf 100%); }
+  .pal[data-pal=claus] { background:linear-gradient(135deg,#0d5c98 0%,#0b2a5b 100%); }
+  .pal:hover, .pal:focus-visible { filter:brightness(1.08); outline:none; }
+  .pal:focus-visible { box-shadow:inset 0 0 0 4px rgba(255,255,255,.7); }
+  .pal .pp { position:absolute; left:4%; bottom:0; width:min(190px,30vw); height:100%; pointer-events:none; }
+  .pal .pp img { position:absolute; left:10%; bottom:10%; width:70%; }
+  .pal .pp::before { content:""; position:absolute; left:6%; width:88%; top:50%; aspect-ratio:1; transform:translateY(-50%); border-radius:50%;
+                     background:radial-gradient(circle,rgba(255,255,255,.95) 0 55%,rgba(255,255,255,0) 72%); }
+  .pal .call { display:flex; align-items:center; gap:14px; font-size:clamp(30px,4.4vw,46px); font-weight:500; letter-spacing:-.01em; }
+  .pal .call svg { width:.8em; height:.8em; }
+  .pal small { position:absolute; left:0; right:0; bottom:14px; text-align:center; font-size:14px; opacity:.85; }
+  @media (max-width:600px) { #vhint { display:none; } .pal { justify-content:flex-end; padding-right:10%; } .pal .pp { width:38vw; left:0; } }
+  #voice .legal { margin-top:22px; color:var(--muted); font-size:13px; text-align:center; max-width:520px; }
+  #call { display:none; flex-direction:column; align-items:center; flex:1; width:min(720px,100%); }
+  #voice.calling #call { display:flex; } #voice.calling #pickWrap { display:none; }
+  #bigpen { width:min(340px,70vw); height:min(340px,70vw); position:relative; margin-top:2vh; }
+  #bigpen::before { content:""; position:absolute; inset:12%; border-radius:50%; background:radial-gradient(circle,#bfe9fb 0%,rgba(191,233,251,0) 70%);
+                    transform:scale(var(--lvl,1)); transition:transform .08s linear; }
+  #vname { font-size:26px; font-weight:600; margin:4px 0 0; }
+  #vstate { color:var(--muted); margin:2px 0 14px; min-height:1.5em; }
+  #caption { width:100%; max-height:22vh; overflow:auto; text-align:center; font-size:18px; line-height:1.55; color:var(--ink); padding:0 8px; }
+  #caption .you { display:block; color:var(--muted); font-size:14px; margin-bottom:6px; }
+  #vctl { margin-top:auto; padding-top:18px; display:flex; align-items:center; gap:26px; }
+  #vmic { width:84px; height:84px; border-radius:50%; border:0; cursor:pointer; color:#fff; display:grid; place-items:center;
+          background:linear-gradient(135deg,#00A5DF,#0077b6); box-shadow:0 12px 30px rgba(0,119,182,.35); position:relative; }
+  #vmic svg { width:34px; height:34px; }
+  #vmic.rec { background:linear-gradient(135deg,#ff6b6b,#d64545); box-shadow:0 12px 30px rgba(214,69,69,.35); }
+  #vmic.rec::after { content:""; position:absolute; inset:-8px; border-radius:50%; border:3px solid rgba(214,69,69,.45); animation:vpulse 1.4s ease-out infinite; }
+  #vmic:disabled { opacity:.6; cursor:wait; }
+  @keyframes vpulse { from { transform:scale(.9); opacity:1; } to { transform:scale(1.25); opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { #vmic.rec::after { animation:none; } .pal { transition:none; } }
+  #intro { position:absolute; inset:0; z-index:30; background:linear-gradient(180deg,#f3fbfe 0%,#ffffff 45%); display:none; flex-direction:column; overflow:hidden; }
+  #intro.on { display:flex; }
+  /* The greeting covers the header, so it needs its own close control. It stays put while the form scrolls. */
+  #introClose { position:absolute; top:10px; right:10px; z-index:2; width:36px; height:36px; border:0; border-radius:50%;
+                background:rgba(255,255,255,.92); color:var(--ink); box-shadow:0 1px 4px rgba(11,42,91,.18); cursor:pointer; display:grid; place-items:center; }
+  #introClose:hover { background:#fff; }
+  #introClose svg { width:18px; height:18px; }
+  #intro .iscroll { flex:1; overflow:auto; display:flex; flex-direction:column; padding:52px 22px 18px; }
+  #intro .ipen { width:170px; height:170px; flex:none; align-self:center; position:relative; }
+  #intro .ipen img { width:120px; height:120px; position:absolute; left:15px; top:15px; }
+  #intro h2 { font-size:26px; font-weight:600; margin:6px 0 2px; letter-spacing:-.01em; }
+  #intro h2 em { font-style:normal; color:#0077b6; }
+  #intro .sub { color:var(--muted); margin:0 0 18px; }
+  #intro label.f { display:block; font-size:13px; color:var(--muted); margin:0 0 6px; }
+  #intro input[type=text] { width:100%; border:1.5px solid #bfe3f4; border-radius:12px; padding:11px 13px; font:inherit; color:var(--ink); background:#fff; }
+  #intro input[type=text]:focus { outline:none; border-color:#00A5DF; box-shadow:0 0 0 4px rgba(0,165,223,.15); }
+  #intro .hint { font-size:12px; color:var(--muted); margin:6px 0 16px; }
+  #intro .opts { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+  #intro .opts.two { flex-direction:row; } #intro .opts.two .opt { flex:1; } #intro .opt small { color:var(--muted); }
+  #intro .opt { display:flex; align-items:center; gap:10px; border:1.5px solid #dbe6ef; border-radius:12px; padding:10px 12px; cursor:pointer; background:#fff; }
+  #intro .opt:has(input:checked) { border-color:#00A5DF; background:#f0f9fe; }
+  #intro .opt input { accent-color:#0077b6; width:18px; height:18px; }
+  #intro .langs { display:flex; gap:6px; margin-bottom:20px; }
+  #intro .langs button { flex:1; border:1.5px solid #dbe6ef; background:#fff; border-radius:10px; padding:8px 0; font:inherit; font-weight:600; color:var(--ink); cursor:pointer; }
+  #intro .langs button[aria-pressed=true] { border-color:#00A5DF; background:#00A5DF; color:#fff; }
+  #intro .go { margin-top:auto; border:0; border-radius:14px; padding:14px; font:inherit; font-weight:600; font-size:16px; color:#fff; cursor:pointer;
+               background:linear-gradient(135deg,#00A5DF,#0068a8); box-shadow:0 8px 20px rgba(0,119,182,.3); }
+  #intro .go:hover { filter:brightness(1.05); }
+  .bot a { color:var(--accent); }
+  .bot p { margin:0 0 8px; } .bot p:last-child { margin:0; }
+  .typing { color:var(--muted); font-style:italic; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
+  .calc { margin:10px 0 4px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .bar { display:flex; height:14px; border-radius:7px; overflow:hidden; background:#eef1f5; }
+  .bar span { display:block; height:100%; }
+  .legend { display:grid; grid-template-columns:auto 1fr auto; gap:3px 8px; margin-top:8px; font-size:13px; font-variant-numeric:tabular-nums; align-items:center; }
+  .legend i { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .legend .r { text-align:right; }
+  .legend .tot { font-weight:600; border-top:1px solid var(--line); padding-top:4px; }
+  details { margin-top:8px; font-size:13px; } summary { cursor:pointer; color:var(--accent); }
+  details ol { margin:6px 0 0; padding-left:18px; } details li { margin:2px 0; }
+  .sources { margin-top:8px; font-size:12.5px; color:var(--muted); }
+  .sources a { display:block; color:var(--accent); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .actions a { font-size:13.5px; padding:7px 11px; border-radius:18px; background:var(--accent); color:#fff; text-decoration:none; }
+  .actions a.ghost { background:#fff; color:var(--accent); border:1px solid #c9d8f0; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .outro { margin:10px 0 0; padding:8px 12px; border-radius:10px; background:#f3f9fd; font-size:14px; }
+  .chips.follow { margin-top:10px; }
+  details.vis { margin-top:10px; } details.vis summary { cursor:pointer; color:var(--accent); font-size:13.5px; }
+  details.vis svg { width:100%; height:auto; display:block; margin-top:6px; border-radius:10px; }
+  .chip { border:1px solid #bfe3f4; background:linear-gradient(#ffffff,#f1f9fd); color:var(--ink); font:inherit; font-size:13.5px; padding:8px 30px 8px 12px;
+          border-radius:14px; cursor:pointer; text-align:left; position:relative; box-shadow:0 1px 2px rgba(0,90,140,.06); transition:transform .12s, box-shadow .12s, border-color .12s; }
+  .chip::after { content:"›"; position:absolute; right:11px; top:50%; transform:translateY(-52%); color:#00A5DF; font-size:18px; }
+  .chip:hover { border-color:#00A5DF; box-shadow:0 4px 12px rgba(0,165,223,.18); transform:translateY(-1px); }
+  #memory { display:none; align-items:center; gap:6px; flex-wrap:wrap; padding:6px 14px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); background:#fbfcfe; }
+  #memory b { color:var(--ink); font-weight:600; }
+  #memory button { margin-left:auto; border:0; background:none; color:var(--accent); font:inherit; cursor:pointer; }
+  form { display:flex; align-items:flex-end; gap:6px; margin:8px 12px 6px; padding:6px; border:1.5px solid #cfe3ef; border-radius:26px; background:#fff;
+         box-shadow:0 4px 16px rgba(11,42,91,.07); transition:border-color .15s, box-shadow .15s; }
+  form:focus-within { border-color:#00A5DF; box-shadow:0 0 0 4px rgba(0,165,223,.12); }
+  textarea { flex:1; resize:none; border:0; padding:9px 4px; font:inherit; font-size:15px; color:var(--ink); max-height:130px; min-height:38px; background:none; }
+  textarea:focus { outline:none; }
+  .round { width:38px; height:38px; border-radius:50%; border:0; cursor:pointer; display:grid; place-items:center; flex:none; }
+  .round svg { width:18px; height:18px; }
+  /* The mic is the mascot's face. Only the mouth moves, and only while the user speaks: it follows their voice. */
+  #mic { width:46px; height:46px; margin:-4px 0; padding:0; background:#00A5DF; box-shadow:0 3px 10px rgba(0,119,182,.25); transition:box-shadow .2s, transform .2s; overflow:visible; }
+  #mic svg { width:46px; height:46px; display:block; overflow:visible; }
+  #mic:hover { transform:translateY(-1px); box-shadow:0 5px 14px rgba(0,119,182,.35); }
+  .pf-m { display:none; }
+  #mic[data-m="0"] .m0, #mic[data-m="O"] .mO, #mic[data-m="A"] .mA, #mic[data-m="E"] .mE { display:inline; }
+  .pface * { transform-box:fill-box; }
+  .pf-eyes { transform-origin:center; animation:pfblink 4.6s infinite; }
+  #mic[data-pal=claris] .pf-tuft, #mic[data-pal=claris] .pf-tie, #mic[data-pal=claus] .pf-bow, #mic[data-pal=claus] .pf-lash { display:none; }
+  #mic.rec { box-shadow:0 0 0 3px #d93a3a; animation:pulse 1.2s infinite; }
+  @keyframes pfblink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.1); } }
+  #send { background:linear-gradient(135deg,#00A5DF,#0068a8); color:#fff; }
+  #send:disabled { background:#d5e3ec; cursor:default; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(217,58,58,.45);} 50% { box-shadow:0 0 0 8px rgba(217,58,58,0);} }
+  .status { min-height:18px; padding:0 14px 8px; font-size:12px; color:var(--muted); }
+  .foot { display:flex; justify-content:space-between; padding:0 14px 10px; font-size:12px; }
+  .foot a { color:var(--accent); text-decoration:none; }
+  .foot span { color:var(--muted); }
+  @media (prefers-reduced-motion:reduce) { #mic.rec, #mic .pf-eyes { animation:none !important; } #log { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="avatar" id="avatar" aria-hidden="true"><img src="/static/penguin-head.svg" alt="" width="40" height="40"></div>
+  <div><h1 data-t="title"></h1><p data-t="subtitle"></p></div>
+  <div class="hbtn">
+    <div class="palsw" id="palsw" role="group" aria-label="Claris / Claus">
+      <button type="button" data-p="claris" title="Claris"><img src="/static/penguin-claris.svg" alt="Claris" width="26" height="26"></button>
+      <button type="button" data-p="claus" title="Claus"><img src="/static/penguin-claus.svg" alt="Claus" width="26" height="26"></button>
+    </div>
+    <button class="icon" id="more" type="button" data-title="more" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+    <button class="icon" id="full" type="button" data-title="full" aria-pressed="false"><svg class="i-grow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg class="i-shrink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg><span class="lbl" data-t="shrink"></span></button>
+    <a id="home" href="/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span data-t="backHome"></span></a>
+    <button class="icon" id="close" type="button" data-title="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</header>
+<div class="menu" id="menu" role="menu">
+  <button type="button" role="menuitemcheckbox" id="autoread" aria-checked="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg><span data-t="autoRead"></span><span class="sw" aria-hidden="true"></span></button>
+  <button type="button" role="menuitem" id="new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span data-t="newChat"></span></button>
+  <button type="button" role="menuitem" id="finishItem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 18.5 12 15.6 7 18.5l1.4-5.7L4 9l5.8-.7z"/></svg><span data-t="finish"></span></button>
+  <button type="button" role="menuitem" id="voiceItem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></svg><span data-t="voiceMode"></span></button>
+  <button type="button" role="menuitem" id="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-t="profile"></span></button>
+  <hr>
+  <a role="menuitem" id="human2" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-t="human"></span></a>
+</div>
+<section id="sum" aria-labelledby="sumTitle" role="dialog">
+  <div class="sbar"><b id="sumEyebrow">CSTwin</b><button type="button" class="sx" id="sumClose" data-title="sumBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="shead"><h2 id="sumTitle" data-t="sumTitle"></h2><p data-t="sumSub"></p></div>
+  <div class="board" id="sumBoard"></div>
+  <div class="sacts"><button type="button" id="sumBack" data-t="sumBack"></button><a id="sumSave" download="summary.svg" data-t="sumSave"></a><button type="button" class="primary" id="sumNew" data-t="sumNew"></button></div>
+</section>
+<section id="intro" aria-labelledby="introTitle">
+  <button class="icon" id="introClose" type="button" data-title="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="iscroll">
+  <div class="ipen" id="ipen"><img src="/static/penguin.svg" alt=""></div>
+  <h2 id="introTitle"></h2>
+  <p class="sub" data-t="introSub"></p>
+  <label class="f" for="nick" data-t="askName"></label>
+  <input type="text" id="nick" name="claris-nick" maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" data-form-type="other" data-lpignore="true">
+  <p class="hint" data-t="nameHint"></p>
+  <label class="f" data-t="askFor"></label>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="who" value="adult" checked><span data-t="forMe"></span></label>
+    <label class="opt"><input type="radio" name="who" value="child"><span data-t="forChild"></span></label>
+  </div>
+  <label class="f" data-t="askPal"></label>
+  <div class="opts two">
+    <label class="opt"><input type="radio" name="pal" value="claris" checked><span>Claris · <small data-t="palF"></small></span></label>
+    <label class="opt"><input type="radio" name="pal" value="claus"><span>Claus · <small data-t="palM"></small></span></label>
+  </div>
+  <label class="f" data-t="askLang"></label>
+  <div class="langs" id="langs"><button type="button" data-l="de">DE</button><button type="button" data-l="fr">FR</button><button type="button" data-l="it">IT</button><button type="button" data-l="en">EN</button></div>
+  <button type="button" class="go" id="go" data-t="go"></button>
+  </div>
+</section>
+<section id="voice" aria-label="Voice">
+  <div class="vtop"><button type="button" class="pill" id="toChat"></button><span id="vhint"></span><span class="vtop-r"><button type="button" class="pill" id="minVoice" data-title="shrink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg><span data-t="shrink"></span></button><button type="button" class="pill" id="endVoice"></button></span></div>
+  <div id="pickWrap">
+    <h2 id="pickTitle"></h2>
+    <p class="vsub" id="pickSub"></p>
+    <div id="pick">
+      <button type="button" class="pal" data-pal="claris"><div class="pp"><img src="/static/penguin.svg" alt=""></div><span class="call"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Claris</span><small data-t="palF"></small></button>
+      <button type="button" class="pal" data-pal="claus"><div class="pp"><img src="/static/penguin.svg" alt=""></div><span class="call"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Claus</span><small data-t="palM"></small></button>
+    </div>
+    <p class="legal" data-t="notice"></p>
+  </div>
+  <div id="call">
+    <div id="bigpen"></div>
+    <p id="vname"></p>
+    <p id="vstate" aria-live="polite"></p>
+    <div id="caption" aria-live="polite"></div>
+    <div id="vctl">
+      <button type="button" class="pill" id="switchPal"></button>
+      <button type="button" id="vmic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button type="button" class="pill" id="vread" aria-pressed="true"></button>
+    </div>
+  </div>
+</section>
+<section id="stage" aria-live="polite">
+  <div class="pen" id="pen"><img src="/static/penguin.svg" alt=""></div>
+  <div id="say"><b id="sayName">Claris</b><span id="sayText"></span></div>
+</section>
+<p class="notice" data-t="notice"></p>
+<div id="log" aria-live="polite"></div>
+<div id="memory"></div>
+<div class="finrow"><button type="button" id="finish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 18.5 12 15.6 7 18.5l1.4-5.7L4 9l5.8-.7z"/></svg><span data-t="finish"></span></button></div>
+<form id="f" autocomplete="off">
+  <button class="round" id="mic" type="button" data-title="mic" data-pal="claris" data-m="0"><svg viewBox="3 4 42 42" aria-hidden="true" class="pface">
+    <defs>
+      <radialGradient id="pfHead" cx="38%" cy="28%" r="75%"><stop offset="0" stop-color="#3cc4f0"/><stop offset=".65" stop-color="#00A5DF"/><stop offset="1" stop-color="#0083bf"/></radialGradient>
+      <linearGradient id="pfBeak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#f4a62a"/></linearGradient>
+    </defs>
+    <g class="pf-bob">
+      <circle cx="24" cy="25" r="21" fill="url(#pfHead)"/>
+      <path class="pf-tuft" d="M21 5.5c-1-4 2-5 3.2-1.4C24.6.5 28 .8 27.2 5c2-2.6 4.4-1.3 2.2 2.2Z" fill="#0083bf"/>
+      <path d="M24 15c3-3.4 10.5-3.6 12 2.6 1.3 5.6-1.4 7.6.5 12.4C38.3 36.4 32.6 43 24 43s-14.3-6.6-12.5-13c1.9-4.8-.8-6.8.5-12.4C13.5 11.4 21 11.6 24 15Z" fill="#fff"/>
+      <ellipse cx="14.6" cy="28.4" rx="2.8" ry="1.7" fill="#bfeaf9"/><ellipse cx="33.4" cy="28.4" rx="2.8" ry="1.7" fill="#bfeaf9"/>
+      <g class="pf-eyes">
+        <ellipse cx="18.6" cy="22" rx="2.7" ry="3.3" fill="#0B2A5B"/><ellipse cx="29.4" cy="22" rx="2.7" ry="3.3" fill="#0B2A5B"/>
+        <circle cx="19.6" cy="20.6" r="1" fill="#fff"/><circle cx="30.4" cy="20.6" r="1" fill="#fff"/>
+      </g>
+      <g class="pf-lash" stroke="#0B2A5B" stroke-width="1" stroke-linecap="round"><path d="M16 19.6l-1.8-1.2M16.4 21.4l-2-.3M32 19.6l1.8-1.2M31.6 21.4l2-.3"/></g>
+      <g class="pf-mouth">
+        <g class="pf-m m0"><path d="M20.6 28.2Q24 26.6 27.4 28.2Q25.6 32 24 32.4Q22.4 32 20.6 28.2Z" fill="#00A5DF" stroke="#0090C8" stroke-width=".8" stroke-linejoin="round"/></g>
+        <g class="pf-m mO"><ellipse cx="24" cy="30.4" rx="2.6" ry="3.1" fill="#0B2A5B" stroke="#00A5DF" stroke-width="1.6"/><ellipse cx="24" cy="32" rx="1.3" ry=".8" fill="#ff8fa3"/></g>
+        <g class="pf-m mA"><path d="M19.6 28.2Q24 27 28.4 28.2Q28 33.6 24 34Q20 33.6 19.6 28.2Z" fill="#0B2A5B" stroke="#00A5DF" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="24" cy="32.4" rx="2.3" ry="1.1" fill="#ff8fa3"/></g>
+        <g class="pf-m mE"><path d="M20.4 28.6Q24 27.6 27.6 28.6Q26.8 31 24 31.2Q21.2 31 20.4 28.6Z" fill="#0B2A5B" stroke="#00A5DF" stroke-width="1.5" stroke-linejoin="round"/></g>
+      </g>
+      <g class="pf-bow"><path d="M33 9.5c-3.6-3.6-6.6-1.6-5.4 1.2-.8 2.8 2.2 4.4 5.4.4Zm0 0c3.6-3.6 6.6-1.6 5.4 1.2.8 2.8-2.2 4.4-5.4.4Z" fill="#fff" stroke="#0083bf" stroke-width="1"/><circle cx="33" cy="10" r="1.5" fill="#0068a8"/></g>
+      <g class="pf-tie" fill="#0B2A5B"><path d="M24 40.6l-4.6-2.6v5.2Zm0 0l4.6-2.6v5.2Z"/><circle cx="24" cy="40.6" r="1.4"/></g>
+    </g>
+  </svg></button>
+  <textarea id="q" rows="1" maxlength="1000" data-ph="placeholder"></textarea>
+  <button class="round" id="send" type="submit" data-title="send" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+</form>
+<div class="status" id="status" role="status"></div>
+<div class="foot"><a id="human" target="_blank" rel="noopener" data-t="human"></a><span data-t="powered"></span></div>
+
+<script>
+"use strict";
+const params = new URLSearchParams(location.search);
+let lang = (params.get("lang") || "de").slice(0, 2);
+const TXT = {
+  de: { title:"Claris", subtitle:"Ihr Pinguin für Franchise & Selbstbehalt", newChat:"Neues Gespräch", close:"Schliessen",
+        notice:"Allgemeine Infos mit Quellen, keine Beratung. Bitte keine persönlichen Daten nennen, nichts wird gespeichert.",
+        placeholder:"Frage tippen oder 🎤 drücken…", mic:"Sprechen (nochmals drücken zum Beenden)", send:"Senden",
+        human:"Mit einer Person sprechen", powered:"Antworten von Apertus v1.5 · können Fehler enthalten",
+        hello:"Grüezi, ich bin **Claris**! Ich erkläre Ihnen, wie Franchise und Selbstbehalt funktionieren, auch an einem Rechenbeispiel. Sie können sprechen (auch Mundart) oder tippen.",
+        chips:["Was ist der Unterschied zwischen Franchise und Selbstbehalt?","Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?","Ich habe eine Rechnung bekommen. Muss ich die selber bezahlen?","Welche Franchise soll ich wählen?"],
+        listening:"Ich höre zu… wenn Sie eine Pause machen, antworte ich.", transcribing:"Transkribiere…", checkTranscript:"Bitte prüfen und bei Bedarf korrigieren, dann senden.",
+        noMic:"Kein Mikrofon verfügbar. Bitte tippen Sie Ihre Frage.", thinking:"Suche in den Quellen…", error:"Das hat nicht geklappt. Bitte nochmals versuchen oder mit einer Person sprechen.",
+        moods:{ idle:"Fragen Sie mich etwas, ich höre gern zu.", sleep:"Zzz… Psst, einfach fragen, dann bin ich wach!", listening:"Ich höre zu…", thinking:"Ich denke nach und suche Quellen…", talking:"Ich erkläre es Ihnen.", happy:"Gerechnet! So teilt sich die Rechnung auf." },
+        more:"Mehr", finish:"Gespräch beenden", sumTitle:"Ihre Zusammenfassung", sumSub:"Das Wichtigste aus unserem Gespräch, auf einen Blick.", sumWait:"{pal} fasst Ihr Gespräch zusammen …", sumSave:"Bild speichern", sumBack:"Weiter fragen", sumNew:"Neues Gespräch", sumErr:"Die Zusammenfassung ist gerade nicht verfügbar.", sumEnd:"Beenden", backHome:"Zur Startseite", visual:"Infografik anzeigen", voiceMode:"Sprechmodus (Vollbild)", pickTitle:"Mit wem möchten Sie sprechen?", pickSub:"Wählen Sie Ihren Pinguin. Beide erklären dasselbe, nur die Stimme ist anders.", palF:"weibliche Stimme", palM:"männliche Stimme", askPal:"Ihr Pinguin", tapTalk:"Tippen und sprechen", tapStop:"Tippen, wenn Sie fertig sind", heard:"Sie", toChat:"Als Chat", endVoice:"Beenden", switchPal:"Wechseln", readOn:"Ton an", readOff:"Ton aus", vhint:"Sprechmodus · Antworten mit Quellen im Chat", full:"Vollbild", shrink:"Verkleinern", autoRead:"Antworten vorlesen", profile:"Name & Sprache ändern",
+        introTitle:"Hoi! Ich bin <em>Claris</em>.", introSub:"Kurz vorab, dann erkläre ich Ihnen Franchise & Selbstbehalt.",
+        askName:"Wie darf ich Sie nennen? (optional)", nameHint:"Nur ein Vorname. Er bleibt in diesem Browser-Tab und wird nicht an den Server geschickt.",
+        askFor:"Für wen fragen Sie?", forMe:"Für mich (ab 19 Jahren)", forChild:"Für ein Kind (0–18 Jahre)", askLang:"Sprache", go:"Los geht's",
+        helloName:"Grüezi {name}, ich bin **Claris**!", hi:{claris:"Grüezi{name}, ich bin Claris! Fragen Sie mich alles zu Franchise und Selbstbehalt.", claus:"Hoi{name}, ich bin Claus! Ich rechne Ihnen gern vor, was Sie bei einer Rechnung selber zahlen."}, copy:"Kopieren", read:"Vorlesen", good:"Hilfreich", bad:"Nicht hilfreich", copied:"Kopiert.",
+        remembered:"Gemerkt:", bill:"Rechnung", franchise:"Franchise", used:"schon bezahlt", exhausted:"ausgeschöpft", child:"Kind", forget:"Vergessen",
+        youPay:"Sie zahlen", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Versicherung", steps:"Rechenweg anzeigen", sources:"Quellen",
+        external:"Spracherkennung über einen externen Dienst (ElevenLabs).", local:"Spracherkennung lokal (Whisper).", offline:"Demo-Modus ohne Sprachmodell: Antworten zeigen nur Berechnung und Quellen." },
+  fr: { title:"Claris", subtitle:"Votre pingouin pour franchise et quote-part", newChat:"Nouvelle conversation", close:"Fermer",
+        notice:"Infos générales avec sources, pas de conseil. Pas de données personnelles, rien n'est enregistré.",
+        placeholder:"Écrire une question ou appuyer sur 🎤…", mic:"Parler (appuyer à nouveau pour terminer)", send:"Envoyer",
+        human:"Parler à une personne", powered:"Réponses d'Apertus v1.5 · peuvent contenir des erreurs",
+        hello:"Bonjour, je suis **Claris** ! Je vous explique comment fonctionnent la franchise et la quote-part, aussi avec un exemple chiffré. Vous pouvez parler ou écrire.",
+        chips:["Quelle est la différence entre franchise et quote-part ?","Ma franchise est de 300 francs, la facture de 1000 francs. Combien dois-je payer ?","J'ai reçu une facture. Dois-je tout payer moi-même ?","Quelle franchise dois-je choisir ?"],
+        listening:"J'écoute… quand vous faites une pause, je réponds.", transcribing:"Transcription…", checkTranscript:"Vérifiez et corrigez si nécessaire, puis envoyez.",
+        noMic:"Pas de microphone disponible. Veuillez écrire votre question.", thinking:"Recherche dans les sources…", error:"Cela n'a pas fonctionné. Réessayez ou parlez à une personne.",
+        moods:{ idle:"Posez-moi une question, je vous écoute.", sleep:"Zzz… Psst, posez une question et je me réveille !", listening:"Je vous écoute…", thinking:"Je réfléchis et je cherche des sources…", talking:"Je vous explique.", happy:"Calculé ! Voici la répartition." },
+        more:"Plus", finish:"Terminer l'échange", sumTitle:"Votre résumé", sumSub:"L'essentiel de notre échange, en un coup d'œil.", sumWait:"{pal} résume votre échange …", sumSave:"Enregistrer l'image", sumBack:"Continuer", sumNew:"Nouvel échange", sumErr:"Le résumé n'est pas disponible pour le moment.", sumEnd:"Terminer", backHome:"Page d'accueil", visual:"Afficher l'infographie", voiceMode:"Mode vocal (plein écran)", pickTitle:"Avec qui voulez-vous parler ?", pickSub:"Choisissez votre pingouin. Les deux expliquent la même chose, seule la voix change.", palF:"voix féminine", palM:"voix masculine", askPal:"Votre pingouin", tapTalk:"Touchez et parlez", tapStop:"Touchez quand vous avez fini", heard:"Vous", toChat:"En chat", endVoice:"Terminer", switchPal:"Changer", readOn:"Son activé", readOff:"Son coupé", vhint:"Mode vocal · réponses avec sources dans le chat", full:"Plein écran", shrink:"Réduire", autoRead:"Lire les réponses à voix haute", profile:"Changer nom et langue",
+        introTitle:"Salut ! Je suis <em>Claris</em>.", introSub:"Deux petites choses, puis je vous explique franchise et quote-part.",
+        askName:"Comment puis-je vous appeler ? (facultatif)", nameHint:"Seulement un prénom. Il reste dans cet onglet et n'est pas envoyé au serveur.",
+        askFor:"Pour qui posez-vous la question ?", forMe:"Pour moi (dès 19 ans)", forChild:"Pour un enfant (0–18 ans)", askLang:"Langue", go:"C'est parti",
+        helloName:"Bonjour {name}, je suis **Claris** !", hi:{claris:"Bonjour{name}, je suis Claris ! Posez-moi toutes vos questions sur la franchise et la quote-part.", claus:"Salut{name}, moi c'est Claus ! Je vous montre volontiers ce que vous payez vous-même sur une facture."}, copy:"Copier", read:"Lire à voix haute", good:"Utile", bad:"Pas utile", copied:"Copié.",
+        remembered:"Retenu :", bill:"Facture", franchise:"Franchise", used:"déjà payé", exhausted:"atteinte", child:"Enfant", forget:"Oublier",
+        youPay:"Vous payez", franchisePart:"Franchise", sbPart:"Quote-part (10 %)", insurerPart:"Assurance", steps:"Afficher le calcul", sources:"Sources",
+        external:"Reconnaissance vocale par un service externe (ElevenLabs).", local:"Reconnaissance vocale locale (Whisper).", offline:"Mode démo sans modèle de langue : calcul et sources uniquement." }
+};
+TXT.it = { title:"Claris", subtitle:"Il suo pinguino per franchigia e aliquota percentuale", newChat:"Nuova conversazione", close:"Chiudi",
+        notice:"Informazioni generali con fonti, nessuna consulenza. Niente dati personali, nulla viene salvato.",
+        placeholder:"Scriva una domanda o prema 🎤…", mic:"Parlare (premere di nuovo per terminare)", send:"Invia",
+        human:"Parlare con una persona", powered:"Risposte di Apertus v1.5 · possono contenere errori",
+        hello:"Buongiorno, sono **Claris**! Le spiego come funzionano la franchigia e l'aliquota percentuale, anche con un esempio di calcolo. Può parlare o scrivere.",
+        chips:["Qual è la differenza tra franchigia e aliquota percentuale?","La mia franchigia è di 300 franchi, la fattura di 1000 franchi. Quanto pago?","Ho ricevuto una fattura. Devo pagarla io?","Quale franchigia devo scegliere?"],
+        listening:"Ascolto… quando fa una pausa, rispondo.", transcribing:"Trascrizione…", checkTranscript:"Controlli e corregga se necessario, poi invii.",
+        noMic:"Nessun microfono disponibile. Scriva la sua domanda.", thinking:"Cerco nelle fonti…", error:"Non ha funzionato. Riprovi o parli con una persona.",
+        moods:{ idle:"Mi chieda qualcosa, l'ascolto volentieri.", sleep:"Zzz… Psst, basta chiedere e mi sveglio!", listening:"Ascolto…", thinking:"Rifletto e cerco le fonti…", talking:"Glielo spiego.", happy:"Calcolato! Ecco come si divide la fattura." },
+        more:"Altro", finish:"Termina la conversazione", sumTitle:"Il suo riepilogo", sumSub:"L'essenziale della nostra conversazione, a colpo d'occhio.", sumWait:"{pal} riassume la conversazione …", sumSave:"Salva l'immagine", sumBack:"Continua", sumNew:"Nuova conversazione", sumErr:"Il riepilogo non è disponibile al momento.", sumEnd:"Termina", backHome:"Pagina iniziale", visual:"Mostra l'infografica", voiceMode:"Modalità voce (schermo intero)", pickTitle:"Con chi vuole parlare?", pickSub:"Scelga il suo pinguino. Spiegano la stessa cosa, cambia solo la voce.", palF:"voce femminile", palM:"voce maschile", askPal:"Il suo pinguino", tapTalk:"Tocchi e parli", tapStop:"Tocchi quando ha finito", heard:"Lei", toChat:"Come chat", endVoice:"Termina", switchPal:"Cambia", readOn:"Audio attivo", readOff:"Audio disattivato", vhint:"Modalità voce · risposte con fonti nella chat", full:"Schermo intero", shrink:"Riduci", autoRead:"Leggere le risposte ad alta voce", profile:"Cambiare nome e lingua",
+        introTitle:"Ciao! Sono <em>Claris</em>.", introSub:"Due cose veloci, poi le spiego franchigia e aliquota percentuale.",
+        askName:"Come posso chiamarla? (facoltativo)", nameHint:"Solo un nome. Resta in questa scheda del browser e non viene inviato al server.",
+        askFor:"Per chi chiede?", forMe:"Per me (dai 19 anni)", forChild:"Per un bambino (0–18 anni)", askLang:"Lingua", go:"Iniziamo",
+        helloName:"Buongiorno {name}, sono **Claris**!", hi:{claris:"Buongiorno{name}, sono Claris! Mi chieda tutto su franchigia e aliquota percentuale.", claus:"Ciao{name}, sono Claus! Le mostro volentieri quanto paga di tasca sua su una fattura."}, copy:"Copia", read:"Leggi ad alta voce", good:"Utile", bad:"Non utile", copied:"Copiato.",
+        remembered:"Ricordato:", bill:"Fattura", franchise:"Franchigia", used:"già pagato", exhausted:"esaurita", child:"Bambino", forget:"Dimentica",
+        youPay:"Lei paga", franchisePart:"Franchigia", sbPart:"Aliquota percentuale (10 %)", insurerPart:"Assicurazione", steps:"Mostra il calcolo", sources:"Fonti",
+        external:"Riconoscimento vocale tramite un servizio esterno (ElevenLabs).", local:"Riconoscimento vocale locale (Whisper).", offline:"Modalità demo senza modello linguistico: solo calcolo e fonti." };
+TXT.en = { title:"Claris", subtitle:"Your penguin for Franchise & Selbstbehalt", newChat:"New conversation", close:"Close",
+        notice:"General information with sources, no advice. Please don't share personal data; nothing is stored.",
+        placeholder:"Type a question or press 🎤…", mic:"Speak (press again to stop)", send:"Send",
+        human:"Talk to a person", powered:"Answers by Apertus v1.5 · may contain mistakes",
+        hello:"Hi, I'm **Claris**! I explain how the deductible and the co-payment work, with a worked example if you like. You can speak or type.",
+        chips:["What is the difference between Franchise and Selbstbehalt?","My Franchise is 300 francs and the bill is 1000 francs. How much do I pay?","I got a bill. Do I have to pay it myself?","Which Franchise should I choose?"],
+        listening:"Listening… when you pause, I'll answer.", transcribing:"Transcribing…", checkTranscript:"Please check and correct if needed, then send.",
+        noMic:"No microphone available. Please type your question.", thinking:"Searching the sources…", error:"That didn't work. Please try again or talk to a person.",
+        moods:{ idle:"Ask me anything, I'm all ears.", sleep:"Zzz… Psst, just ask and I'll wake up!", listening:"I'm listening…", thinking:"Thinking and looking up sources…", talking:"Let me explain.", happy:"Done! Here's how the bill splits." },
+        more:"More", finish:"Finish conversation", sumTitle:"Your summary", sumSub:"The key points of our conversation, at a glance.", sumWait:"{pal} is summing up your conversation …", sumSave:"Save picture", sumBack:"Keep asking", sumNew:"New conversation", sumErr:"The summary isn't available right now.", sumEnd:"Finish", backHome:"Back to start page", visual:"Show infographic", voiceMode:"Voice mode (full screen)", pickTitle:"Who would you like to talk to?", pickSub:"Pick your penguin. Both explain the same things, only the voice differs.", palF:"female voice", palM:"male voice", askPal:"Your penguin", tapTalk:"Tap and speak", tapStop:"Tap when you're done", heard:"You", toChat:"Chat view", endVoice:"End", switchPal:"Switch", readOn:"Sound on", readOff:"Sound off", vhint:"Voice mode · answers with sources in the chat", full:"Full screen", shrink:"Exit full screen", autoRead:"Read answers aloud", profile:"Change name & language",
+        introTitle:"Hi! I'm <em>Claris</em>.", introSub:"Two quick things, then I'll explain Franchise & Selbstbehalt.",
+        askName:"What should I call you? (optional)", nameHint:"First name only. It stays in this browser tab and is not sent to the server.",
+        askFor:"Who are you asking for?", forMe:"For me (19 or older)", forChild:"For a child (0–18)", askLang:"Language", go:"Let's go",
+        helloName:"Hi {name}, I'm **Claris**!", hi:{claris:"Hi{name}, I'm Claris! Ask me anything about the deductible and the co-payment.", claus:"Hello{name}, I'm Claus! I'm happy to work out what you pay yourself on a bill."}, copy:"Copy", read:"Read aloud", good:"Helpful", bad:"Not helpful", copied:"Copied.",
+        remembered:"Remembered:", bill:"Bill", franchise:"Franchise", used:"already paid", exhausted:"used up", child:"Child", forget:"Forget",
+        youPay:"You pay", franchisePart:"Franchise", sbPart:"Selbstbehalt (10 %)", insurerPart:"Insurance", steps:"Show the calculation", sources:"Sources",
+        external:"Speech recognition by an external service (ElevenLabs).", local:"Speech recognition on the server (Whisper).", offline:"Demo mode without a language model: calculation and sources only." };
+const T = TXT[lang] || TXT.de;
+if (/^(claris|claus)$/.test(params.get("pal") || "")) sessionStorage.setItem("claris-pal", params.get("pal"));   // picked on the help-menu card
+let pal = sessionStorage.getItem("claris-pal") === "claus" ? "claus" : "claris";
+const palName = () => pal === "claus" ? "Claus" : "Claris";
+const nm = str => String(str).replace(/Claris/g, palName());
+document.documentElement.lang = lang;
+document.querySelectorAll("[data-t]").forEach(el => el.textContent = T[el.dataset.t]);
+document.querySelectorAll("[data-title]").forEach(el => { el.title = T[el.dataset.title]; el.setAttribute("aria-label", T[el.dataset.title]); });
+document.querySelectorAll("[data-ph]").forEach(el => el.placeholder = T[el.dataset.ph]);
+
+const $ = id => document.getElementById(id);
+const log = $("log"), q = $("q"), send = $("send"), mic = $("mic"), statusEl = $("status"), memory = $("memory");
+let session = null, links = {}, busy = false;
+["pickTitle", "pickSub", "toChat", "switchPal", "vhint"].forEach(id => $(id).textContent = T[id]);
+$("endVoice").textContent = T.finish;   // ends the call and shows the summary
+$("vread").textContent = "🔊 " + T.readOn;
+names();
+if (params.get("embedded") !== "1") {
+  // A page of its own (not the panel in the portal): no close or full-screen toggle, but a visible way back.
+  $("close").style.display = "none"; $("full").style.display = "none";
+  document.body.classList.add("page");
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  $("home").href = (local ? "/backdrop" : "/") + "?lang=" + encodeURIComponent(lang);
+}
+if (screen.width <= 560) $("full").style.display = "none";  // on phones the panel already fills the screen
+function setFull(on) {
+  document.body.classList.toggle("full", on);
+  $("full").setAttribute("aria-pressed", String(on));
+  $("full").title = on ? T.shrink : T.full; $("full").setAttribute("aria-label", $("full").title);
+  parent.postMessage({ type: "vb-full", on }, "*");
+}
+// Full screen opens the voice mode; "Als Chat" keeps full screen with the text chat.
+$("full").addEventListener("click", () => {
+  const on = !document.body.classList.contains("full");
+  setFull(on);
+  if (on) enterVoice(); else leaveVoice();
+});
+
+function esc(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+// Small, safe Markdown subset for model answers: escape first, then bold, links, lists, paragraphs.
+function md(text) {
+  let h = esc(text || "");
+  h = h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  h = h.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  return h.split(/\n{2,}/).map(p => "<p>" + p.replace(/\n/g, "<br>") + "</p>").join("");
+}
+const chf = x => Number(x).toLocaleString("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function scroll() { log.scrollTop = log.scrollHeight; }
+function bubble(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; log.appendChild(d); scroll(); return d; }
+function setStatus(t) { statusEl.textContent = t || ""; }
+
+// Read aloud. Claris (female) and Claus (male) use the ElevenLabs voice for the answer's language.
+// Only the answer text is sent. If that is unavailable, the browser voice is the fallback.
+const LOCALE = { de: "de-CH", fr: "fr-CH", it: "it-CH", en: "en-GB" };
+let autoRead = sessionStorage.getItem("claris-autoread") === "1";
+let ttsAudio = null, speakGen = 0;
+function stopSpeak() {
+  speakGen++;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; }
+}
+function browserSpeak(plain) {
+  if (!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(plain);
+  u.lang = LOCALE[lang] || "de-CH";
+  const v = pickVoice(u.lang.slice(0, 2));
+  if (v) u.voice = v;
+  u.pitch = pal === "claus" ? 0.9 : 1.08;
+  u.onstart = () => mood("talking");
+  u.onend = () => mood("idle");
+  speechSynthesis.speak(u);
+}
+const ttsCache = new Map();   // greetings are spoken often: fetch each voice + language once
+async function speak(text, answerLang, cacheKey) {
+  const plainText = String(text || "").replace(/[*#_`>\[\]]/g, "").replace(/https?:\/\/\S+/g, "").trim();
+  if (!plainText) return;
+  stopSpeak();
+  const gen = speakGen;
+  const useLang = String(answerLang || lang || "de").slice(0, 2);
+  try {
+    let url = cacheKey && ttsCache.get(cacheKey);
+    if (!url) {
+      const r = await fetch("/api/speak", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: plainText.slice(0, 2500), lang: useLang, pal })
+      });
+      if (!r.ok || gen !== speakGen) throw new Error("tts");
+      url = URL.createObjectURL(await r.blob());
+      if (cacheKey) ttsCache.set(cacheKey, url);
+    }
+    const audio = new Audio(url);
+    if (gen !== speakGen) return;
+    ttsAudio = audio;
+    audio.onplay = () => mood("talking");
+    audio.onended = () => { if (ttsAudio === audio) { mood("idle"); ttsAudio = null; } };
+    await audio.play();
+  } catch (e) {
+    if (gen === speakGen) browserSpeak(plainText);
+  }
+}
+// Device voices by name: female for Claris, male for Claus (falls back to any voice of the language).
+const FEMALE = /anna|petra|helena|marlene|vicki|katja|amélie|amelie|marie|audrey|aurélie|alice|federica|paola|elsa|samantha|karen|serena|moira|tessa|kate|female|frau|femme|zira|hedda/i;
+const MALE = /markus|yannick|thomas|daniel|stefan|hans|conrad|luca|claus|diego|giorgio|cosimo|paolo|arthur|oliver|alex|fred|rishi|male|mann|homme|david|mark|jacques|nicolas/i;
+function pickVoice(l) {
+  const all = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith(l));
+  const want = pal === "claus" ? MALE : FEMALE, avoid = pal === "claus" ? FEMALE : MALE;
+  return all.find(v => want.test(v.name) && !avoid.test(v.name)) || all.find(v => !avoid.test(v.name)) || all[0] || null;
+}
+const ICON = {
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
+  read: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  good: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 10v11H3V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg>',
+  bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M17 14V3h4v11zM17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 6.4 3H17"/></svg>'
+};
+// Copy / read aloud / thumbs under an answer. Feedback stays on screen only (nothing is logged).
+function addActions(el, getText, answerLang) {
+  const row = document.createElement("div"); row.className = "acts";
+  for (const k of ["copy", "read", "good", "bad"]) {
+    const b = document.createElement("button"); b.type = "button"; b.title = T[k]; b.setAttribute("aria-label", T[k]); b.innerHTML = ICON[k];
+    if (k === "good" || k === "bad") b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      if (k === "copy") { navigator.clipboard && navigator.clipboard.writeText(getText()); setStatus(T.copied); }
+      else if (k === "read") speak(getText(), answerLang);
+      else { row.querySelectorAll("[aria-pressed]").forEach(x => x.setAttribute("aria-pressed", String(x === b && x.getAttribute("aria-pressed") !== "true"))); }
+    };
+    row.appendChild(b);
+  }
+  el.appendChild(row);
+}
+
+// Claris and Claus say hello in their own voice. Browsers only play sound after a click, so this runs from
+// the click that picks or switches the penguin (or opens the panel); if the browser still blocks it, the
+// greeting stays silent and the play button under the greeting bubble says it.
+function helloText(p) {
+  const nick = sessionStorage.getItem("claris-name");
+  return (T.hi || TXT.de.hi)[p || pal].replace("{name}", nick ? " " + nick : "");
+}
+function sayHello() { speak(helloText(), lang, `${lang}|${pal}|${sessionStorage.getItem("claris-name") || ""}`); }
+function greet() {
+  log.innerHTML = "";
+  const nick = sessionStorage.getItem("claris-name");
+  const hello0 = nick ? T.hello.replace(/^[^!]*!/, () => T.helloName.replace("{name}", () => nick)) : T.hello;
+  const hello = nm(hello0);
+  const b = bubble("bot", md(hello));
+  const chips = document.createElement("div"); chips.className = "chips"; chips.style.marginTop = "10px";
+  T.chips.forEach(c => { const x = document.createElement("button"); x.type = "button"; x.className = "chip"; x.textContent = c; x.onclick = () => ask(c); chips.appendChild(x); });
+  b.appendChild(chips);
+  const row = document.createElement("div"); row.className = "acts";
+  const play = document.createElement("button"); play.type = "button"; play.title = T.read; play.setAttribute("aria-label", T.read); play.innerHTML = ICON.read;
+  play.classList.add("hello-play"); play.insertAdjacentHTML("beforeend", `<span>${esc(T.read)}</span>`);
+  play.onclick = sayHello; row.appendChild(play); b.appendChild(row);
+  renderMemory(null);
+}
+
+function calcBlock(c) {
+  const total = c.bill || 1, w = x => (100 * x / total).toFixed(2) + "%";
+  return `<div class="calc" role="img" aria-label="${esc(T.youPay)} CHF ${chf(c.patient_total)}">
+    <div class="bar"><span style="width:${w(c.franchise_part)};background:var(--franchise)"></span><span style="width:${w(c.selbstbehalt_part)};background:var(--sb)"></span><span style="width:${w(c.insurer_total)};background:var(--insurer)"></span></div>
+    <div class="legend">
+      <i style="background:var(--franchise)"></i><span>${T.franchisePart}</span><span class="r">CHF ${chf(c.franchise_part)}</span>
+      <i style="background:var(--sb)"></i><span>${T.sbPart}</span><span class="r">CHF ${chf(c.selbstbehalt_part)}</span>
+      <i style="background:var(--insurer)"></i><span>${T.insurerPart}</span><span class="r">CHF ${chf(c.insurer_total)}</span>
+      <span></span><span class="tot">${T.youPay}</span><span class="r tot">CHF ${chf(c.patient_total)}</span>
+    </div>
+    <details><summary>${T.steps}</summary><ol>${c.steps.map(s => "<li>" + esc(s) + "</li>").join("")}</ol></details></div>`;
+}
+
+function extras(meta) {
+  let h = "";
+  if (meta.sources && meta.sources.length) {
+    h += `<div class="sources"><b>${T.sources}</b>` + meta.sources.slice(0, 4).map(s =>
+      `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.citation)}">[Q${s.n}] ${esc(s.title)}</a>`).join("") + "</div>";
+  }
+  if (meta.actions && meta.actions.length) {
+    h += '<div class="actions">' + meta.actions.map((a, i) =>
+      `<a class="${i ? "ghost" : ""}" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.label)} ↗</a>`).join("") + "</div>";
+  }
+  return h;
+}
+
+function renderMemory(s) {
+  if (!s || (s.bill == null && s.franchise == null && s.franchise_used_before == null)) { memory.style.display = "none"; return; }
+  const parts = [];
+  if (s.bill != null) parts.push(`${T.bill} <b>CHF ${chf(s.bill)}</b>`);
+  if (s.franchise != null) parts.push(`${T.franchise} <b>CHF ${chf(s.franchise)}</b>`);
+  if (s.franchise_used_before != null) parts.push(`${T.used} <b>${s.franchise_used_before === "exhausted" ? T.exhausted : "CHF " + chf(s.franchise_used_before)}</b>`);
+  if (s.person === "child") parts.push(`<b>${T.child}</b>`);
+  memory.innerHTML = `<span>${T.remembered}</span> ${parts.join(" · ")} <button type="button" id="forget">${T.forget}</button>`;
+  memory.style.display = "flex";
+  $("forget").onclick = reset;
+}
+
+// "My name is Anna" / "Ich heisse Anna" / "Je m'appelle Anna" / "Mi chiamo Anna": the penguin greets that
+// name. It stays in this tab only and is never sent on its own; a question in the same message still goes out.
+const NAME_RE = /^(?:(?:hi|hello|hallo|hoi|grüezi|salut|bonjour|ciao|buongiorno)[,!.\s]+)?(my name is|call me|i am|i'm|ich heisse|ich heiße|mein name ist|ich bin|je m'appelle|je suis|mi chiamo|il mio nome è|sono)\s+([A-Za-zÀ-ÖØ-öø-ÿ'’-]{2,20})\s*(?:[.!,?]\s*(.*))?$/i;
+function takeName(text) {
+  const m = text.match(NAME_RE);
+  if (!m) return null;
+  const rest = (m[3] || "").trim();
+  // "I am / ich bin / je suis / sono" also start ordinary sentences ("I am confused"): only a capitalised word counts.
+  if (/^(i am|i'm|ich bin|je suis|sono)$/i.test(m[1]) && !/^[A-ZÀ-Ö]/.test(m[2])) return null;
+  if (/^(a|an|the|ein|eine|un|une|uno|una|student|studentin|étudiant|studente|from|aus|de|di|swiss|schweizer|suisse|svizzero)$/i.test(m[2])) return null;
+  const name = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+  sessionStorage.setItem("claris-name", name);
+  return { name, rest };
+}
+async function ask(text, voice = false) {
+  text = (text || "").trim();
+  if (!text || busy) return;
+  const named = takeName(text);
+  if (named && !named.rest) {   // only a name: greet back with it, nothing goes to the server
+    q.value = ""; autosize();
+    bubble("user", esc(text));
+    bubble("bot", md(helloText()));
+    sayHello();
+    return;
+  }
+  busy = true; send.disabled = true; q.value = ""; autosize(); setStatus("");
+  bubble("user", esc(text));
+  mood("thinking");
+  const b = bubble("bot", `<span class="typing">${T.thinking}</span>`);
+  let meta = null, answer = "";
+  try {
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, text, person: sessionStorage.getItem("claris-person") || null, lang, pal }) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    const paint = () => { b.innerHTML = md(answer) + (meta && meta.calc ? calcBlock(meta.calc) : "") + (meta ? extras(meta) : ""); scroll(); };
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "meta") { meta = ev; answer = ev.text || ""; if (answer) paint(); mood("talking"); }
+        else if (ev.type === "delta") { answer += ev.text; paint();
+          if (voice) { const you = $("caption").querySelector(".you"); $("caption").innerHTML = (you ? you.outerHTML : "") + md(answer); } }
+        else if (ev.type === "done") {
+          answer = ev.text || answer; paint(); renderMemory(ev.slots);
+          if (meta && meta.intent !== "refer_personal_data") { answered++; document.body.classList.add("answered"); }
+          if (ev.outro) { const o = document.createElement("p"); o.className = "outro"; o.innerHTML = md(ev.outro); b.appendChild(o); }
+          addActions(b, () => answer, meta && meta.lang);
+          // Follow-up questions from the team pipeline (suggestions.py), as tappable chips.
+          if (meta && meta.suggestions && meta.suggestions.length) {
+            const chips = document.createElement("div"); chips.className = "chips follow";
+            meta.suggestions.forEach(c => { const x = document.createElement("button"); x.type = "button"; x.className = "chip"; x.textContent = c; x.onclick = () => ask(c); chips.appendChild(x); });
+            b.appendChild(chips);
+          }
+          if (voice) {
+            const you = $("caption").querySelector(".you");
+            $("caption").innerHTML = (you ? you.outerHTML : "") + md(answer);
+            if (vread && answer) speak(answer, meta && meta.lang);
+          } else if (autoRead && answer) speak(answer, meta && meta.lang);
+          // A finished calculation gets a little hop; a hand-over gets a wave towards the buttons.
+          if (meta && meta.calc) { mood("happy"); setTimeout(() => mood("idle"), 1400); }
+          else if (meta && meta.actions && meta.actions.length) { mood("idle"); penguin && penguin.wave(); }
+          else setTimeout(() => mood("idle"), 600);
+        }
+        else if (ev.type === "error") { throw new Error(ev.message); }
+      }
+    }
+  } catch (e) {
+    console.error(e);
+    mood("idle");
+    b.innerHTML = md(T.error) + `<div class="actions"><a href="${esc(links.contact || "#")}" target="_blank" rel="noopener">${T.human} ↗</a></div>`;
+  } finally {
+    busy = false; send.disabled = !q.value.trim(); q.focus();
+  }
+}
+
+async function reset() {
+  answered = 0; summarised = false; document.body.classList.remove("answered"); $("sum").classList.remove("on");
+  if (session) fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session }) });
+  session = crypto.getRandomValues(new Uint32Array(4)).join("-");
+  greet();
+}
+
+// Pause detection: once the user has spoken, a pause of PAUSE_MS ends the recording by itself and the
+// question is sent; if nobody speaks within NO_SPEECH_MS it stops without sending. Mic level only, computed
+// locally. ?pause=<seconds> changes the pause (default 5 s, as Jiaqi asked).
+const PAUSE_MS = Math.max(800, Math.min(10000, (parseFloat(params.get("pause")) || 5) * 1000));
+const NO_SPEECH_MS = Math.max(8000, PAUSE_MS + 3000), MAX_REC_MS = 60000;
+function watchPause(stream, onEnd) {
+  let ac, raf = 0, stopped = false;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ac.createAnalyser(); an.fftSize = 1024;
+    ac.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize), t0 = performance.now();
+    let heard = false, lastVoice = t0, floor = 0.01;
+    (function tick(now) {
+      if (stopped) return;
+      raf = requestAnimationFrame(tick);
+      an.getByteTimeDomainData(buf);
+      let sum = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+      const lvl = Math.sqrt(sum / buf.length);
+      if (!heard) floor = floor * 0.95 + Math.min(lvl, 0.05) * 0.05;          // learn the room noise first
+      const voice = lvl > Math.max(0.025, floor * 2.5);
+      if (voice) { heard = true; lastVoice = now; }
+      if (heard && now - lastVoice > PAUSE_MS) { stop(); onEnd(true); }       // finished a sentence: send
+      else if (!heard && now - t0 > NO_SPEECH_MS) { stop(); onEnd(false); }  // nothing said: don't send
+      else if (now - t0 > MAX_REC_MS) { stop(); onEnd(heard); }
+    })(performance.now());
+  } catch (e) { console.warn("pause detection", e); }
+  function stop() { stopped = true; cancelAnimationFrame(raf); if (ac) ac.close().catch(() => {}); }
+  return stop;
+}
+
+// Push-to-talk: press to start, press again to stop. The transcript goes into the text box so the
+// user can correct it before sending (no turn is sent twice, nothing is sent without confirmation).
+let rec = null, chunks = [], recAuto = false, recSkip = false, stopWatch = null;
+mic.addEventListener("click", async () => {
+  if (rec && rec.state === "recording") { recAuto = false; rec.stop(); return; }   // manual stop: transcript goes to the box
+  stopSpeak();   // never record the penguin's own voice
+  if (!navigator.mediaDevices || !window.MediaRecorder) { setStatus(T.noMic); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    rec = new MediaRecorder(stream); chunks = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      mouthStop(); if (stopWatch) stopWatch();
+      stream.getTracks().forEach(t => t.stop());
+      if (recSkip) { mic.classList.remove("rec"); setStatus(""); mood("idle"); return; }
+      mood("thinking");
+      mic.classList.remove("rec"); setStatus(T.transcribing);
+      const fd = new FormData(); fd.append("lang", lang);
+      fd.append("audio", new Blob(chunks, { type: rec.mimeType || "audio/webm" }), "question." + ((rec.mimeType || "").includes("mp4") ? "m4a" : "webm"));
+      try {
+        const r = await fetch("/api/transcribe", { method: "POST", body: fd });
+        const j = await r.json();
+        if (!r.ok || j.error) throw new Error(j.error || r.status);
+        if (recAuto && (j.text || "").trim()) { setStatus(""); mood("idle"); ask(j.text); return; }   // paused: answer right away
+        q.value = j.text; autosize(); send.disabled = !q.value.trim(); q.focus(); setStatus(T.checkTranscript);
+        mood("idle");
+      } catch (e) { console.error(e); setStatus(T.error); mood("idle"); }
+    };
+    recAuto = true; recSkip = false;
+    rec.start(); mic.classList.add("rec"); setStatus(T.listening); mood("listening"); mouthFollow(stream);
+    stopWatch = watchPause(stream, said => { if (rec && rec.state === "recording") { recSkip = !said; rec.stop(); } });
+  } catch (e) { console.error(e); setStatus(T.noMic); }
+});
+
+// 3D penguin (three.js, bundled locally). The SVG stays if WebGL or the module is not available.
+let penguin = null, sleepTimer = 0;
+function say(key) { $("sayText").textContent = T.moods[key] || ""; }
+// The mic face's mouth follows the user's voice while recording: quiet = closed, then E, O, A as it gets louder.
+let mouthRaf = 0, mouthCtx = null;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function mouthFollow(stream) {
+  const mb = $("mic");
+  mouthStop();
+  if (REDUCED || !stream) return;
+  try {
+    mouthCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = mouthCtx.createAnalyser(); an.fftSize = 512;
+    mouthCtx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    let last = 0, shape = "0";
+    (function tick(t) {
+      mouthRaf = requestAnimationFrame(tick);
+      if (t - last < 70) return;                     // ~14 changes per second at most
+      last = t;
+      an.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+      const lvl = Math.sqrt(sum / buf.length);
+      const next = lvl < 0.012 ? "0" : lvl < 0.03 ? "E" : lvl < 0.07 ? "O" : "A";
+      if (next !== shape) { shape = next; mb.dataset.m = shape; }
+    })(0);
+  } catch (e) { console.warn("mouth", e); }
+}
+function mouthStop() {
+  cancelAnimationFrame(mouthRaf); mouthRaf = 0;
+  if (mouthCtx) { mouthCtx.close().catch(() => {}); mouthCtx = null; }
+  const mb = $("mic"); if (mb) mb.dataset.m = "0";
+}
+function mood(m) {
+  if (penguin) penguin.setMood(m);
+  const mb = $("mic");
+  if (mb) { mb.classList.toggle("talk", m === "talking"); mb.classList.toggle("think", m === "thinking"); mb.dataset.pal = pal; }
+  if (bigPen) bigPen.setMood(m);
+  if ($("vstate")) $("vstate").textContent = m === "listening" ? T.tapStop : m === "idle" ? T.tapTalk : nm(T.moods[m] || "");
+  say(m);
+  clearTimeout(sleepTimer);
+  if (m === "idle") sleepTimer = setTimeout(() => say("sleep"), 3600);  // the penguin dozes off after ~3.5 s
+}
+say("idle");
+let P3D = null;
+const p3d = () => P3D || (P3D = import("/static/penguin3d.js"));
+function mountInto(box, variant, opts = {}) {
+  return p3d().then(mod => {
+    const holder = document.createElement("div");
+    holder.style.cssText = "position:absolute;inset:0";
+    box.appendChild(holder);
+    const pg = mod.mountPenguin(holder, { scale: 1.0, variant, ...opts });
+    if (!pg) { holder.remove(); return null; }
+    const img = box.querySelector("img"); if (img) img.style.display = "none";
+    pg._holder = holder;
+    return pg;
+  }).catch(e => { console.warn("3D mascot not available", e); return null; });
+}
+function drop(pg) { if (pg) { pg.dispose(); pg._holder && pg._holder.remove(); } }
+function mountStage() {
+  drop(penguin); penguin = null;
+  return mountInto($("pen"), pal).then(pg => { penguin = pg; if (pg) setTimeout(() => { pg.wave(); mood("idle"); }, 300); });
+}
+mountStage();
+
+// ---------- Voice mode ----------
+let bigPen = null, pickPens = [], vread = true, level = 0;
+function names() {
+  document.querySelectorAll("[data-t=title]").forEach(el => el.textContent = palName());
+  $("sayName").textContent = palName(); $("vname").textContent = palName();
+  $("mic").dataset.pal = pal;
+  document.querySelectorAll("#palsw button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === pal)));
+}
+document.querySelectorAll("#palsw button").forEach(b => b.addEventListener("click", () => setPal(b.dataset.p)));
+function setPal(p, hello = true) {
+  const voice = document.body.classList.contains("voice");
+  if (p !== pal) {
+    pal = p; sessionStorage.setItem("claris-pal", p);
+    names(); mountStage();
+    if (!log.querySelector(".msg.user")) greet();   // the greeting bubble names the new penguin
+    if (voice) return startCall();
+  }
+  if (hello && !voice && !$("intro").classList.contains("on")) sayHello();   // the new penguin introduces itself
+}
+// On the picker ("dial") the two penguins take turns calling out with the megaphone, like a ringing phone;
+// hovering a card makes that penguin talk. In the call, the penguin talks while it says hello.
+let ringTimer = 0;
+function stopRing() { clearTimeout(ringTimer); ringTimer = 0; }
+function ring(i = 0) {
+  stopRing();
+  const pens = document.querySelectorAll(".pal");
+  if (!document.body.classList.contains("voice") || $("voice").classList.contains("calling")) return;
+  const card = pens[i % pens.length], pg = card && card._pen;
+  if (pg && !card.matches(":hover")) { pg.setMood("talking"); setTimeout(() => pg.setMood("idle"), 2200); }
+  ringTimer = setTimeout(() => ring(i + 1), 3200);
+}
+function showPicker() {
+  $("voice").classList.remove("calling");
+  drop(bigPen); bigPen = null;
+  pickPens.forEach(drop); pickPens = [];
+  document.querySelectorAll(".pal").forEach(card => {
+    card._pen = null;
+    mountInto(card.querySelector(".pp"), card.dataset.pal).then(pg => {
+      if (!pg) return;
+      pickPens.push(pg); card._pen = pg; setTimeout(() => pg.wave(), 400);
+      if (!card._hoverWired) {
+        card._hoverWired = true;
+        card.addEventListener("mouseenter", () => card._pen && card._pen.setMood("talking"));
+        card.addEventListener("mouseleave", () => card._pen && card._pen.setMood("idle"));
+      }
+    });
+  });
+  ringTimer = setTimeout(() => ring(0), 1500);
+}
+function startCall() {
+  stopRing();
+  pickPens.forEach(drop); pickPens = [];
+  $("voice").classList.add("calling");
+  drop(bigPen); bigPen = null;
+  $("bigpen").innerHTML = "";
+  mountInto($("bigpen"), pal, { scale: 0.95 }).then(pg => {
+    bigPen = pg;
+    if (!pg) return;
+    pg.wave();
+    if (speakingNow()) pg.setMood("talking");
+  });
+  $("vstate").textContent = T.tapTalk;
+  if (!$("caption").querySelector(".you")) $("caption").textContent = helloText();
+  sayHello();   // from the click that picked the penguin, so the browser lets it play
+}
+function enterVoice() {
+  document.body.classList.add("voice");
+  closeMenu();
+  showPicker();  // always offer the choice: Claris (female voice) or Claus (male voice)
+}
+function leaveVoice() {
+  handsFree = false; stopRing();
+  document.body.classList.remove("voice");
+  if (vrec && vrec.state === "recording") vrec.stop();
+  stopSpeak();
+  drop(bigPen); bigPen = null; pickPens.forEach(drop); pickPens = [];
+}
+document.querySelectorAll(".pal").forEach(card => card.addEventListener("click", () => {
+  sessionStorage.setItem("claris-pal", card.dataset.pal);
+  if (card.dataset.pal !== pal) { pal = card.dataset.pal; names(); mountStage(); }
+  startCall();
+}));
+$("switchPal").addEventListener("click", showPicker);
+function minimizeVoice() { leaveVoice(); if (document.body.classList.contains("full")) setFull(false); }
+$("toChat").addEventListener("click", () => { leaveVoice(); });
+$("minVoice").addEventListener("click", minimizeVoice);
+$("endVoice").addEventListener("click", () => { minimizeVoice(); if (answered) showSummary(); });
+// The launcher's "full-screen conversation" entry opens the panel straight into the picker.
+function openVoiceFull() { if (params.get("embedded") === "1" && !document.body.classList.contains("full")) setFull(true); enterVoice(); }
+window.addEventListener("message", e => {
+  if (e.source !== parent || !e.data) return;
+  if (e.data.type === "vb-voice") openVoiceFull();
+  if (e.data.type === "vb-pal" && /^(claris|claus)$/.test(e.data.pal)) setPal(e.data.pal);
+});
+if (params.get("voice") === "1") setTimeout(openVoiceFull, 50);
+$("voiceItem").addEventListener("click", () => { if (params.get("embedded") === "1" && !document.body.classList.contains("full")) setFull(true); enterVoice(); });
+$("vread").addEventListener("click", () => {
+  vread = !vread; $("vread").setAttribute("aria-pressed", String(vread));
+  $("vread").textContent = vread ? "🔊 " + T.readOn : "🔇 " + T.readOff;
+  if (!vread) stopSpeak();
+});
+
+// Voice turn: record -> transcribe -> ask (sent directly; the transcript is shown as a caption and in the chat).
+let vrec = null, vchunks = [], meter = 0, vSkip = false, vStopWatch = null, handsFree = false;
+// Hands-free: after an answer (and after it has been read aloud) the mic listens again by itself.
+function speakingNow() { return !!(ttsAudio && !ttsAudio.paused) || !!(window.speechSynthesis && speechSynthesis.speaking); }
+function rearm() {
+  if (!handsFree || !document.body.classList.contains("voice") || (vrec && vrec.state === "recording")) return;
+  if (speakingNow() || busy) { setTimeout(rearm, 400); return; }
+  setTimeout(() => { if (handsFree && !speakingNow() && document.body.classList.contains("voice")) $("vmic").click(); }, 600);
+}
+$("vmic").addEventListener("click", async () => {
+  if (vrec && vrec.state === "recording") { handsFree = false; vrec.stop(); return; }   // manual stop ends hands-free
+  stopSpeak();
+  if (!navigator.mediaDevices || !window.MediaRecorder) { $("vstate").textContent = T.noMic; return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // Mic level drives the glow behind the penguin (computed locally, nothing is sent while you speak).
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser();
+      ac.createMediaStreamSource(stream).connect(an); an.fftSize = 256;
+      const buf = new Uint8Array(an.frequencyBinCount);
+      const tick = () => { an.getByteTimeDomainData(buf); let m = 0; for (const x of buf) m = Math.max(m, Math.abs(x - 128));
+        $("bigpen").style.setProperty("--lvl", (1 + m / 90).toFixed(3)); meter = requestAnimationFrame(tick); };
+      tick(); stream._ac = ac;
+    } catch (e) {}
+    vrec = new MediaRecorder(stream); vchunks = [];
+    vrec.ondataavailable = e => e.data.size && vchunks.push(e.data);
+    vrec.onstop = async () => {
+      if (vStopWatch) vStopWatch();
+      cancelAnimationFrame(meter); $("bigpen").style.setProperty("--lvl", 1);
+      stream.getTracks().forEach(t => t.stop()); stream._ac && stream._ac.close();
+      $("vmic").classList.remove("rec");
+      if (vSkip) { handsFree = false; mood("idle"); return; }   // nobody spoke: stop listening
+      $("vmic").disabled = true;
+      mood("thinking"); $("vstate").textContent = T.transcribing;
+      const fd = new FormData(); fd.append("lang", lang);
+      fd.append("audio", new Blob(vchunks, { type: vrec.mimeType || "audio/webm" }), "question." + ((vrec.mimeType || "").includes("mp4") ? "m4a" : "webm"));
+      try {
+        const r = await fetch("/api/transcribe", { method: "POST", body: fd });
+        const j = await r.json();
+        if (!r.ok || j.error) throw new Error(j.error || r.status);
+        const text = (j.text || "").trim();
+        if (!text) throw new Error("empty");
+        $("caption").innerHTML = `<span class="you">${esc(T.heard)}: «${esc(text)}»</span>`;
+        await ask(text, true);
+        rearm();
+      } catch (e) { console.error(e); $("vstate").textContent = T.error; mood("idle"); handsFree = false; }
+      finally { $("vmic").disabled = false; }
+    };
+    vSkip = false; handsFree = true;
+    vrec.start(); $("vmic").classList.add("rec"); mood("listening");
+    vStopWatch = watchPause(stream, said => { if (vrec && vrec.state === "recording") { vSkip = !said; vrec.stop(); } });
+  } catch (e) { console.error(e); $("vstate").textContent = T.noMic; }
+});
+
+function autosize() { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 130) + "px"; }
+q.addEventListener("input", () => { autosize(); send.disabled = !q.value.trim() || busy; });
+q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
+$("f").addEventListener("submit", e => { e.preventDefault(); ask(q.value); });
+$("new").addEventListener("click", () => { closeMenu(); reset(); if (penguin) penguin.wave(); });
+const menuEl = $("menu"), moreBtn = $("more");
+function closeMenu() { menuEl.classList.remove("on"); moreBtn.setAttribute("aria-expanded", "false"); }
+moreBtn.addEventListener("click", e => { e.stopPropagation(); const on = !menuEl.classList.contains("on"); menuEl.classList.toggle("on", on); moreBtn.setAttribute("aria-expanded", String(on)); });
+document.addEventListener("click", e => { if (!menuEl.contains(e.target)) closeMenu(); });
+// Esc always steps back: voice mode → chat, full screen → panel, menu → closed.
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if ($("sum").classList.contains("on")) $("sum").classList.remove("on");
+  else if (document.body.classList.contains("voice")) minimizeVoice();
+  else if (document.body.classList.contains("full")) setFull(false);
+  else closeMenu();
+});
+window.addEventListener("message", e => { if (e.data && e.data.type === "vb-exitfull") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+const ar = $("autoread");
+ar.setAttribute("aria-checked", String(autoRead));
+ar.addEventListener("click", () => { autoRead = !autoRead; sessionStorage.setItem("claris-autoread", autoRead ? "1" : "0"); ar.setAttribute("aria-checked", String(autoRead)); if (!autoRead) stopSpeak(); });
+$("settings").addEventListener("click", () => { closeMenu(); showIntro(); });
+
+// First run: name (stays in the tab), adult/child (sets the yearly cap), language.
+function showIntro() {
+  const intro = $("intro");
+  $("introTitle").innerHTML = nm(T.introTitle);
+  $("intro").querySelectorAll("input[name=pal]").forEach(x => x.checked = x.value === pal);
+  $("nick").value = sessionStorage.getItem("claris-name") || "";
+  const who = sessionStorage.getItem("claris-person") || "adult";
+  intro.querySelectorAll("input[name=who]").forEach(x => x.checked = x.value === who);
+  $("langs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l === lang)));
+  intro.classList.add("on");
+  $("nick").focus();
+  mountIntroPenguin();
+}
+// The 3D Claris also greets on the first-run card: waves, puts on the headset while you type your name.
+let introPen = null;
+let introVariant = null, introWired = false;
+function mountIntroPenguin(variant) {
+  variant = variant || pal;
+  if (introPen && introVariant === variant) return;
+  if (introPen) { introPen.dispose(); introPen = null; $("ipen").querySelectorAll("div").forEach(d => d.remove()); }
+  introVariant = variant;
+  import("/static/penguin3d.js").then(mod => {
+    if (introVariant !== variant || introPen) return;
+    const box = $("ipen"), holder = document.createElement("div");
+    holder.style.cssText = "position:absolute;inset:0";
+    box.appendChild(holder);
+    introPen = mod.mountPenguin(holder, { scale: 1.0, variant });
+    if (!introPen) { holder.remove(); return; }
+    box.querySelector("img").style.display = "none";
+    setTimeout(() => introPen && introPen.wave(), 300);
+    if (introWired) return;
+    introWired = true;
+    $("intro").querySelectorAll("input[name=pal]").forEach(x => x.addEventListener("change", () => x.checked && mountIntroPenguin(x.value)));
+    setTimeout(() => { if (introPen && document.activeElement === $("nick")) introPen.setMood("listening"); }, 1600);
+    $("nick").addEventListener("focus", () => introPen && introPen.setMood("listening"));
+    $("nick").addEventListener("blur", () => introPen && introPen.setMood("idle"));
+    $("intro").querySelectorAll("input[name=who], #langs button").forEach(x => x.addEventListener("click", () => introPen && introPen.hop()));
+  }).catch(() => {});
+}
+function unmountIntroPenguin() {
+  if (!introPen) return;
+  introPen.dispose(); introPen = null;
+  const box = $("ipen"); box.querySelectorAll("div").forEach(d => d.remove());
+  box.querySelector("img").style.display = "";
+}
+$("langs").addEventListener("click", e => {
+  const l = e.target.dataset && e.target.dataset.l;
+  if (!l || l === lang) return;
+  sessionStorage.setItem("claris-name", $("nick").value.trim());
+  const u = new URL(location.href); u.searchParams.set("lang", l); u.searchParams.set("intro", "1"); location.replace(u);
+});
+$("go").addEventListener("click", () => {
+  const nick = $("nick").value.trim().replace(/[<>]/g, "").slice(0, 30);
+  const who = ($("intro").querySelector("input[name=who]:checked") || {}).value || "adult";
+  const changed = who !== (sessionStorage.getItem("claris-person") || "adult");
+  sessionStorage.setItem("claris-name", nick);
+  sessionStorage.setItem("claris-person", who);
+  setPal((($("intro").querySelector("input[name=pal]:checked")) || {}).value || "claris", false);
+  sessionStorage.setItem("claris-intro", "done");
+  $("intro").classList.remove("on");
+  unmountIntroPenguin();
+  if (changed) reset(); else greet();
+  if (penguin) penguin.wave();
+  sayHello();
+  q.focus();
+});
+// One summary picture for the whole conversation (server: /api/summary). Shown on "Finish conversation",
+// on ending a voice call, and the first time the panel is closed after an answer.
+let answered = 0, summarised = false;
+async function showSummary() {
+  closeMenu(); stopSpeak();
+  summarised = true;
+  $("sumEyebrow").textContent = "CSTwin · " + palName();
+  const sheet = $("sum"), board = $("sumBoard");
+  board.innerHTML = `<div class="wait"><img src="/static/penguin-${pal}.svg" alt=""><span>${esc(T.sumWait.replace("{pal}", palName()))}</span><div class="shim"></div><div class="shim s2"></div></div>`;
+  $("sumSave").style.display = "none";
+  sheet.classList.add("on"); sheet.scrollTop = 0;
+  try {
+    const r = await fetch("/api/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, lang, pal }) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    board.innerHTML = j.svg;
+    $("sumSave").href = URL.createObjectURL(new Blob([j.svg], { type: "image/svg+xml" }));
+    $("sumSave").style.display = "";
+  } catch (e) {
+    console.error(e);
+    board.innerHTML = `<div class="wait"><img src="/static/penguin-${pal}.svg" alt="" style="animation:none"><span>${esc(T.sumErr)}</span></div>`;
+  }
+}
+$("finish").addEventListener("click", showSummary);
+$("finishItem").addEventListener("click", () => { if (answered) showSummary(); else { closeMenu(); setStatus(T.sumErr); } });
+$("sumBack").addEventListener("click", () => $("sum").classList.remove("on"));
+$("sumClose").addEventListener("click", () => $("sum").classList.remove("on"));
+$("sumNew").addEventListener("click", () => { reset(); if (penguin) penguin.wave(); q.focus(); });
+function closePanel() {
+  stopSpeak();
+  if (answered && !summarised && !$("intro").classList.contains("on")) { showSummary(); return; }   // the summary comes first
+  $("sum").classList.remove("on");
+  if (params.get("embedded") === "1") parent.postMessage({ type: "vb-close" }, "*");
+  else if ($("intro").classList.contains("on")) {
+    sessionStorage.setItem("claris-intro", "done");
+    $("intro").classList.remove("on");
+    unmountIntroPenguin();
+  }
+}
+$("close").addEventListener("click", closePanel);
+$("introClose").addEventListener("click", closePanel);
+
+(async () => {
+  try {
+    const c = await (await fetch("/api/config")).json();
+    links = c.links || {};
+    $("human").href = $("human2").href = links.contact || "#";
+    session = c.session;  // a fresh conversation per page load; the server forgets old ones after 30 min
+    $("q").title = c.external_asr ? T.external : T.local;
+    if (!c.llm) setStatus(T.offline);
+  } catch (e) { console.error(e); }
+  if (!session) session = crypto.getRandomValues(new Uint32Array(4)).join("-");
+  greet();
+  if (sessionStorage.getItem("claris-intro") !== "done" || params.get("intro") === "1") showIntro();
+  else if ((params.get("pal") || params.get("embedded") === "1") && params.get("voice") !== "1") sayHello();   // opened from the widget
+})();
+</script>
+</body>
+</html>

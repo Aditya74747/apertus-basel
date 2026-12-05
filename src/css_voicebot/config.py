@@ -38,6 +38,15 @@ class Settings:
     asr_backend: str = os.getenv("ASR_BACKEND", "whisper")
     elevenlabs_api_key: str = os.getenv("ELEVENLABS_API_KEY", "")
     elevenlabs_stt_model: str = os.getenv("ELEVENLABS_STT_MODEL", "scribe_v1")
+    # TTS voice ids. de is Swiss German. Male = Claus, female = Claris.
+    elevenlabs_voice_de_male: str = os.getenv("ELEVENLABS_VOICE_DE_MALE", "")
+    elevenlabs_voice_de_female: str = os.getenv("ELEVENLABS_VOICE_DE_FEMALE", "")
+    elevenlabs_voice_en_male: str = os.getenv("ELEVENLABS_VOICE_EN_MALE", "")
+    elevenlabs_voice_en_female: str = os.getenv("ELEVENLABS_VOICE_EN_FEMALE", "")
+    elevenlabs_voice_it_male: str = os.getenv("ELEVENLABS_VOICE_IT_MALE", "")
+    elevenlabs_voice_it_female: str = os.getenv("ELEVENLABS_VOICE_IT_FEMALE", "")
+    elevenlabs_voice_fr_male: str = os.getenv("ELEVENLABS_VOICE_FR_MALE", "")
+    elevenlabs_voice_fr_female: str = os.getenv("ELEVENLABS_VOICE_FR_FEMALE", "")
 
     # Demo server
     host: str = os.getenv("HOST", "0.0.0.0")
@@ -50,3 +59,15 @@ class Settings:
 
 
 settings = Settings()
+
+
+def voice_id(lang: str, pal: str) -> str:
+    """ElevenLabs voice for this language and penguin. Claris is female, Claus is male.
+
+    de is Swiss German. An unknown language uses the Swiss German voice of the same gender.
+    """
+    code = (lang or "de").lower()[:2]
+    if code not in {"de", "fr", "it", "en"}:
+        code = "de"
+    gender = "MALE" if (pal or "").lower() == "claus" else "FEMALE"
+    return os.getenv(f"ELEVENLABS_VOICE_{code.upper()}_{gender}", "")

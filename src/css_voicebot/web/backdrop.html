@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: Claris über einem Portal-Screenshot (lokal)</title>
+<!-- Local presentation only: the backdrop is a screenshot from local/backdrop.png (git-ignored, served to
+     localhost only). It is a picture, nothing on it works; Claris is the only live element. -->
+<style>
+  html,body { margin:0; height:100%; background:#fff; overflow:hidden; }
+  #bg { position:fixed; left:0; top:0; width:100%; height:auto; user-select:none; pointer-events:none; }   /* full width: nothing cut off on narrow windows */
+  .badge { position:fixed; left:50%; top:8px; transform:translateX(-50%); font:12px system-ui,sans-serif; color:#5c4300; background:#fff4d6cc;
+           border:1px solid #f0dfa8; border-radius:12px; padding:2px 10px; z-index:5; }
+  /* Live language switch laid over the screenshot's own De/Fr/It/En buttons (which are only pixels). */
+  #langs { box-sizing:border-box; position:fixed; z-index:6; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:999px; }
+  #langs button { border:0; background:none; cursor:pointer; border-radius:50%; color:#5b6fa3; font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+                  font-weight:500; padding:0; display:grid; place-items:center; transition:background .15s; }
+  #langs button:hover { background:#f2f4f8; }
+  #langs button[aria-pressed=true] { background:#e6e9f2; color:#1d3577; }
+</style>
+</head>
+<body>
+  <img id="bg" src="/local/backdrop.png" alt="">
+  <div class="badge">Demo · Hintergrund ist ein Screenshot (nur lokal)</div>
+  <div id="langs" role="group" aria-label="Language"></div>
+  <script>
+    var q = new URLSearchParams(location.search);
+    var s = document.createElement("script");
+    s.src = "/widget.js"; s.defer = true;
+    s.dataset.lang = (q.get("lang") || "en").slice(0, 2);
+    s.dataset.bottom = q.get("bottom") || "92";   // above the portal's own "Do you need assistance?" button
+    s.dataset.contactUrl = "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html";
+    document.body.appendChild(s);
+
+    // Fallback: where the screenshot's language buttons are, as fractions of the image (centre x of De…En, centre y,
+    // button size as a fraction of the image width). Tune with ?langpos=x1,x2,x3,x4,y,size if a new
+    // screenshot puts them elsewhere; ?langpos=off hides the switch.
+    var pos = (q.get("langpos") || "0.8558,0.8935,0.9312,0.9689,0.0575,0.0377").split(",").map(Number);
+    var LANGS = ["de", "fr", "it", "en"], bg = document.getElementById("bg"), box = document.getElementById("langs");
+    var cur = s.dataset.lang;
+    try { cur = localStorage.getItem("claris-lang") || cur; } catch (e) {}
+    box.innerHTML = LANGS.map(function (l) {
+      return '<button type="button" lang="' + l + '" data-l="' + l + '">' + l.charAt(0).toUpperCase() + l.charAt(1) + "</button>";
+    }).join("");
+    function mark(l) {
+      cur = l; document.documentElement.lang = l;
+      [].forEach.call(box.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.l === l)); });
+    }
+    function place() {
+      if (q.get("langpos") === "off" || pos.length < 6 || !bg.naturalWidth) { box.style.display = "none"; return; }
+      // #bg is as wide as the window (height follows), so the whole screenshot width is always visible.
+      var k = innerWidth / bg.naturalWidth;
+      // Keep our launcher just above the screenshot's own help button (near the image's bottom edge).
+      if (!q.get("bottom")) document.documentElement.style.setProperty("--vb-b",
+        Math.max(24, Math.round(innerHeight - bg.naturalHeight * k + 0.0565 * innerWidth + 8)) + "px");
+      var W = bg.naturalWidth * k, H = bg.naturalHeight * k, d = pos[5] * W, pad = d * 0.25;
+      box.style.display = "flex";
+      box.style.left = (pos[0] * W - d / 2 - pad) + "px";
+      box.style.width = ((pos[3] - pos[0]) * W + d + 2 * pad) + "px";
+      box.style.top = (pos[4] * H - d / 2 - pad) + "px";
+      box.style.height = (d + 2 * pad) + "px";
+      box.style.padding = "0 " + pad + "px";
+      [].forEach.call(box.children, function (b) {
+        b.style.width = b.style.height = d + "px"; b.style.fontSize = (d * 0.3) + "px";
+      });
+    }
+    box.addEventListener("click", function (e) {
+      var l = e.target.dataset && e.target.dataset.l;
+      if (!l || l === cur) return;
+      mark(l);
+      if (window.Claris && window.Claris.setLang) window.Claris.setLang(l);
+    });
+    document.addEventListener("claris-lang", function (e) { mark(e.detail); });   // switched inside the widget menu
+    mark(cur);
+    // Find the buttons in the screenshot itself, so any screenshot size works: the active language is a
+    // light grey disc in the top-right corner; the four labels are the ink clusters on its row.
+    function detect() {
+      try {
+        var w = bg.naturalWidth, h = bg.naturalHeight, x0 = Math.floor(w * 0.6), y1 = Math.floor(h * 0.2);
+        var c = document.createElement("canvas"); c.width = w - x0; c.height = y1;
+        var g = c.getContext("2d"); g.drawImage(bg, -x0, 0);
+        var px = g.getImageData(0, 0, c.width, y1).data, W = c.width;
+        function disc(x, y) {   // light grey-blue fill of the active button
+          var i = (y * W + x) * 4, r = px[i], gg = px[i + 1], bb = px[i + 2];
+          return r > 215 && r < 240 && bb > r + 4 && bb - r < 22 && gg >= r - 2;
+        }
+        // Longest solid horizontal run per row; the disc gives the longest ones, stacked around one centre.
+        var rows = [], best = 0, bestMid = 0;
+        for (var y = 0; y < y1; y++) {
+          var run = 0, len = 0, mid = 0;
+          for (var x = 0; x < W; x++) {
+            if (disc(x, y)) { run++; if (run > len) { len = run; mid = x - run / 2; } } else run = 0;
+          }
+          rows.push([len, mid]);
+          if (len > best) { best = len; bestMid = mid; }
+        }
+        var d = best, minY = 1e9, maxY = -1;
+        rows.forEach(function (rw, y) { if (rw[0] >= d * 0.45 && Math.abs(rw[1] - bestMid) < d * 0.25) { minY = Math.min(minY, y); maxY = Math.max(maxY, y); } });
+        var minX = bestMid - d / 2, maxX = bestMid + d / 2;
+        if (d < 12 || maxY < 0 || Math.abs((maxY - minY) - d) > d * 0.35) return false;
+        var cy = (minY + maxY) / 2, band = [Math.round(cy - d * 0.3), Math.round(cy + d * 0.3)], cols = [];
+        for (var x2 = 0; x2 < W; x2++) {
+          var ink = false;
+          for (var y2 = band[0]; y2 <= band[1] && !ink; y2++) {
+            var j = (y2 * W + x2) * 4;
+            if (px[j + 2] - px[j] > 25 && px[j] < 170) ink = true;                 // bluish text
+          }
+          if (ink) cols.push(x2);
+        }
+        var groups = [], start = null, prev = null;
+        cols.forEach(function (x3) {
+          if (start === null) start = x3;
+          else if (x3 - prev > d * 0.3) { groups.push((start + prev) / 2); start = x3; }
+          prev = x3;
+        });
+        if (start !== null) groups.push((start + prev) / 2);
+        if (groups.length < 4) return false;
+        var g4 = groups.slice(-4);
+        if (Math.abs(g4[3] - (minX + maxX) / 2) > d * 0.5) return false;           // last label sits in the disc
+        pos = g4.map(function (gx) { return (gx + x0) / w; }).concat([cy / h, d / w]);
+        return true;
+      } catch (e) { return false; }
+    }
+    function ready() { if (!q.get("langpos")) detect(); place(); }
+    if (bg.complete) ready(); else bg.addEventListener("load", ready);
+    addEventListener("resize", place);
+  </script>
+</body>
+</html>

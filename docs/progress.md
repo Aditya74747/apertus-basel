@@ -28,6 +28,14 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 7. **Fill in `data/*.txt`** with exact dialect transcripts → real WER per dialect.
 8. **Deliverables:** `technical_report.md` + `TeamName_Report.pdf` (≤ 6 pages; models, versions, licences, data, external services, architecture, limitations), demo video ≤ 2 min, pitch deck ≤ 10 slides, public GitHub repo.
 
+## 2026-12-05: AI assistant — approved `feature/ai-orchestration` + `yu` integration
+
+- Preserved the web entry point as additive beside the existing Gradio/photo interface; kept Whisper as the default ASR and did not add Claude's multilingual branch. Combined conversation state, follow-up/correction handling, deterministic calculations, safe retrieval, and the privacy/scope/emergency safeguards.
+- Rejected and sensitive turns are not stored in web summary transcripts or sent to the summary model. Summary output is screened and falls back to a deterministic local summary; uploaded audio is read in bounded chunks. Child suggestions use child franchise tiers, while unknown person context receives neutral suggestions. Italian and English technical fallback messages are present.
+- **Measured offline:** targeted conversation/web/multimodal regressions **124 passed**; full automated suite **283 passed** with one optional PySocks warning; `css-voicebot eval` **10/10 intents**. The full suite includes synthetic clarification/calculation, child cap, session reset/isolation, multilingual fixed replies, rejected-input privacy, upload limits, and summary-output checks. No conflict markers or unmerged files remain; the working-tree whitespace check is clean. The staged check reports trailing whitespace only in the imported `src/css_voicebot/web/penguin3d.js` bundle, which was left unchanged.
+- Tests ran with dotenv loading disabled, credentials blank, and mocked model/ASR behavior. No `.env` access or external ASR, TTS, or LLM calls. Missing test/runtime packages were installed in the validation interpreter only; project manifests were unchanged. No commits, pushes, or deployments.
+- **Open:** live provider/API behavior was intentionally not tested. Local privacy and injection screening cannot guarantee detection of every possible sensitive disclosure or novel attack.
+
 ## 2026-12-04: AI assistant — Apertus guardrail configuration and failure handling
 
 - Semantic scope API failures and malformed classifier labels now remain distinct from genuine off-topic classifications. Both fail closed, but technical failures receive a clear technical fallback instead of the generic off-topic response; logs omit prompts, user data and credentials.
@@ -64,6 +72,18 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 ---
 
+## 2026-12-04 (evening): Jiaqi: studio microphone on the composer
+
+- The composer microphone records into the text box again. Its icon is a white and CSS-blue desktop microphone (round grille, body, stand), drawn for the button rather than the Sketchfab file.
+
+## 2026-12-04 (evening): Jiaqi: mic opens the full-screen call
+
+- The microphone in the Ask CSTwin panel opens the full-screen call (Claris / Claus). **Verkleinern** on that screen shrinks it back to the side panel. The call's own microphone still records.
+
+## 2026-12-04 (evening): Jiaqi: close button on the greeting screen
+
+- The first-run card ("Salut, je suis Claus") covers the panel header, so the existing × was unreachable. The greeting now has its own × at the top right; in the portal widget it closes the panel, on the standalone page it leaves the greeting. The control stays fixed while the form scrolls.
+
 ## 2026-12-04 (night, later): Aditya, with Claude Code: photos back, "not from CSS" note, dark-mode contrast
 
 - **Decision (Aditya): photos re-enabled** ("📷 Foto einer Rechnung" in the chat tools, camera or gallery). Safeguards: local OCR (RapidOCR), redaction before the model, nothing stored, notice to prefer sample bills. Type detected by content; scanned PDFs OCR'd. Tilted/blurred bill photo verified to the centime in tests.
@@ -87,6 +107,40 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 - **Graphical answers:** sketchnote infographic on top (Apertus 8B designs the JSON in ~1.3 s in parallel with the 70B text; calculations/bills drawn from the calculator), then a card with intent badge, cost-split bar, numbered steps, Selbstbehalt cap meter, bill table with ✓ check, source cards; 3 follow-up buttons (self-contained questions); "Selbst rechnen" sliders with a live infographic.
 - **Measured in Edge at phone size:** calculation 4.1 s, explanation 4.9 s, photo of a bill 14.8 s (OCR + answer). Tests 91 passed, intents 10/10.
 - **Open:** no conversation memory yet (follow-ups are full questions); OCR quality on real phone photos untested; deploy to the Space after review.
+
+## 2026-12-04: Jiaqi, with Claude Code: portal widget ("redirect bot") for myCSS (branch `yu`)
+
+- **Idea (Jiaqi):** CSS wants a redirect bot that lives inside myCSS. Like myCSS's "Do you need
+  assistance?" menu (bottom right), our launcher opens a help menu (contact centre, 24 h medical
+  advice, **Digitaler Assistent**); the assistant opens as a side panel (full screen on phones).
+- **Integration = one script tag** (`/widget.js`), the panel is an iframe of `/assistant`, so the
+  portal shares no data with the bot. Hand-over buttons ("In myCSS ansehen", "Kundencenter",
+  "Prämienrechner des BAG") for personal-data and recommendation intents; `PORTAL_URL`, `CONTACT_URL`
+  configurable.
+- **New `web.py` (FastAPI, ships with the `ui` extra):** `/api/chat` streams NDJSON (meta with intent,
+  sources, calculation, actions; text deltas; done with the remembered numbers), `/api/transcribe`,
+  `/api/reset`. Per-tab memory (conversation.py) in RAM, 30 min TTL, audio deleted after transcription.
+- **Assistant UI:** push-to-talk; the transcript lands in the text box to check/correct before sending
+  (CODEX-002 gap 4); cost bar + steps from the calculator; sources; "Gemerkt" line with "Vergessen";
+  de/fr UI strings (it/en fall back to German UI, answers follow the question's language).
+- **Demo page `/`:** a neutral, clearly labelled mockup portal (no CSS logo, no login form, synthetic
+  person and bill), not a copy of myCSS. Run: `uv sync --extra ui --extra voice && uv run css-voicebot web`.
+- **Measured:** tests 86 passed (6 new in `tests/test_web.py`), intents 10/10; clicked through desktop and
+  phone in headless Chrome (screenshots in `docs/img/widget_*.png`), offline mode only (no key here).
+- **Mascot (Jiaqi's idea):** an original penguin in CSS-style blue (#00A5DF) and white with a headset,
+  drawn as SVG (`web/penguin.svg`, head crop `penguin-head.svg`); loosely inspired by two Sketchfab
+  penguins Jiaqi picked, not copied. Used on the launcher, the menu entry, the panel header and greeting.
+- **3D mascot:** `web/penguin3d.src.js`, our own penguin built from three.js primitives (the Sketchfab
+  models' licences could not be checked from here, so they were not used). Moods: idle (breathing,
+  blinking, follows the pointer; dozes off with floating Zzz), wave, listening (puts on the headset,
+  mic glows), thinking (spiral eyes), talking (megaphone with sound waves, beak moves), happy hop;
+  driven by the chat (recording → listening, request → thinking, stream → talking, calculation → hop,
+  hand-over → wave). Bundled with three.js r187 (MIT) into `penguin3d.js` (535 kB, ~140 kB gzipped),
+  no CDN; pauses off-screen, still frame with prefers-reduced-motion, SVG fallback without WebGL,
+  `data-mascot="2d"` to skip it.
+- **Open:** live run with the Apertus key and Whisper; it/en UI strings; myCSS integration on paper
+  for the report (auth hand-off would stay on CSS's side).
+
 ## 2026-12-04: Jiaqi, with Claude Code: conversation memory + state-aware calculation (branch `yu`)
 
 Workstream A from [JIAQI_CLAUDE.md](../JIAQI_CLAUDE.md) (proposed in issue #1; team allocation pending).
@@ -162,3 +216,118 @@ when CUDA DLLs are missing.
 - `css-voicebot eval`: **10/10 intent labels**. `eval --answers` inspected in **offline** mode: Q2/Q9 retain 370/630 and account requests use fixed handover. Existing offline clarify text is German even for French and asks multiple slots; this is not a live V1–V6 pass.
 - Live Apertus/ASR and extra guard latency **not verified**: no configured key in this worktree. Pattern/classifier false positives and novel bypasses remain possible. Generated citation IDs/URLs checked, not full entailment or numeric correctness.
 - Before merge: Aditya/Jiaqi reconcile pipeline changes with `yu`, run approved live adversarial/official cases, inspect all generated answers and benchmark latency. Token streaming now waits for output validation. Main unchanged.
+
+### 2026-12-04 · Jiaqi + Claude · team main merged into `yu`, Italian/English in the web assistant
+
+- Merged team `main` (guardrails, documents, infographics, suggestions, app-style Gradio UI) into `yu`. `pipeline.prepare()` now takes both `doc` (team) and `turn`/`history`/`lang` (chat memory); guardrails run first in the chat too. Short replies inside a running calculation ("300 Franken") count as on topic. `app.py` is the team version (the Gradio chat memory from `yu` is dropped there; memory lives in `css-voicebot web`).
+- Web assistant: full Italian and English UI texts (before: German fallback). The chat sends the window's language; it is the answer language unless the question is clearly in another one. English added to `ANSWER_IN`, `SUMMARY_IN` and language detection.
+- Tests: 144 passed; eval intents 10/10.
+
+### 2026-12-04 · Jiaqi + Claude · hide or tuck the launcher
+
+- Visitors can tuck Franzi away with a small × on the launcher; it becomes a "Franzi" tab at the right edge and stays tucked on the portal's other pages (localStorage) until clicked.
+- The portal decides per page: `data-hide-on="/login,/zahlung*"` (no launcher), `data-start="tab"` (start as tab), or `window.Franzi.hide() / tuck() / show() / open()`. The demo portal has a card to try the three modes (also `?franzi=tab|off`).
+
+### 2026-12-04 · Jiaqi + Claude · entry page + full screen
+
+- `/` is now a calm portal start page with the same layout as a customer-portal start page (title, language switch, footer, help button bottom right), but neutral: no insurer logo and no login fields. "Weiter zum Beispielkonto" leads to the sample account at `/portal`. Franzi comes in from the right on both pages.
+- The assistant panel has a full-screen button (header, next to "…"); in full screen the chat is a centred column. Hidden on phones, where the panel already fills the screen.
+- The per-page demo card on the portal was removed again; the modes stay available as `?franzi=tab|off`.
+
+### 2026-12-04 · Jiaqi + Claude · voice mode with two penguins (Franzi / Luca)
+
+- Full screen opens a voice-first mode (inspired by voice companions such as Sesame, own design): pick a penguin, one big mic button, the mic level makes the glow behind the penguin pulse, the heard question and the answer appear as captions and are read aloud with a device voice (female for Franzi, male for Luca). "Als Chat" switches to the full-screen text chat; answers, calculation and sources are always in the chat too.
+- Two 3D characters in CSS blue/white: `mountPenguin(..., { variant: "franzi" | "luca" })` (Franzi: bow + lashes; Luca: bow tie + hair tuft). The choice is also on the first-run card and in the "…" menu (Sprechmodus); the name follows everywhere in the panel.
+- Bug fix: `POST /api/transcribe` returned 500 for every upload (UploadFile was imported inside `create_app()` while the module uses postponed annotations). Regression test added. Tests 145 passed.
+
+### 2026-12-04 · Jiaqi + Claude · show Franzi on the real portal page (bookmarklet)
+
+- `/bookmarklet`: a bookmark that loads `widget.js` from the local server into the page open in the presenter's own browser (e.g. the real myCSS login), as a portal script tag would. Nothing on the real site changes and nothing is copied. Can be blocked by the site's Content-Security-Policy or by Safari's mixed-content rules (http://localhost on https); Chrome works best. Fallback: the neutral start page `/`.
+
+### 2026-12-04 · Jiaqi + Claude · full-screen picker, myCSS check, local backdrop demo
+
+- Full screen always opens a picker with two big call blocks (Franzi light blue, Luca deep blue, 3D penguins, phone icon); the launcher menu has a "Vollbild-Gespräch" entry (`Franzi.talk()`, `/assistant?voice=1`).
+- Checked the real myCSS pages (public response headers, no login): the login (id.css.ch) allows scripts only from itself (+nonce, cookiebot, Azure monitor), frames only from itself, blocks mixed content and sets `Permissions-Policy: microphone=()`; my.css.ch is similar and sends `X-Frame-Options: SAMEORIGIN`. So the widget cannot be injected there, not even by bookmarklet. Real integration needs CSS to add the script tag and allow our origin (script-src, frame-src, microphone for the iframe).
+- For the pitch: `/backdrop` shows a screenshot of the portal (git-ignored `local/backdrop.png`, served to localhost only, never via a share link) with the live widget on top, lifted above the portal's own help button (`data-bottom`).
+
+### 2026-12-04 · Jiaqi + Claude · blank panel fixed; team main merged again; web UI shows the team pipeline's extras
+
+- Blank panel on Jiaqi's Mac: the first voice question started the first-time Whisper model download (~1.6 GB) inside `async def /api/transcribe`, which blocked the event loop, so every page and asset hung. ASR now runs in a worker thread. Tip: pre-download the model or use `ASR_BACKEND=elevenlabs` for demos.
+- Merged team `main` (photos back with local OCR + redaction, "not from CSS" outro) into `yu`, no conflicts.
+- The web assistant drives the same team pipeline and now also shows its follow-up questions (`suggestions.py`), the outro, and the sketchnote infographic (`infographic.py`, sent as a `visual` event after the answer). Tests 148 passed, eval intents 10/10.
+
+### 2026-12-04 · Jiaqi + Claude · mascots renamed Claris & Claus; "Ask CSTwin" entry
+
+- Jiaqi decided the names: **Claris** (female, bow + lashes) and **Claus** (male, bow tie + tuft), replacing Franzi / Luca. Both start with C-S like CSS. JS API is `window.Claris` (`window.Franzi` stays as an alias); storage keys renamed (`claris-*`).
+- The pair is called **CSTwin**. The help-menu entry is now "CSTwin fragen / Ask CSTwin" as a gradient card with both penguin faces (new `penguin-claris.svg`, `penguin-claus.svg`) that say "Hoi! / Grüezi!" on hover; the launcher and greeting bubble mention CSTwin. de/fr/it/en. Tests 148 passed.
+
+### 2026-12-04 · Jiaqi + Claude · quiet-time show for the penguins
+
+- Asked by Jiaqi: when nobody talks to it, the 3D penguin no longer only dozes off. After 3 quiet seconds it plays one act at a time with short pauses, never the same twice in a row: **sing** (eyes closed, beak to the beat, floating music notes), **dance** (side steps, alternating flippers, hops), **twirl** (hop, full spin, little bow), **peek** (looks around), **sleep** (Zzz). `p.play(name)` starts an act directly. Reduced motion still shows one still frame.
+- Launcher: the 3D stage is larger (same penguin size) so the notes fit; the wave repeats every 30 s instead of 15 s, the acts fill the time in between.
+
+### 2026-12-04 · Jiaqi + Claude · language switch in the widget and on the backdrop demo
+
+- Help menu header has De · Fr · It · En; switching rebuilds the widget in that language (menu stays open) and the assistant panel opens in it. The choice is remembered (`localStorage claris-lang`). API: `window.Claris.setLang("fr")`.
+- `/backdrop`: the screenshot's own language buttons were only pixels. A live switch now sits exactly on top of them. It finds them in the screenshot itself (the grey disc of the active language plus the four labels on its row), so any screenshot size works; fallback positions as fractions of the image, mapped through `object-fit:cover`; tune with `?langpos=x1,x2,x3,x4,y,size`, hide with `?langpos=off`). Clicking it switches the widget; the screenshot itself stays as it is.
+
+### 2026-12-04 · Jiaqi + Claude · mic button: penguin face that mirrors the user's voice
+
+- Asked by Jiaqi: the composer's mic button is the mascot's face, centred and filling the whole button (Claris with bow and lashes, Claus with tuft and bow tie). Only the mouth moves, and only while the user speaks into the mic: an AnalyserNode on the recording stream maps the voice level to closed / "E" / "O" / "A" mouth shapes (`mouthFollow()`, local only, nothing extra is sent). Still during answers, read-aloud and hover. Eyes blink; recording shows a red ring. Reduced motion keeps the mouth still.
+
+### 2026-12-04 · Jiaqi + Claude · pick Claris or Claus from the card and the chat header
+
+- Asked by Jiaqi: on the "Ask CSTwin" card each penguin is its own choice (tap Claris or Claus; the text part opens the last one). The card keeps its earlier look (overlapping tilted faces, "Hi!/Hello!" on hover; Jiaqi preferred it to name labels); the hovered face comes to the front with a yellow ring. The widget passes `&pal=` to `/assistant` or sends `vb-pal` to an open panel. The chat header has a small Claris/Claus switch, and the first-run card's 3D penguin follows the chosen pal.
+
+### 2026-12-04 · Jiaqi + Claude · smoother dialogue: pause ends the recording, answer comes automatically
+
+- Asked by Jiaqi: no need to press the mic again. Once the user has spoken, a pause (default 5 s as Jiaqi asked; `?pause=2` for 2 s) stops the recording; the transcript is sent right away and the answer streams in. If nobody speaks for ~8 s it stops without sending. Pressing the mic manually still works (then the transcript goes into the box to check first). Level detection is local (Web Audio), it learns the room noise first.
+- Full-screen voice mode is hands-free: after the answer (and after it has been read aloud) the mic listens again by itself; pressing the mic or leaving voice mode ends that. Tested with a simulated mic: 2 s of sound + pause → transcribe + chat; silence → nothing sent.
+
+### 2026-12-04 · Jiaqi + Claude · speech recognition follows the chosen language
+
+- Bug (Jiaqi): with English selected, spoken English came out wrong. `/api/transcribe` never got the UI language, so Whisper / ElevenLabs Scribe auto-detected (and leaned to German). The assistant now sends `lang` with the recording and the server passes it as the language hint (de/fr/it/en; anything else = auto-detect). Test added, 149 passed.
+
+### 2026-12-04 · Jiaqi + Claude · fixed replies in Italian and English
+
+- Bug (Jiaqi): asked in English with English selected, the out-of-scope reply came in German. The fixed texts only existed in de/fr and fell back to German. Added it/en to all guardrail replies (off-topic, prompt injection, medical, emergency, poisoning, self-harm), the personal-data hand-over, the "not from CSS" outros, document problems, follow-up chips (`suggestions.py`) and the sketchnotes (`infographic.py`, incl. the cost split). Test checks every bank has de/fr/it/en and that an off-topic question gets the reply in en/it/fr.
+
+### 2026-12-04 · Jiaqi + Claude · megaphone animation on the call picker
+
+- Asked by Jiaqi: on the full-screen picker ("who would you like to talk to?") Claris and Claus take turns calling out with the megaphone and sound waves, like a ringing phone; hovering a card makes that penguin talk. In the call, the penguin talks with the megaphone while it says hello (and, as before, while answering / reading aloud; headset while listening).
+
+### 2026-12-04 · Jiaqi + Claude · English questions answered in English
+- A spoken English question ("I am a student in Italy…") was answered in German: "i" counted as German.
+  `LANG_WORDS` no longer has "i" in German and has more English function words; in `respond_stream`
+  the language picked in the chat wins unless the question clearly uses another one (≥ 2 function
+  words and more than twice the picked language's). Regression test added. Tests 151 passed, intents 10/10.
+
+### 2026-12-04 · Jiaqi + Claude · Spoken greeting for Claris and Claus
+- Each penguin has its own greeting line in de/fr/it/en ("Hi, I'm Claris! Ask me anything…",
+  "Hello, I'm Claus! I'm happy to work out what you pay yourself on a bill."), spoken with its
+  ElevenLabs voice. It plays when the panel opens from the widget, when a penguin is picked for a call
+  and when the header switch changes penguin (browsers only allow sound after a click). A play button
+  under the greeting repeats it; audio is cached per voice so ElevenLabs is asked once per page.
+
+### 2026-12-04 · Jiaqi + Claude · New sketchnote look with illustration patches
+- Jiaqi found the old mind-map pictures ugly. Apertus still designs the content (JSON); the code now
+  draws a board of numbered white panels, each with an illustration patch from `patches.py`
+  (33 own SVG drawings in one sticker style, so no licence or attribution to track; Vecteezy's free
+  licence needs attribution and a sign-in to download, so its files were not used).
+- Diffusion models / regional prompting were not used: Apertus is a text model, and generated images
+  misspell text and invent numbers. Calculation boards still take every CHF amount from `calculator.py`.
+- The picture prompt now keeps to the question (no medicine-list side topics) and English boards use
+  "deductible"/"co-payment". Footer line follows the answer language.
+- Follow-up: the active penguin (Claris or Claus) signs each board with a speech bubble, plus the label
+  "Prototype · not an official CSS document". The CSS logo is drawn only if a file `local/css-logo.svg`
+  or `.png` exists on the demo computer and the request is local, so it never reaches git or a share
+  link (AGENTS.md: no CSS logo in the public UI). The picture prompt now states the core facts.
+
+### 2026-12-05 · Jiaqi + Claude · One summary picture at the end of the conversation
+- Asked by Jiaqi: no picture per answer; one infographic for the whole conversation at the end.
+  Triggers: the "Finish conversation" pill above the input (appears after the first answer), the
+  menu item, "Finish" in the voice call, and the first click on × after an answer.
+- `/api/summary` (`summary.py`): Apertus (VISUAL_MODEL) condenses the turns into panels; the last
+  calculation is drawn from `calculator.py` with the total; offline each question is a panel.
+  Personal-data turns are never kept. The sheet shows the board with the active penguin, plus
+  "Save picture", "Keep asking" and "New conversation".

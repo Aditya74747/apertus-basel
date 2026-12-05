@@ -74,6 +74,7 @@ ANSWER_IN = {
     "de": "Antworte auf Hochdeutsch.",
     "fr": "Réponds en français, même si les consignes sont en allemand.",
     "it": "Rispondi in italiano, anche se le istruzioni sono in tedesco.",
+    "en": "Answer in English, even though the instructions are in German. Keep the Swiss terms Franchise and Selbstbehalt in brackets.",
 }
 
 FR_RETRIEVAL_HINT = "franchise quote-part participation aux coûts année civile"
@@ -93,6 +94,18 @@ REFER_PERSONAL_DATA = {
         "(0844 277 277, lu–ve 8 h–18 h). "
         "Je peux volontiers vous expliquer de manière générale comment fonctionnent franchise et quote-part."
     ),
+    "it": (
+        "Non ho accesso ai suoi conteggi personali e qui non posso ricevere il suo numero d'assicurato né i dati "
+        "delle fatture. La prego di non comunicarmeli. I suoi conteggi li trova in modo sicuro nel portale clienti "
+        "myCSS, oppure contatti il servizio clienti CSS (0844 277 277, lu–ve 8–18). "
+        "Le spiego volentieri in generale come funzionano franchigia e aliquota percentuale in un conteggio."
+    ),
+    "en": (
+        "I don't have access to your personal statements and must not accept an insurance number or bill "
+        "details here. Please don't share them with me. You can see your statements securely in the myCSS "
+        "customer portal, or contact the CSS customer centre (0844 277 277, Mon–Fri 8 am–6 pm). "
+        "I'm happy to explain in general how the deductible (franchise) and co-payment work on a statement."
+    ),
 }
 
 # Function words per language (accent-folded). Swiss German forms are counted as German.
@@ -100,19 +113,24 @@ LANG_WORDS = {
     "de": set("""ich du sie wir und oder aber nicht ist sind habe hab hat bin die der das den dem ein eine einen
         mein meine meinen wie viel was muss kann wenn weil mit auf fur von zum zur noch schon auch bitte
         rechnung krankenkasse versicherung selbstbehalt bezahlen zahlen jetzt dieses jahr
-        i isch han hani mini nid nod gsi cha chan mues muess zahle rachnig vo uf hett het""".split()),
+        isch han hani mini nid nod gsi cha chan mues muess zahle rachnig vo uf hett het""".split()),
     "fr": set("""je tu il elle nous vous et ou mais ne pas est sont ai le la les un une des du mon ma mes que qui
         quoi comment combien pourquoi pour avec dans sur facture assurance payer quote part merci bonjour
         deja encore cette ce dois faut annee""".split()),
     "it": set("""io sono che non della il lo gli per con mia mio quanto fattura franchigia grazie buongiorno
         devo pagare assicurazione anche ho questa anno""".split()),
+    "en": set("""the is are my what how much does have has pay paid bill insurance deductible should which you your
+        can please this year already explain between difference and but if of to get it its am do don was were
+        would could will there they we me be been from about student health discount co payment""".split()),
 }
-LANG_NAMES = {"de": "Deutsch", "fr": "français", "it": "italiano"}
+# "i" is left out on purpose: it is English "I", Swiss German "ich" and the Italian article.
+LANG_NAMES = {"de": "Deutsch", "fr": "français", "it": "italiano", "en": "English"}
 # Asked in the target language itself: the model follows that more reliably.
 SUMMARY_IN = {
     "de": "Die Frage war teilweise auf Deutsch: Fasse am Schluss das Wichtigste in 1-2 Sätzen auf Deutsch zusammen.",
     "fr": "La question était en partie en français : termine par un résumé de 1 ou 2 phrases en français.",
     "it": "La domanda era in parte in italiano: concludi con un riassunto di 1-2 frasi in italiano.",
+    "en": "The question was partly in English: end with a 1-2 sentence summary in English.",
 }
 
 
@@ -158,6 +176,7 @@ class Answer:
     visual: Visual | None = None                 # ready picture (deterministic)
     outro: str | None = None                     # friendly closing note (e.g. a document not from CSS)
     visual_messages: list[dict] | None = None    # or: ask Apertus to design it
+    retain_in_summary: bool = True
 
 
 @lru_cache(maxsize=1)
@@ -264,7 +283,7 @@ def _fixed(question: str, intent: str, lang: str, lang2: str | None, text: str, 
     return Answer(guardrails.privacy_safe_question(question), intent, lang, text, lang2=lang2,
                   visual=static_visual(intent, lang),
                   suggestions=[] if intent in guardrails.CLASSIFIER_TECHNICAL_VERDICTS
-                  else suggest(intent, lang, question), **kw)
+                  else suggest(intent, lang, question), retain_in_summary=False, **kw)
 
 
 # Closing note when a user's own document has nothing to do with CSS. Humorous and inviting, but no
@@ -279,6 +298,12 @@ NOT_CSS_OUTRO = {
           "je ne suis pas jaloux. Et si vous êtes curieux de découvrir la CSS : le service clientèle "
           "(0844 277 277) se réjouit de chaque appel, même sans facture en main. Pour comparer les caisses de "
           "façon neutre : priminfo.admin.ch.",
+    "it": "😄 Piccola nota: questo documento non è della CSS. Nessun problema, glielo spiego volentieri, non sono "
+          "geloso. E se è curioso di conoscere la CSS: il servizio clienti (0844 277 277) è felice di ogni chiamata, "
+          "anche senza fattura in mano. Per confrontare le casse in modo neutrale: priminfo.admin.ch.",
+    "en": "😄 Small side note: this document isn't from CSS. No problem, I'm happy to explain it anyway, I'm not "
+          "the jealous type. And if you're curious about CSS: the customer centre (0844 277 277) is glad to take "
+          "any call, even without a bill in hand. To compare insurers neutrally: priminfo.admin.ch.",
 }
 
 
@@ -292,6 +317,12 @@ OFF_TOPIC_OUTRO = {
           "vacances ou les impôts. Vous avez une facture médicale ou une question sur la franchise ? Allez-y ! "
           "Et pour découvrir la CSS : le service clientèle (0844 277 277) ne mord pas. Comparer de façon "
           "neutre : priminfo.admin.ch.",
+    "it": "😄 Questo documento e io non andiamo d'accordo: mi intendo solo di assicurazione malattie, non di pizza, "
+          "vacanze o imposte. Ha una fattura medica o una domanda su franchigia e aliquota? Allora cominciamo! E chi "
+          "vuole conoscere la CSS: il servizio clienti (0844 277 277) non morde. Confronto neutrale: priminfo.admin.ch.",
+    "en": "😄 This document and I aren't a match: I only know health insurance, not pizza, holidays or taxes. Got "
+          "a medical bill or a question about the deductible and co-payment? Go ahead! And if you'd like to get "
+          "to know CSS: the customer centre (0844 277 277) doesn't bite. Compare neutrally: priminfo.admin.ch.",
 }
 
 
@@ -303,20 +334,31 @@ def _outro(doc: Document | None, lang: str, off_topic: bool = False) -> str | No
 
 
 DEFAULT_DOC_QUESTION = {"de": "Erklären Sie mir dieses Dokument.", "fr": "Expliquez-moi ce document.",
-                        "it": "Mi spieghi questo documento."}
+                        "it": "Mi spieghi questo documento.", "en": "Please explain this document to me."}
 DOC_PROBLEM = {
     "empty": {"de": "Im PDF habe ich keinen lesbaren Text gefunden. Probieren Sie eine der Beispielrechnungen.",
-              "fr": "Je n'ai pas trouvé de texte lisible dans ce PDF. Essayez une des factures d'exemple."},
+              "fr": "Je n'ai pas trouvé de texte lisible dans ce PDF. Essayez une des factures d'exemple.",
+              "it": "In questo PDF non ho trovato testo leggibile. Provi una delle fatture d'esempio.",
+              "en": "I couldn't find any readable text in this PDF. Try one of the sample bills."},
     "off_topic": {"de": "Dieses Dokument scheint nichts mit Krankenversicherung zu tun zu haben. Ich erkläre nur "
                         "Abrechnungen, Policen und Schreiben zur Schweizer Grundversicherung.",
                   "fr": "Ce document ne semble pas concerner l'assurance-maladie. J'explique uniquement des "
-                        "décomptes, polices et courriers de l'assurance de base suisse."},
+                        "décomptes, polices et courriers de l'assurance de base suisse.",
+                  "it": "Questo documento non sembra riguardare l'assicurazione malattie. Spiego solo conteggi, "
+                        "polizze e lettere dell'assicurazione di base svizzera.",
+                  "en": "This document doesn't seem to be about health insurance. I only explain statements, "
+                        "policies and letters about Swiss basic health insurance."},
 }
 
 
 def prepare(question: str, k: int | None = None, doc: Document | None = None, turn=None,
             history: list[dict] | None = None, lang: str | None = None) -> tuple[Answer, list[dict] | None]:
-    """Everything up to the LLM call. Returns the answer so far and the messages (None = no LLM needed)."""
+    """Everything up to the LLM call. Returns the answer so far and the messages (None = no LLM needed).
+
+    Single questions: `turn` is None and the question is classified on its own.
+    Chat (conversation.py): `turn` carries the intent, calculation and follow-up question decided with the
+    conversation state, `history` the recent messages, `lang` the conversation's language.
+    """
     question = (question or "").strip()
     detected, lang2 = detect_langs(question or (doc.text if doc else ""))
     lang = lang or detected
@@ -338,16 +380,14 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
             or guardrails.contains_sensitive_data(doc.text)
         )
     )
+    in_calc = turn is not None and turn.intent.name in ("calculate", "clarify")
     verdict = guardrails.check(
-        question, has_document=doc is not None,
+        question, has_document=doc is not None or in_calc,
         follow_up=bool(turn and (turn.follow_up or turn.fixed_response)) or document_has_sensitive_data,
     )
     if document_has_sensitive_data and verdict == "ok":
         verdict = "refer_personal_data"
-    if verdict in guardrails.REPLIES:
-        reply = guardrails.REPLIES[verdict]
-        return _fixed(question, verdict, lang, lang2, reply.get(lang, reply["de"]), **doc_kw), None
-    if verdict == "refer_personal_data" or intent.name == "refer_personal_data":
+    if verdict == "refer_personal_data" or (verdict == "ok" and intent.name == "refer_personal_data"):
         texts = [
             REFER_PERSONAL_DATA.get(language_code, REFER_PERSONAL_DATA["de"])
             for language_code in dict.fromkeys((lang, lang2))
@@ -356,6 +396,9 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
         return _fixed(
             question, "refer_personal_data", lang, lang2, "\n\n".join(texts), **doc_kw
         ), None
+    if verdict != "ok":
+        reply = guardrails.REPLIES[verdict]
+        return _fixed(question, verdict, lang, lang2, reply.get(lang, reply["de"]), **doc_kw), None
 
     # 2. Hand-over without retrieval or LLM: no personal data may enter the system.
     if turn and turn.fixed_response:
@@ -378,16 +421,16 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
             a.outro = _outro(doc, lang, off_topic=True) if problem == "off_topic" else None
             return a, None
 
-    # 4. Numbers: exact, from code.
-    if doc and doc.bill:
-        calc = doc.bill.recompute()
-    elif turn:
+    # 4. Numbers: exact, from code. In a chat the conversation already decided the calculation.
+    if turn:
         calc = turn.calc
+    elif doc and doc.bill:
+        calc = doc.bill.recompute()
     elif intent.name == "calculate":
         used = intent.franchise_used if intent.franchise_used is not None else (
             intent.franchise if intent.franchise_exhausted else 0.0)
         calc = split_bill(intent.bill, intent.franchise, franchise_used_before=min(used, intent.franchise),
-                          person=intent.person)
+                          person=intent.person or "adult")
     else:
         calc = None
     ask, notes = (turn.ask, turn.notes) if turn else (None, None)
@@ -401,15 +444,18 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
             and not scope_policy.injection("\n".join(str(h.chunk.get(key, ""))
                                                       for key in ("context", "title", "url", "citation")))]
     if not hits:
-        return _fixed(question, "off_topic", lang, lang2,
-                      "Ich finde dafür keine verlässliche Quelle. Bitte wenden Sie sich an CSS."
-                      if lang != "fr" else
-                      "Je ne trouve pas de source fiable. Veuillez contacter la CSS."), None
+        no_source = {
+            "de": "Ich finde dafür keine verlässliche Quelle. Bitte wenden Sie sich an CSS.",
+            "fr": "Je ne trouve pas de source fiable. Veuillez contacter la CSS.",
+            "it": "Non trovo una fonte affidabile. La prego di contattare la CSS.",
+            "en": "I couldn't find a reliable source. Please contact CSS.",
+        }
+        return _fixed(question, "off_topic", lang, lang2, no_source.get(lang, no_source["de"])), None
     sources = _sources(hits)
 
     a = Answer(
         guardrails.privacy_safe_question(question), name, lang, "", lang2, sources, calc,
-        suggestions=suggest(name, lang, question, intent.franchise, intent.bill),
+        suggestions=suggest(name, lang, question, intent.franchise, intent.bill, person=intent.person),
         bill=doc.bill if doc else None, **doc_kw,
     )
     a.outro = _outro(doc, lang)
@@ -456,14 +502,9 @@ def answer(question: str, k: int | None = None, doc: Document | None = None, **c
     return a
 
 
-    if messages:
-        _finalize(a, llm.chat(messages))
-    make_visual(a)
-    return a
-
-
 def answer_stream(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Iterator[Answer]:
-    """Buffer generated text until the output guard passes; never leak a rejected prefix. `chat`: see prepare()."""
+    """Yield the same Answer object with growing text, for the live demo (picture: see make_visual).
+    `chat`: turn, history, lang from conversation.py (see prepare())."""
     a, messages = prepare(question, k, doc, **chat)
     if not messages:
         yield a
@@ -499,6 +540,7 @@ def _finalize(a: Answer, text: str) -> None:
     if verdict == "ok":
         a.text = text
         return
+    a.retain_in_summary = False
     if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:
         a.intent = verdict
         a.text = guardrails.REPLIES[verdict].get(a.lang, guardrails.REPLIES[verdict]["de"])

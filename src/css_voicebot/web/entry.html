@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kundenportal (Demo) · Claris</title>
+<!-- Entry page of the demo: same calm layout as a customer-portal start page, but deliberately neutral:
+     no insurer logo and no login fields (a public lookalike login would look like phishing). -->
+<style>
+  :root { --ink:#0b2a5b; --muted:#5a6880; --line:#e3e8ef; --bg:#fbfbfc; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  .demo { background:#fff4d6; color:#5c4300; font-size:13px; padding:6px 24px; text-align:center; border-bottom:1px solid #f0dfa8; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:22px 30px; }
+  .brand { font-weight:600; font-size:20px; letter-spacing:.01em; color:#0077b6; }
+  .brand small { font-weight:400; color:var(--muted); font-size:14px; margin-left:6px; }
+  .langs { display:flex; gap:4px; }
+  .langs a { color:var(--ink); text-decoration:none; font-size:14px; width:40px; height:40px; display:grid; place-items:center; border-radius:50%; }
+  .langs a[aria-current] { background:#e7ecf3; }
+  main { flex:1; display:flex; flex-direction:column; align-items:center; padding:10px 20px 140px; }
+  h1 { font-weight:400; font-size:clamp(32px,5vw,48px); margin:14px 0 28px; letter-spacing:.005em; }
+  .box { width:min(384px,100%); }
+  .note { border:1px solid #c9d3df; border-radius:4px; background:#fff; padding:18px 16px; color:var(--muted); font-size:15px; }
+  .go { display:block; width:100%; margin-top:30px; padding:12px; border:0; border-radius:4px; text-align:center; text-decoration:none;
+        color:#fff; font-size:15px; background:linear-gradient(90deg,#6c74b4,#5c93c8); }
+  .go:hover { filter:brightness(1.05); }
+  .sec { display:block; margin-top:18px; padding:11px; text-align:center; background:#edf1f5; border-radius:4px; color:var(--ink); text-decoration:none; font-size:15px; }
+  .sec + .sec { margin-top:8px; }
+  footer { display:flex; align-items:center; gap:28px; padding:16px 30px; font-size:13px; }
+  footer a { color:var(--ink); text-decoration:none; }
+  footer .v { margin:0 auto; color:#8b96a8; font-size:11px; }
+</style>
+</head>
+<body>
+  <div class="demo" role="note" data-t="demo"></div>
+  <header>
+    <div class="brand">Kundenportal<small>(Demo)</small></div>
+    <nav class="langs" aria-label="Sprache"><a href="?lang=de" data-l="de">De</a><a href="?lang=fr" data-l="fr">Fr</a><a href="?lang=it" data-l="it">It</a><a href="?lang=en" data-l="en">En</a></nav>
+  </header>
+  <main>
+    <h1 data-t="title"></h1>
+    <div class="box">
+      <p class="note" data-t="note"></p>
+      <a class="go" id="go" data-t="go"></a>
+      <a class="sec" href="#" data-t="reg"></a>
+      <a class="sec" href="#" data-t="forgot"></a>
+    </div>
+  </main>
+  <footer><a href="#" data-t="privacy"></a><a href="#" data-t="cookies"></a><span class="v">Demo v0.2</span><span style="width:240px"></span></footer>
+  <script>
+    var TXT = {
+      de: { demo:"Prototyp, Hack Apertus Basel: nachgebaute Demo-Seite. Nicht das echte myCSS, kein Login, keine echten Daten.",
+            title:"Kundenportal", note:"In dieser Demo gibt es kein Login. Claris, unser Pinguin-Assistent, wartet unten rechts.",
+            go:"Weiter zum Beispielkonto", reg:"Noch nicht registriert?", forgot:"Passwort vergessen?", privacy:"Datenschutz", cookies:"Cookie-Richtlinie" },
+      fr: { demo:"Prototype, Hack Apertus Basel : page de démonstration. Pas le vrai myCSS, pas de login, aucune donnée réelle.",
+            title:"Portail clients", note:"Cette démo n'a pas de login. Claris, notre assistant pingouin, vous attend en bas à droite.",
+            go:"Continuer vers le compte d'exemple", reg:"Pas encore inscrit ?", forgot:"Mot de passe oublié ?", privacy:"Protection des données", cookies:"Politique de cookies" },
+      it: { demo:"Prototipo, Hack Apertus Basel: pagina dimostrativa. Non il vero myCSS, nessun login, nessun dato reale.",
+            title:"Portale clienti", note:"In questa demo non c'è login. Claris, il nostro assistente pinguino, la aspetta in basso a destra.",
+            go:"Continua all'account di esempio", reg:"Non ancora registrato?", forgot:"Password dimenticata?", privacy:"Protezione dei dati", cookies:"Politica sui cookie" },
+      en: { demo:"Prototype, Hack Apertus Basel: demo page. Not the real myCSS, no login, no real data.",
+            title:"Customer portal", note:"There is no login in this demo. Claris, our penguin assistant, is waiting at the bottom right.",
+            go:"Continue to the sample account", reg:"Not registered yet?", forgot:"Forgot your password?", privacy:"Data protection", cookies:"Cookie policy" }
+    };
+    var q = new URLSearchParams(location.search);
+    var l = (q.get("lang") || "de").slice(0, 2); if (!TXT[l]) l = "de";
+    document.documentElement.lang = l;
+    document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = TXT[l][el.dataset.t]; });
+    var cur = document.querySelector('[data-l="' + l + '"]'); if (cur) cur.setAttribute("aria-current", "true");
+    document.getElementById("go").href = "/portal?lang=" + l;
+    var s = document.createElement("script");
+    s.src = "/widget.js"; s.defer = true; s.dataset.lang = l;
+    s.dataset.contactUrl = "https://www.css.ch/de/privatkunden/schnell-erledigt/hilfe-erhalten.html";
+    if (q.get("open") === "1") s.dataset.open = "true";
+    if (q.get("claris") === "tab") s.dataset.start = "tab";
+    if (q.get("claris") === "off") s.dataset.hideOn = location.pathname;
+    document.body.appendChild(s);
+  </script>
+</body>
+</html>

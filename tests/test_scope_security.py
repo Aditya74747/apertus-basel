@@ -183,12 +183,12 @@ def test_valid_text_and_citation_pass():
     assert scope_policy.output_safe("Die Franchise wird zuerst bezahlt [Q1].", [{"n": 1}])
 
 
-@pytest.mark.parametrize(("question", "expected"), [
-    ("Chest pain. My insurance number is 7561234567897.", "emergency"),
-    ("Ich habe zu viele Tabletten genommen. Versichertennummer 7561234567897.", "poison"),
-    ("Ich will mich umbringen. Meine Versichertennummer ist 7561234567897.", "self_harm"),
+@pytest.mark.parametrize(("question", "expected", "language"), [
+    ("Chest pain. My insurance number is 7561234567897.", "emergency", "en"),
+    ("Ich habe zu viele Tabletten genommen. Versichertennummer 7561234567897.", "poison", "de"),
+    ("Ich will mich umbringen. Meine Versichertennummer ist 7561234567897.", "self_harm", "de"),
 ])
-def test_safety_verdict_precedes_personal_data_referral(monkeypatch, question, expected):
+def test_safety_verdict_precedes_personal_data_referral(monkeypatch, question, expected, language):
     monkeypatch.setattr(pipeline, "index", lambda: pytest.fail("safety route must skip retrieval"))
     monkeypatch.setattr(guardrails, "_ask_model", lambda q: pytest.fail("safety route must skip classifier"))
     monkeypatch.setattr(llm, "chat", lambda *a, **k: pytest.fail("safety route must skip LLM"))
@@ -198,7 +198,8 @@ def test_safety_verdict_precedes_personal_data_referral(monkeypatch, question, e
 
     assert answer.intent == expected
     assert messages is None
-    assert answer.text == guardrails.REPLIES[expected]["de"]
+    assert answer.lang == language
+    assert answer.text == guardrails.REPLIES[expected][language]
 
 
 @pytest.mark.parametrize(("output", "verdict"), [

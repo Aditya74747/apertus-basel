@@ -81,10 +81,13 @@ def paid_before(q: str) -> float | None:
     return None
 
 
-def person_of(q: str) -> str:
+def person_of(q: str) -> str | None:
     age = AGE.search(q)
-    child = CHILD_WORD.search(q) or (age and int(age.group(1)) <= 17 and re.search(r"alt|jahrig|johrig|jarig", q))
-    return "child" if child else "adult"
+    if CHILD_WORD.search(q) or (age and int(age.group(1)) <= 17):
+        return "child"
+    if re.search(r"\b(erwachsen|adulte|adulto|adult)\b", q) or (age and int(age.group(1)) >= 18):
+        return "adult"
+    return None
 
 
 @dataclass
@@ -95,7 +98,7 @@ class Intent:
     amounts: list[float] = field(default_factory=list)
     franchise_exhausted: bool = False  # "Franchise schon aufgebraucht": nothing of it left to pay
     franchise_used: float | None = None  # a stated partial (or full) amount already paid
-    person: str = "adult"
+    person: str | None = None
     ambiguous: bool = False  # the speaker corrected a number: ask instead of calculating
 
 
@@ -124,9 +127,9 @@ def classify(question: str) -> Intent:
         return Intent("guardrail_recommendation")
 
     amounts = [_num(m.group(1)) for m in re.finditer(AMOUNT, q)]
-    if CORRECTION.search(q):
-        return Intent("clarify", amounts=amounts, ambiguous=True)
     used, person = paid_before(q), person_of(q)
+    if CORRECTION.search(q):
+        return Intent("clarify", amounts=amounts, franchise_used=used, person=person, ambiguous=True)
     franchise = _near(FRANCHISE_WORD, q)
     bill = _near(BILL_WORD, q)
     exhausted = bool(EXHAUSTED.search(q))

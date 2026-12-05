@@ -55,22 +55,25 @@ FOLLOW_UP = re.compile(r"^(und|aber|et|e|and)\b|wenn |et si |e se |what if")
 # One targeted question per missing slot, in the order we ask.
 ASK = {
     "bill": {"de": "Wie hoch ist der Rechnungsbetrag?", "fr": "Quel est le montant de la facture ?",
-             "it": "Qual è l'importo della fattura?"},
+             "it": "Qual è l'importo della fattura?", "en": "How much is the bill?"},
     "franchise": {"de": "Wie hoch ist Ihre Franchise?", "fr": "Quel est le montant de votre franchise ?",
-                  "it": "A quanto ammonta la sua franchigia?"},
+                  "it": "A quanto ammonta la sua franchigia?", "en": "How high is your deductible (Franchise)?"},
     "used": {"de": "Wie viel haben Sie in diesem Kalenderjahr schon an die Franchise bezahlt?",
              "fr": "Combien avez-vous déjà payé de votre franchise cette année civile ?",
-             "it": "Quanto ha già pagato della franchigia in quest'anno civile?"},
+             "it": "Quanto ha già pagato della franchigia in quest'anno civile?",
+             "en": "How much of your deductible have you already paid this calendar year?"},
 }
 ASK_BOTH = {
     "de": "Wie hoch sind der Rechnungsbetrag und Ihre Franchise?",
     "fr": "Quel est le montant de la facture et celui de votre franchise ?",
     "it": "Qual è l'importo della fattura e quello della sua franchigia?",
+    "en": "How much is the bill, and how high is your deductible (Franchise)?",
 }
 USED_ASSUMED = {
     "de": "Annahme: In diesem Kalenderjahr wurde noch nichts an die Franchise bezahlt (nicht angegeben).",
     "fr": "Hypothèse : rien n'a encore été payé sur la franchise cette année civile (non indiqué).",
     "it": "Ipotesi: quest'anno civile non è ancora stato pagato nulla della franchigia (non indicato).",
+    "en": "Assumption: nothing has been paid towards the deductible this calendar year yet (not stated).",
 }
 
 
@@ -82,6 +85,7 @@ class Slots:
     bill: float | None = None
     franchise_used_before: float | None = None
     person: str = "adult"
+    person_known: bool = False
 
     def missing(self) -> list[str]:
         return [name for name in ("bill", "franchise") if getattr(self, name) is None]
@@ -114,6 +118,7 @@ class Conversation:
     asked_used: bool = False    # we ask once for the franchise already paid this year, then assume 0
     own_bill: bool = False      # the user asked about a bill of their own, not a "nehmen wir an" example
     topic: str = ""             # last substantive question, used for retrieval on short follow-ups
+    last_ask: str | None = None # the follow-up question of the latest turn (for UIs)
 
     def reset(self) -> None:
         self.__init__()
@@ -140,6 +145,7 @@ class Conversation:
                 and self.slots.bill is not None):
             # A complete new example: nothing "already paid" or "child" carries over from the previous one.
             self.slots.franchise_used_before, self.slots.person = None, "adult"
+            self.slots.person_known = False
         bare = BARE_AMOUNT.match(q)
         if bare and was_pending == "bill" and intent.franchise is not None and intent.bill is None:
             bare = None
@@ -169,10 +175,16 @@ class Conversation:
 
         if CHILD.search(q):
             self.slots.person = "child"
+            self.slots.person_known = True
         elif intent.person == "child":
             self.slots.person = "child"
+            self.slots.person_known = True
         elif ADULT.search(q):
             self.slots.person = "adult"
+            self.slots.person_known = True
+        elif intent.person == "adult":
+            self.slots.person = "adult"
+            self.slots.person_known = True
 
         if was_pending:
             expected_field = "franchise_used_before" if was_pending == "used" else was_pending
@@ -210,7 +222,8 @@ class Conversation:
         if missing:
             self.pending = missing[0]
             ask = ASK_BOTH if len(missing) == 2 else ASK[missing[0]]
-            return Turn(Intent("clarify", self.slots.franchise, self.slots.bill, intent.amounts),
+            return Turn(Intent("clarify", self.slots.franchise, self.slots.bill, intent.amounts,
+                               person=self._suggestion_person()),
                         ask=ask.get(self.lang, ask["de"]), search=search)
 
         # A real bill of the user's own (not a "nehmen wir an" example): the result depends on how much
@@ -218,7 +231,8 @@ class Conversation:
         if (self.slots.franchise_used_before is None and self.own_bill and not self.asked_used
                 and not DONT_KNOW.search(q)):
             self.pending, self.asked_used = "used", True
-            return Turn(Intent("clarify", self.slots.franchise, self.slots.bill, intent.amounts),
+            return Turn(Intent("clarify", self.slots.franchise, self.slots.bill, intent.amounts,
+                               person=self._suggestion_person()),
                         ask=ASK["used"].get(self.lang, ASK["used"]["de"]), search=search)
 
         self.pending = None
@@ -226,8 +240,14 @@ class Conversation:
         if self.slots.franchise_used_before is None:
             notes.append(USED_ASSUMED.get(self.lang, USED_ASSUMED["de"]))
         calc = self.slots.split()
-        return Turn(Intent("calculate", self.slots.franchise, self.slots.bill, intent.amounts),
+        return Turn(Intent("calculate", self.slots.franchise, self.slots.bill, intent.amounts,
+                           person=self._suggestion_person()),
                     calc=calc, notes=notes, search=search)
+
+    def _suggestion_person(self) -> str | None:
+        if self.slots.person == "child":
+            return "child"
+        return "adult" if self.slots.person_known else None
 
     def _plausible_amount(self, slot: str, amount: float) -> bool:
         if slot == "bill":
@@ -289,7 +309,8 @@ class Conversation:
 
     # ------------------------------------------------------------------ history
     def remember(self, question: str, answer_text: str, intent: str) -> None:
-        if (intent == "refer_personal_data" or guardrails.contains_sensitive_data(question)
+        if (intent in ("refer_personal_data", "guardrail_recommendation")
+                or guardrails.contains_sensitive_data(question)
                 or guardrails.contains_sensitive_data(answer_text)):
             return  # never store turns that may contain personal data
         self.history.append({"role": "user", "content": guardrails.privacy_safe_question(question)})
@@ -300,18 +321,33 @@ class Conversation:
         return list(self.history[-MAX_HISTORY_TURNS:])
 
 
-def respond_stream(conv: Conversation, question: str, k: int | None = None) -> Iterator:
-    """One chat turn: decide with the conversation state, then stream the pipeline's answer."""
-    from .pipeline import answer_stream, detect_langs
+def respond_stream(conv: Conversation, question: str, k: int | None = None, ui_lang: str | None = None) -> Iterator:
+    """One chat turn: decide with the conversation state, then stream the pipeline's answer.
+
+    `ui_lang`: the language picked in the chat window. It is the answer language unless the question is
+    clearly written in another one (at least two function words of that language).
+    """
+    from .intents import _fold
+    from .pipeline import LANG_WORDS, answer_stream, detect_langs
 
     question = (question or "").strip()
     lang, _ = detect_langs(question)
-    if len(question.split()) >= 4 or not conv.history:
+    words = re.findall(r"[a-z]+", _fold(question))
+    count = lambda l: sum(w in LANG_WORDS.get(l, ()) for w in words)
+    clear = count(lang) >= 2
+    if ui_lang in LANG_WORDS and lang != ui_lang:
+        # The picked language wins unless the question is clearly in another one: at least two function
+        # words of it and clearly more than of the picked language (English questions with an "i" or a
+        # Swiss place name were answered in German).
+        if not (clear and count(lang) > 2 * count(ui_lang)):
+            lang = ui_lang
+    if not conv.history or (clear and len(question.split()) >= 4):
         conv.lang = lang  # short replies ("300 Franken") keep the conversation's language
     before = copy.deepcopy(conv)
     pending = conv.pending
     turn = conv.decide(question)
     turn.follow_up = pending is not None and bool(PLAIN_REPLY.fullmatch(words_to_digits(_fold(question)).strip()))
+    conv.last_ask = turn.ask
     last = None
     for a in answer_stream(question, k=k, turn=turn, history=conv.recent(), lang=conv.lang):
         last = a
@@ -322,8 +358,8 @@ def respond_stream(conv: Conversation, question: str, k: int | None = None) -> I
         conv.remember(question, last.text, last.intent)
 
 
-def respond(conv: Conversation, question: str, k: int | None = None):
+def respond(conv: Conversation, question: str, k: int | None = None, ui_lang: str | None = None):
     last = None
-    for last in respond_stream(conv, question, k):
+    for last in respond_stream(conv, question, k, ui_lang):
         pass
     return last

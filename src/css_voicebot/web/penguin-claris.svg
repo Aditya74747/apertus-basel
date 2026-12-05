@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="17 10 86 86" role="img" aria-label="Claris">
+  <title>Claris</title>
+  <defs>
+    <linearGradient id="pcl-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22B6EA"/>
+      <stop offset="1" stop-color="#0090C8"/>
+    </linearGradient>
+    <linearGradient id="pcl-belly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E3F5FC"/>
+    </linearGradient>
+  </defs>
+  <!-- feet -->
+  <ellipse cx="46" cy="110" rx="11" ry="5.5" fill="#7FD3F2"/>
+  <ellipse cx="74" cy="110" rx="11" ry="5.5" fill="#7FD3F2"/>
+  <!-- flippers: left waving, right resting -->
+  <path d="M24 62 C10 52 8 38 14 34 C20 32 28 46 32 56 Z" fill="#0090C8"/>
+  <path d="M95 66 C108 72 110 86 104 90 C98 92 92 80 89 72 Z" fill="#0090C8"/>
+  <!-- body -->
+  <path d="M60 8 C86 8 98 32 98 62 C98 92 84 108 60 108 C36 108 22 92 22 62 C22 32 34 8 60 8 Z" fill="url(#pcl-body)"/>
+  <!-- white face + belly -->
+  <path d="M60 30 C66 24 80 24 82 38 C84 48 80 52 82 60 C86 74 82 100 60 102 C38 100 34 74 38 60 C40 52 36 48 38 38 C40 24 54 24 60 30 Z" fill="url(#pcl-belly)"/>
+  <!-- eyes -->
+  <ellipse cx="50" cy="44" rx="5.2" ry="6.4" fill="#0B2A5B"/>
+  <ellipse cx="70" cy="44" rx="5.2" ry="6.4" fill="#0B2A5B"/>
+  <circle cx="52" cy="41.5" r="1.9" fill="#FFFFFF"/>
+  <circle cx="72" cy="41.5" r="1.9" fill="#FFFFFF"/>
+  <!-- cheeks -->
+  <ellipse cx="43" cy="54" rx="4.5" ry="2.6" fill="#BFEAF9"/>
+  <ellipse cx="77" cy="54" rx="4.5" ry="2.6" fill="#BFEAF9"/>
+  <!-- beak -->
+  <path d="M54 52 Q60 49 66 52 Q63 59 60 60 Q57 59 54 52 Z" fill="#00A5DF" stroke="#0090C8" stroke-width="1" stroke-linejoin="round"/>
+  <!-- lashes -->
+  <path d="M44.5 40 l-3.5 -2.5 M45 43.5 l-4 -0.6 M75.5 40 l3.5 -2.5 M75 43.5 l4 -0.6" stroke="#0B2A5B" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- bow: white loops, blue knot -->
+  <g transform="rotate(-22 80 20)">
+    <path d="M80 20 C70 10 64 14 66 21 C64 28 70 30 80 20 Z" fill="#FFFFFF" stroke="#0090C8" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M80 20 C90 10 96 14 94 21 C96 28 90 30 80 20 Z" fill="#FFFFFF" stroke="#0090C8" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="80" cy="20" r="4" fill="#0088BF"/>
+  </g>
+</svg>
