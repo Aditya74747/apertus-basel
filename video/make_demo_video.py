@@ -6,6 +6,7 @@ The storyboard:
   3. the penguins: "Hey, I'm Claris" / "Hey, I'm Claus"
   4. "We are CS twins. We are here to help you and make sure you feel great.
      Ask us anything about your health insurance."
+  4b. "We understand your dialect": a real Basel German question with its live transcript
   5. product demo, chat, in a phone frame: the persona Max (24, studies in Basel, works on the side,
      a bit stressed) asks about his own bill
   6. product demo, call (voice mode), in a phone frame
@@ -37,6 +38,7 @@ import asyncio
 import base64
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -70,10 +72,14 @@ SAND = (242, 242, 237)
 CALL_AUDIO = ROOT / "data" / "elevenlabs synthetic data" / "ElevenLabs_audio_elevenlabs-v4_Mini Franchise _2026-12-05T08_14_05.mp3"
 # The persona: Max, 24, studies in Basel and works on the side; his own numbers and his own mood.
 PERSONA = "Max"
-CHAT_Q1 = ("Hoi, ich bin Max, 24, ich studiere in Basel und arbeite nebenbei. Meine Franchise ist 1500 Franken "
-           "und dieses Jahr habe ich schon 1200 Franken selber bezahlt. Jetzt kam eine Rechnung über 900 Franken "
-           "und ehrlich gesagt bin ich etwas gestresst. Wie viel muss ich noch zahlen?")
+CHAT_Q1 = ("Hoi, ich bin Max, 24, ich studiere in Basel und arbeite nebenbei. Franchise 1500, dieses Jahr schon "
+           "1200 Franken bezahlt. Jetzt kam eine Rechnung über 900 Franken und ich bin etwas gestresst. Was zahle ich noch?")
 CHAT_CASE = {"bill": 900.0, "franchise": 1500.0, "paid": 1200.0}   # the numbers in CHAT_Q1
+# Max says his question while it is typed (ElevenLabs premade voice "Josh"; override with VIDEO_MAX_VOICE).
+MAX_VOICE = os.getenv("VIDEO_MAX_VOICE", "TxGEqnHWrfWFTfGW9XjX")
+# The dialect card: a real recording from the organisers' test set (speaker consent on file, data/*.txt).
+DIALECT_AUDIO = ROOT / "data" / "01_basel_frage01.mp3"
+DIALECTS = ["Basel German", "Bern German", "Valais German", "Central Swiss German", "French", "Italian", "English"]
 CHAT_Q2 = "Welche Franchise empfehlen Sie mir?"
 VO_LINES = [  # (key, penguin, text): English voice-over for the title cards
     ("hey_claris", "claris", "Hey, I'm Claris!"),
@@ -171,6 +177,62 @@ def make_voiceover() -> None:
         print("  voice-over:", key)
 
 
+def elevenlabs_tts(text: str, voice: str, path: Path) -> None:
+    import httpx
+
+    from css_voicebot.config import settings
+
+    r = httpx.post(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}",
+                   headers={"xi-api-key": settings.elevenlabs_api_key, "accept": "audio/mpeg"},
+                   json={"text": text, "model_id": "eleven_multilingual_v2",
+                         "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.25,
+                                            "use_speaker_boost": True, "speed": 1.12}}, timeout=90)
+    r.raise_for_status()
+    path.write_bytes(r.content)
+
+
+def make_max_voice() -> Path:
+    path = BUILD / "vo" / "max_q.mp3"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        elevenlabs_tts(CHAT_Q1, MAX_VOICE, path)
+        print("  voice-over: max_q")
+    return path
+
+
+def make_dialect() -> dict:
+    """Excerpt of a real Basel German question, cut at the end of a sentence, with Scribe's word timings."""
+    meta = BUILD / "dialect.json"
+    if meta.exists():
+        return json.loads(meta.read_text(encoding="utf-8"))
+    import httpx
+
+    from css_voicebot.config import settings
+
+    with open(DIALECT_AUDIO, "rb") as f:
+        r = httpx.post("https://api.elevenlabs.io/v1/speech-to-text", headers={"xi-api-key": settings.elevenlabs_api_key},
+                       data={"model_id": settings.elevenlabs_stt_model, "tag_audio_events": "false"},
+                       files={"file": (DIALECT_AUDIO.name, f)}, timeout=120)
+    r.raise_for_status()
+    words = [w for w in r.json().get("words", []) if w.get("type") == "word"]
+    ends = [w["end"] for w in words if w["end"] <= 9.5 and w["text"].rstrip()[-1:] in ".?!,"]
+    cut = (max(ends) if ends else 8.0) + 0.35
+    words = [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in words if w["start"] < cut]
+    clip = BUILD / "dialect.mp3"
+    subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-i", str(DIALECT_AUDIO), "-t", f"{cut:.2f}",
+                    "-af", f"afade=t=out:st={max(0, cut - 0.3):.2f}:d=0.3", str(clip)], check=True)
+    pcm = subprocess.run([ffmpeg(), "-loglevel", "error", "-i", str(clip), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                         capture_output=True, check=True).stdout
+    x = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+    hop = 16000 // FPS
+    env = [float(np.sqrt(np.mean(x[i:i + hop] ** 2))) for i in range(0, len(x), hop)]
+    peak = max(env) or 1.0
+    data = {"cut": cut, "words": words, "env": [e / peak for e in env]}
+    meta.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    print("  dialect excerpt:", f"{cut:.1f}s,", " ".join(w["text"] for w in words))
+    return data
+
+
 async def capture(base: str, channel: str) -> None:
     from playwright.async_api import async_playwright
 
@@ -225,6 +287,23 @@ async def capture(base: str, channel: str) -> None:
         async def idle(timeout: float = 240) -> None:
             await page.wait_for_function("() => !busy", timeout=timeout * 1000, polling=200)
 
+        async def glide_to_answer_top(ms: int) -> None:
+            """Scroll the chat smoothly (eased) until the last answer starts at the top: no jumps."""
+            await page.evaluate("""async (ms) => {
+                const b = [...document.querySelectorAll('#log .bot')].pop();
+                log.style.scrollBehavior = 'auto';
+                const start = log.scrollTop;
+                const target = start + b.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
+                const t0 = performance.now();
+                await new Promise(done => { const step = now => {
+                    const u = Math.min(1, (now - t0) / ms), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+                    log.scrollTop = start + (target - start) * e;
+                    if (u < 1) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
+            }""", ms)
+
+        def last_answer() -> str:
+            return "() => [...document.querySelectorAll('#log .bot')].pop().innerText"
+
         async def bot_text_shown() -> None:
             await page.wait_for_function("() => !document.querySelector('#log .typing')", timeout=240000, polling=100)
 
@@ -245,7 +324,8 @@ async def capture(base: str, channel: str) -> None:
         # ---- chat question 1: a bill calculation
         await page.click("#q")
         mark("type1")
-        await page.keyboard.type(CHAT_Q1, delay=38)
+        speak = audio_seconds(BUILD / "vo" / "max_q.mp3")       # type at the pace Max speaks
+        await page.keyboard.type(CHAT_Q1, delay=max(12, int((speak * 1000 - 300) / len(CHAT_Q1)) - 8))
         await page.wait_for_timeout(500)
         await page.keyboard.press("Enter")
         mark("ask1")
@@ -254,24 +334,12 @@ async def capture(base: str, channel: str) -> None:
         await bot_text_shown()
         mark("ans1")
         await idle()
-        await page.wait_for_timeout(600)
-        # Read through the answer from its top while Claris speaks, then open the sources.
-        answers.append(await page.evaluate("() => [...document.querySelectorAll('#log .bot')].pop().innerText"))
-        await page.evaluate("""() => { const b = [...document.querySelectorAll('#log .bot')].pop();
-            log.style.scrollBehavior = 'auto'; b.scrollIntoView({ block: 'start' }); }""")
-        await page.wait_for_timeout(3500)
-        for _ in range(16):
-            await page.evaluate("() => { log.scrollTop += 14; }")
-            await page.wait_for_timeout(120)
-        await page.wait_for_timeout(1500)
-        await page.evaluate("() => { log.scrollTop = log.scrollHeight; }")
-        await page.wait_for_timeout(1200)
-        src = page.locator("#log details.sources summary").last
-        if await src.count():
-            await src.click()
-            await page.wait_for_timeout(500)
-            await page.evaluate("() => { log.scrollTop = log.scrollHeight; }")
-        await page.wait_for_timeout(3500)
+        answers.append(await page.evaluate(last_answer()))
+        # The answer arrives at the bottom with the coin picture; let the coins land, then glide up to the
+        # start of the text while Claris reads it.
+        await page.wait_for_timeout(3200)
+        await glide_to_answer_top(2200)
+        await page.wait_for_timeout(9000)
         mark("q2")
 
         # ---- chat question 2: a request for a recommendation (the bot stays neutral)
@@ -286,10 +354,10 @@ async def capture(base: str, channel: str) -> None:
         mark("ans2")
         await idle()
         await page.wait_for_timeout(600)
-        answers.append(await page.evaluate("() => [...document.querySelectorAll('#log .bot')].pop().innerText"))
-        await page.evaluate("""() => { const b = [...document.querySelectorAll('#log .bot')].pop();
-            b.scrollIntoView({ block: 'start' }); }""")
-        await page.wait_for_timeout(7000)
+        answers.append(await page.evaluate(last_answer()))
+        await page.wait_for_timeout(800)
+        await glide_to_answer_top(1600)
+        await page.wait_for_timeout(8000)
         mark("chat_end")
 
         # ---- call: voice mode with Claus, question spoken into the (fake) microphone
@@ -311,6 +379,8 @@ async def capture(base: str, channel: str) -> None:
         mark("asked_call")
         await page.wait_for_function("() => !busy", timeout=240000, polling=200)
         mark("ans_call")
+        answers.append(await page.evaluate("""() => { const c = document.getElementById('caption').cloneNode(true);
+            const y = c.querySelector('.you'); if (y) y.remove(); return c.innerText; }"""))
         try:   # the spoken answer is fetched first, then plays; wait for it to start and to finish
             await page.wait_for_function("() => speakingNow()", timeout=45000, polling=100)
         except Exception:
@@ -703,72 +773,176 @@ def scene_tagline(t: float, base: np.ndarray, pen: Track, tl: dict) -> np.ndarra
 
 
 def chf_text(x: float) -> str:
-    return f"{x:,.0f}".replace(",", "’")
+    return f"{x:,.0f}".replace(",", "\u2019")
+
+
+GREY = (90, 104, 128)
+LIGHT = (214, 238, 249)
 
 
 def info_panel(t: float) -> np.ndarray:
-    """Left of the phone at the end: the user's own question as one picture (numbers from calculator.py)."""
+    """Left of the phone at the end: Max's bill on one clean card (numbers from calculator.py)."""
     from css_voicebot.calculator import split_bill
 
     c = split_bill(CHAT_CASE["bill"], CHAT_CASE["franchise"], CHAT_CASE["paid"])
+    x0, y0, x1, y1 = 110, 130, 880, 950
+    card = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle((x0, y0 + 16, x1, y1 + 16), radius=36, fill=NAVY + (90,))
+    card.alpha_composite(sh.filter(ImageFilter.GaussianBlur(22)))
+    d = ImageDraw.Draw(card)
+    d.rounded_rectangle((x0, y0, x1, y1), radius=36, fill=(255, 255, 255, 255))
+    px = x0 + 56
+    a = lambda delay: ease((t - delay) / 0.5)
+    d.text((px, y0 + 52), "MAX\u2019S BILL, IN ONE PICTURE", font=font("bold", 26), fill=ACCENT_TEXT)
+    d.text((px, y0 + 100), f"Franchise CHF {chf_text(c.franchise)}  \u00b7  already paid CHF {chf_text(c.franchise_used_before)}",
+           font=font("regular", 30), fill=GREY)
+    d.text((px, y0 + 146), f"New bill  CHF {chf_text(c.bill)}", font=font("semi", 34), fill=NAVY)
+    d.text((px, y0 + 230), "Max pays", font=font("regular", 32), fill=GREY)
+    d.text((px, y0 + 270), f"CHF {chf_text(c.patient_total * ease((t - 0.3) / 1.0))}", font=font("black", 112), fill=NAVY)
+    bx0, bx1, by = px, x1 - 56, y0 + 440
+    d.rounded_rectangle((bx0, by, bx1, by + 48), radius=24, fill=(238, 243, 248))
+    parts = [("Rest of the franchise", c.franchise_part, NAVY), ("Selbstbehalt 10 %", c.selbstbehalt_part, MID),
+             ("CSS pays", c.insurer_total, BG)]
+    pos = bx0
+    for i, (label, amount, col) in enumerate(parts):
+        full = (bx1 - bx0) * amount / c.bill
+        w_ = full * ease((t - 0.5 - 0.3 * i) / 0.6)
+        if w_ > 2:
+            d.rounded_rectangle((pos, by, pos + w_, by + 48), radius=10, fill=col)
+        pos += full
+        ly = by + 92 + i * 58
+        k = a(0.7 + 0.3 * i)
+        d.ellipse((bx0, ly + 6, bx0 + 22, ly + 28), fill=col + (int(255 * k),))
+        d.text((bx0 + 40, ly + 17), label, font=font("regular", 32), fill=(40, 52, 74, int(255 * k)), anchor="lm")
+        d.text((bx1, ly + 17), f"CHF {chf_text(amount)}", font=font("semi", 32), fill=NAVY + (int(255 * k),), anchor="rm")
+    d.line((px, y1 - 92, x1 - 56, y1 - 92), fill=(226, 232, 240), width=2)
+    d.text((px, y1 - 50), "Calculated in code  \u00b7  explained by Apertus v1.5",
+           font=font("regular", 26), fill=GREY + (int(255 * a(1.4)),), anchor="lm")
+    arr = np.array(card)
+    k = ease(t / 0.5)
+    arr[..., 3] = (arr[..., 3] * k).astype(np.uint8)
+    if k < 1:
+        arr = np.roll(arr, int((1 - k) * 40), axis=0)
+    return arr
+
+
+ACCENT_TEXT = (0, 120, 187)
+
+
+def badge_layer() -> np.ndarray:
+    """Small permanent note in the corner: who writes the answers."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    a = lambda delay: ease((t - delay) / 0.5)
-    x, y = 110, 170
-    f = font("bold", 28)
-    step = "YOUR QUESTION, IN ONE PICTURE"
-    d.rounded_rectangle((x, y, x + f.getlength(step) + 44, y + 50), radius=25, fill=NAVY + (255,))
-    d.text((x + 22, y + 25), step, font=f, fill=WHITE + (255,), anchor="lm")
-    d.text((x, y + 84), "Max’s bill, explained", font=font("black", 54), fill=WHITE + (255,))
-    d.text((x, y + 170), f"Franchise CHF {chf_text(c.franchise)}  ·  already paid CHF {chf_text(c.franchise_used_before)}",
-           font=font("regular", 34), fill=SOFT + (255,))
-    d.text((x, y + 214), f"New bill: CHF {chf_text(c.bill)}", font=font("semi", 34), fill=WHITE + (255,))
-
-    # glass card with the bar
-    cx0, cy0, cx1, cy1 = x, y + 290, x + 800, y + 640
-    d.rounded_rectangle((cx0, cy0, cx1, cy1), radius=28, fill=(255, 255, 255, 45), outline=(255, 255, 255, 110), width=2)
-    parts = [("Rest of the franchise", c.franchise_part, NAVY), ("Selbstbehalt 10 %", c.selbstbehalt_part, MID),
-             ("CSS pays", c.insurer_total, WHITE)]
-    bx0, bx1, by = cx0 + 40, cx1 - 40, cy0 + 50
-    d.rounded_rectangle((bx0, by, bx1, by + 56), radius=28, fill=(0, 50, 125, 40))
-    pos = bx0
-    grow = a(0.4)
-    for i, (label, amount, col) in enumerate(parts):
-        w_ = (bx1 - bx0) * amount / c.bill * ease((t - 0.4 - 0.35 * i) / 0.6)
-        if w_ > 1:
-            d.rounded_rectangle((pos, by, pos + w_, by + 56), radius=12, fill=col + (255,))
-        pos += (bx1 - bx0) * amount / c.bill
-        ly = by + 100 + i * 52
-        k = a(0.6 + 0.35 * i)
-        d.ellipse((bx0, ly + 6, bx0 + 22, ly + 28), fill=col + (int(255 * k),))
-        d.text((bx0 + 40, ly + 17), label, font=font("regular", 34), fill=WHITE + (int(255 * k),), anchor="lm")
-        shown = amount * ease((t - 0.6 - 0.35 * i) / 0.8)
-        d.text((bx1, ly + 17), f"CHF {chf_text(shown)}", font=font("semi", 34), fill=WHITE + (int(255 * k),), anchor="rm")
-    # the answer, big
-    k = a(1.8)
-    d.text((x, cy1 + 40), f"You pay CHF {chf_text(c.patient_total)}", font=font("black", 70),
-           fill=NAVY + (int(255 * k),))
-    d.text((x, cy1 + 130), "Calculated in code, explained by Apertus, nothing stored.", font=font("regular", 32),
-           fill=(205, 222, 245, int(255 * a(2.2))))
+    d.ellipse((110, 1001, 122, 1013), fill=WHITE + (255,))
+    d.text((134, 1007), "Powered by Apertus v1.5", font=font("semi", 26), fill=WHITE + (235,), anchor="lm")
     return np.array(img)
+
+
+_THINK: dict = {}
+
+
+def think_layer(t: float) -> np.ndarray:
+    """'Apertus is writing …' pill while the model works (the edit shortens these waits)."""
+    n = int(t * 3) % 4
+    if n not in _THINK:
+        img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        f = font("semi", 32)
+        label = "Apertus 70B is writing the answer" + "." * n
+        wdt = f.getlength("Apertus 70B is writing the answer...") + 110
+        d.rounded_rectangle((110, 860, 110 + wdt, 924), radius=32, fill=WHITE + (255,))
+        d.ellipse((132, 878, 160, 906), fill=BG)
+        d.ellipse((140, 886, 152, 898), fill=WHITE)
+        d.text((176, 892), label, font=f, fill=NAVY + (255,), anchor="lm")
+        _THINK[n] = np.array(img)
+    return _THINK[n]
+
+
+def scene_dialect(t: float, base: np.ndarray, dia: dict, start_audio: float) -> np.ndarray:
+    """A real Basel German question plays; its words appear as they are heard; the dialects light up."""
+    put(base, text_layer("We understand your dialect", "black", 78), W / 2, 190, alpha=ease(t / 0.5), blur=(1 - ease(t / 0.5)) * 8)
+    put(base, text_layer("Claris & Claus are adapted to Swiss German dialects, plus French, Italian and English.",
+                         "regular", 36, SOFT), W / 2, 285, alpha=ease((t - 0.3) / 0.5))
+    # the card
+    x0, y0, x1, y1 = 250, 360, 1670, 840
+    k = ease_back((t - 0.2) / 0.6, 1.0)
+    card = Image.new("RGBA", (x1 - x0 + 120, y1 - y0 + 140), (0, 0, 0, 0))
+    ImageDraw.Draw(card).rounded_rectangle((60, 76, x1 - x0 + 60, y1 - y0 + 76), radius=36, fill=NAVY + (90,))
+    card = card.filter(ImageFilter.GaussianBlur(22))
+    ImageDraw.Draw(card).rounded_rectangle((60, 60, x1 - x0 + 60, y1 - y0 + 60), radius=36, fill=WHITE + (255,))
+    put(base, card, (x0 + x1) / 2, (y0 + y1) / 2 + 8, alpha=clamp01(k * 2), scale=0.94 + 0.06 * k)
+    if k < 0.6:
+        return base
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    u = t - start_audio                                   # time in the recording
+    # mic badge + label
+    d.ellipse((x0 + 50, y0 + 44, x0 + 130, y0 + 124), fill=BG)
+    d.rounded_rectangle((x0 + 79, y0 + 60, x0 + 101, y0 + 96), radius=11, fill=WHITE)
+    d.arc((x0 + 70, y0 + 72, x0 + 110, y0 + 108), 0, 180, fill=WHITE, width=4)
+    d.line((x0 + 90, y0 + 108, x0 + 90, y0 + 114), fill=WHITE, width=4)
+    d.text((x0 + 156, y0 + 66), "BASEL GERMAN", font=font("bold", 30), fill=NAVY)
+    d.text((x0 + 156, y0 + 104), "real recording from the challenge test set, transcribed live",
+           font=font("regular", 26), fill=GREY)
+    # waveform
+    env = dia["env"]
+    n_bars, bx0, bx1, wy = 84, x0 + 60, x1 - 60, y0 + 205
+    step = (bx1 - bx0) / n_bars
+    i_now = int(u * FPS)
+    for b in range(n_bars):
+        j = i_now - (n_bars - 1 - b)
+        e = env[j] if 0 <= j < len(env) else 0.0
+        hgt = 6 + 70 * e ** 0.8
+        col = BG if 0 <= j < len(env) else (226, 232, 240)
+        d.rounded_rectangle((bx0 + b * step + 2, wy - hgt / 2, bx0 + b * step + step - 4, wy + hgt / 2), radius=4, fill=col)
+    # words, as they are heard
+    f = font("semi", 40)
+    x, y, space = x0 + 60, y0 + 270, f.getlength(" ")
+    for w_ in dia["words"]:
+        ww = f.getlength(w_["text"])
+        if x + ww > x1 - 60:
+            x, y = x0 + 60, y + 56
+        kk = ease((u - w_["start"]) / 0.25)
+        if kk > 0:
+            d.text((x, y + (1 - kk) * 10), w_["text"], font=f, fill=NAVY + (int(255 * kk),))
+        x += ww + space
+    blend(base, np.array(layer), 0, 0)
+    # dialect chips
+    f = font("semi", 30)
+    widths = [f.getlength(c_) + 52 for c_ in DIALECTS]
+    gap = 16
+    cx = W / 2 - (sum(widths) + gap * (len(widths) - 1)) / 2
+    for i, (name, wdt) in enumerate(zip(DIALECTS, widths)):
+        kk = ease_back((t - 0.8 - 0.12 * i) / 0.45)
+        chip = Image.new("RGBA", (int(wdt) + 20, 76), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(chip)
+        on = i == 0
+        dd.rounded_rectangle((10, 10, wdt + 10, 66), radius=28, fill=(NAVY if on else WHITE) + (255 if on else 60,),
+                             outline=None if on else WHITE + (200,), width=2)
+        dd.text((10 + wdt / 2, 38), name, font=f, fill=WHITE + (255,), anchor="mm")
+        put(base, chip, cx + wdt / 2, 930, alpha=clamp01(kk * 2), scale=0.6 + 0.4 * kk)
+        cx += wdt + gap
+    return base
 
 
 def scene_outro(t: float, base: np.ndarray, length: float, pen: Track, tl: dict) -> np.ndarray:
     k = ease_back(t / 0.8, 1.0)
     penguin_pair(base, pen, tl["pen"] + tl["tag"] - 1.8 + min(t, 1.7), 250, 0.62 * (0.8 + 0.2 * k), alpha=clamp01(t / 0.5))
-    a = lambda d: ease((t - d) / 0.6)
+    a = lambda delay: ease((t - delay) / 0.6)
     cs, tw_ = text_layer("CS", "black", 150), text_layer("twins", "light", 150, NAVY)
     fb, fl = font("black", 150), font("light", 150)
     w1, w2, gap = fb.getlength("CS"), fl.getlength("twins"), 40
     x0 = W / 2 - (w1 + gap + w2) / 2
     put(base, cs, x0 + w1 / 2, 590, alpha=a(0.1), blur=(1 - a(0.1)) * 12, glow=(NAVY, 0.3, 22))
     put(base, tw_, x0 + w1 + gap + w2 / 2, 590, alpha=a(0.3), blur=(1 - a(0.3)) * 12)
-    lines = [("Claris & Claus  ·  your health insurance, explained", "semi", 48, WHITE, 0.6, 745),
-             ("Prototype · Hack Apertus Basel 2026 · Powered by Apertus v1.5 (Swiss AI)", "regular", 34, SOFT, 0.9, 845),
-             ("Official sources  ·  exact maths in code  ·  no recommendations  ·  no personal data", "regular", 30,
-              SOFT, 1.1, 895)]
-    for s, wgt, size, colour, d, y in lines:
-        put(base, text_layer(s, wgt, size, colour), W / 2, y, alpha=a(d))
+    put(base, text_layer("Claris & Claus  \u00b7  your health insurance, explained", "semi", 46), W / 2, 745, alpha=a(0.6))
+    pill = Image.new("RGBA", (1000, 90), (0, 0, 0, 0))
+    ImageDraw.Draw(pill).rounded_rectangle((0, 8, 999, 82), radius=37, fill=NAVY + (255,))
+    ImageDraw.Draw(pill).text((500, 45), "Powered by Apertus v1.5  \u00b7  the Swiss open language model",
+                              font=font("semi", 34), fill=WHITE + (255,), anchor="mm")
+    put(base, pill, W / 2, 850, alpha=a(0.9), scale=0.9 + 0.1 * a(0.9))
+    put(base, text_layer("Prototype  \u00b7  Hack Apertus Basel 2026", "regular", 28, SOFT), W / 2, 935, alpha=a(1.2))
     fade = ease((t - (length - 1.0)) / 1.0)
     return (base * (1 - fade)).astype(np.uint8) if fade > 0 else base
 
@@ -838,15 +1012,16 @@ CAPTIONS = {
              "PRODUCT DEMO · CHAT"),
     "calc": ("Kind, personal and exact", ["Claris greets Max by name and takes his stress seriously.",
                                            "CHF 300 franchise + 10 % of CHF 600 = CHF 360, calculated in code.",
-                                           "The franchise is saved up in the penguin. Sources one tap away."],
+                                           "The franchise is saved up in the penguin."],
              "PRODUCT DEMO · CHAT"),
     "neutral": ("Neutral, never selling", ["No franchise or insurer is recommended.",
                                            "Instead: the factors, and the official comparison priminfo.admin.ch."],
                 "PRODUCT DEMO · CHAT"),
-    "call": ("Or just call Claris & Claus", ["Hands-free voice mode.", "Pick a voice: Claris or Claus."],
+    "call": ("Prefer to talk? Call them.", ["Max switches to a voice call.", "He picks Claus, hands-free."],
              "PRODUCT DEMO · CALL"),
-    "speak": ("Speak Swiss German", ["“Mini Franchise isch 500 Franke …”", "Transcribed, understood, calculated",
-                                     "and answered out loud."], "PRODUCT DEMO · CALL"),
+    "speak": ("Speak Swiss German", ["“Mini Franchise isch 500 Franke …”",
+                                     "Transcribed, calculated in code, explained by Apertus,",
+                                     "answered out loud."], "PRODUCT DEMO · CALL"),
     "summary": ("End the chat, keep the summary", ["One picture of the whole conversation."], "PRODUCT DEMO"),
 }
 
@@ -854,30 +1029,47 @@ CAPTIONS = {
 def build_plan(cap: dict, max_call_answer: float) -> list[dict]:
     """App segments over the recording: [a, b] with a caption and a mode.
     mode None = real speed; ("len", L) = squeezed into L seconds (model waits); ("keep", K) = only the
-    first K seconds, at real speed. Sound is kept wherever the recording plays at real speed."""
+    first K seconds, at real speed. think=True shows "Apertus is writing" during the segment. Wherever the
+    recording jumps, the edit dissolves. Voices are never cut: each spoken answer ends on a full sentence and
+    the segment lasts until it has finished."""
     m = dict(cap["marks"])
     mic = next((e["t"] for e in cap["events"] if e["ev"] == "mic"), m["mic"])
     m["spoken"] = min(m["asked_call"], mic + MIC_LEAD + audio_seconds(CALL_AUDIO) + 0.6)
-    m["intro_typed"] = m["chat"] - 1.0
-    seg = lambda a, b, c, mode=None: {"a": m[a], "b": m[b], "cap": c, "mode": mode}
+    m["speech"] = mic + MIC_LEAD - 0.4
+    m["picker_shown"] = m["picker"] + 1.0
+
+    def seg(a, b, c, mode=None, think=False):
+        return {"a": m[a], "b": m[b], "cap": c, "mode": mode, "think": think}
+
+    def keep_for(mark: str, sentences: int, minimum: float, cap_s: float) -> float:
+        v = spoken(cap, mark, sentences, cap_s)
+        return max(minimum, (v[1] - m[mark]) + v[2] + 0.9) if v else minimum
+
     return [
-        seg("intro", "chat", "chat", ("len", 4.5)),
-        seg("chat", "type1", "chat", ("len", 2.5)),
-        seg("type1", "ask1", "chat", ("len", 3.6)),
-        seg("ask1", "wait1", "chat"),
-        seg("wait1", "ans1", "chat", ("len", 1.8)),       # Apertus is thinking
-        seg("ans1", "q2", "calc", ("keep", 11.5)),
+        seg("intro", "chat", "chat", ("len", 3.5)),
+        seg("chat", "type1", "chat", ("len", 1.5)),
+        seg("type1", "ask1", "chat"),                                   # Max speaks, the text is typed
+        seg("ask1", "wait1", "chat", think=True),
+        seg("wait1", "ans1", "chat", ("len", 2.6), think=True),         # Apertus is writing
+        seg("ans1", "q2", "calc"),                                      # coins land, glide up, Claris speaks
         seg("q2", "wait2", "neutral", ("len", 2.4)),
-        seg("wait2", "ans2", "neutral", ("len", 1.6)),
-        seg("ans2", "chat_end", "neutral", ("keep", 5.5)),
-        seg("chat_end", "call", "call", ("len", 3.0)),
-        seg("call", "mic", "call", ("keep", 5.5)),
-        seg("mic", "spoken", "speak"),                     # the question, spoken into the microphone
-        seg("spoken", "ans_call", "speak", ("len", 1.8)),  # transcription + Apertus
-        seg("ans_call", "call_end", "speak", ("keep", max_call_answer)),
+        seg("wait2", "ans2", "neutral", ("len", 1.8), think=True),
+        seg("ans2", "chat_end", "neutral", ("keep", keep_for("ans2", 1, 5.0, 9.0))),
+        seg("picker_shown", "call", "call", ("keep", 2.4)),            # clean cut to the call screen
+        seg("call", "mic", "call", ("keep", 2.2)),
+        seg("speech", "spoken", "speak"),                                # the Swiss German question
+        seg("spoken", "ans_call", "speak", ("len", 2.2), think=True),   # transcription + Apertus
+        seg("ans_call", "call_end", "speak", ("keep", keep_for("ans_call", 2, 6.0, max_call_answer))),
         seg("summary", "sum_shown", "summary", ("len", 1.6)),
-        seg("sum_shown", "end", "summary", ("keep", 8.0)),
+        seg("sum_shown", "end", "summary", ("keep", 6.0)),
     ]
+
+
+def src_end(s: dict) -> float:
+    """The last recording time a segment shows."""
+    if s["mode"] and s["mode"][0] == "keep":
+        return s["a"] + min(s["mode"][1], s["b"] - s["a"])
+    return s["b"]
 
 
 def seg_len(s: dict) -> float:
@@ -891,6 +1083,47 @@ def seg_src(s: dict, t_out: float) -> float:
     if s["mode"] and s["mode"][0] == "len":
         return lerp(s["a"], s["b"], min(1.0, max(0.0, (t_out - s["out"]) / s["mode"][1])))
     return s["a"] + (t_out - s["out"])
+
+
+def sentence_ends(audio: Path) -> list[float]:
+    """Where the sentences in a recorded answer end (seconds), from ElevenLabs Scribe word timings (cached)."""
+    cache = audio.with_suffix(".ends.json")
+    if cache.exists():
+        return json.loads(cache.read_text())
+    import httpx
+
+    from css_voicebot.config import settings
+
+    with open(audio, "rb") as f:
+        r = httpx.post("https://api.elevenlabs.io/v1/speech-to-text", headers={"xi-api-key": settings.elevenlabs_api_key},
+                       data={"model_id": settings.elevenlabs_stt_model, "tag_audio_events": "false"},
+                       files={"file": (audio.name, f)}, timeout=120)
+    r.raise_for_status()
+    words = [w for w in r.json().get("words", []) if w.get("type") == "word"]
+    ends = [w["end"] for w in words if w["text"].rstrip()[-1:] in ".!?"]
+    if words and (not ends or ends[-1] < words[-1]["end"]):
+        ends.append(words[-1]["end"])
+    cache.write_text(json.dumps(ends))
+    return ends
+
+
+def first_play(cap: dict, after: float) -> dict | None:
+    plays = sorted((e for e in cap["events"] if e["ev"] == "play" and e["t"] >= after), key=lambda e: e["t"])
+    return plays[0] if plays else None
+
+
+def spoken(cap: dict, mark: str, sentences: int, limit: float) -> tuple[Path, float, float] | None:
+    """The answer read aloud after `mark`: (file, start in the recording, length up to a sentence end)."""
+    ev = first_play(cap, cap["marks"][mark])
+    if not ev:
+        return None
+    f = BUILD / "audio" / f"{ev['id']}.mp3"
+    if not f.exists():
+        return None
+    ends = [e for e in sentence_ends(f) if e <= limit]
+    if not ends:
+        return None
+    return f, ev["t"], ends[min(sentences, len(ends)) - 1] + 0.3
 
 
 def audio_clips(cap: dict) -> list[tuple[Path, float, float, float]]:
@@ -918,7 +1151,7 @@ def audio_clips(cap: dict) -> list[tuple[Path, float, float, float]]:
     return clips
 
 
-def compose(max_call_answer: float = 22.0) -> Path:
+def compose(max_call_answer: float = 14.0) -> Path:
     cap = json.loads((BUILD / "capture.json").read_text())
     pj = json.loads((BUILD / "pen.json").read_text())
     pen = Track(BUILD / "pen", pj["frames"], pj["t0"])
@@ -926,8 +1159,12 @@ def compose(max_call_answer: float = 22.0) -> Path:
     tl = title_timeline()
     plan = build_plan(cap, max_call_answer)
 
+    dia = make_dialect()
     T_CS, T_PEN, T_TAG = 10.0, tl["pen"], tl["tag"]
-    app0 = T_CS + T_PEN + T_TAG
+    DIA_AUDIO = 0.9                                     # the recording starts this long into the card
+    T_DIA = DIA_AUDIO + dia["cut"] + 1.0
+    dia0 = T_CS + T_PEN + T_TAG
+    app0 = dia0 + T_DIA
     out_t = app0
     for s in plan:
         s["out"] = out_t
@@ -944,8 +1181,23 @@ def compose(max_call_answer: float = 22.0) -> Path:
              (vo["hey_claus"], T_CS + tl["claus"], 0, v["hey_claus"])]
     for start, k in zip(tl["cues"], ("we_are", "help", "ask")):
         sound.append((vo[k], T_CS + T_PEN + start, 0, v[k]))
+    sound.append((BUILD / "dialect.mp3", dia0 + DIA_AUDIO, 0, dia["cut"]))
+    typing = next(s_ for s_ in plan if s_["a"] == cap["marks"]["type1"])
+    max_q = BUILD / "vo" / "max_q.mp3"
+    sound.append((max_q, typing["out"] + 0.15, 0, audio_seconds(max_q)))
     real = [(s["a"], s["a"] + seg_len(s), s["out"]) for s in plan if not (s["mode"] and s["mode"][0] == "len")]
-    for f, t0, off, length in audio_clips(cap):
+    voices = []
+    for mark, n in (("ans1", 2), ("ans2", 1), ("ans_call", 2)):
+        segment = next(s_ for s_ in plan if s_["a"] == cap["marks"][mark])
+        ev = first_play(cap, cap["marks"][mark])
+        if ev:
+            v = spoken(cap, mark, n, src_end(segment) - ev["t"] - 0.6)
+            if v:
+                voices.append((v[0], v[1], 0.0, v[2]))
+    mic_ev = [e for e in cap["events"] if e["ev"] == "mic"]
+    if mic_ev:
+        voices.append((CALL_AUDIO, mic_ev[0]["t"] + MIC_LEAD, 0.0, audio_seconds(CALL_AUDIO)))
+    for f, t0, off, length in voices:
         for a, b, o in real:
             lo, hi = max(t0, a), min(t0 + length, b)
             if hi - lo > 0.2:
@@ -957,6 +1209,10 @@ def compose(max_call_answer: float = 22.0) -> Path:
     px0, py0 = int(xs.min()), int(ys.min())
     phone = phone[py0:int(ys.max()) + 1, px0:int(xs.max()) + 1]     # only the part that has pixels
     cap_layers = {k: caption_layer(*c) for k, c in CAPTIONS.items()}
+    badge = badge_layer()
+    XCUT = 0.45   # dissolve wherever the recording jumps
+    for i, s_ in enumerate(plan):
+        s_["jump"] = i > 0 and abs(s_["a"] - src_end(plan[i - 1])) > 0.05
     OUT.mkdir(parents=True, exist_ok=True)
     silent = BUILD / "video_silent.mp4"
     enc = subprocess.Popen([ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -985,12 +1241,19 @@ def compose(max_call_answer: float = 22.0) -> Path:
         s = next(x for x in reversed(plan) if x["out"] <= t)
         f = blend(aurora(t), phone, px0, py0)
         scr = screen(seg_src(s, t)).astype(np.float32)
+        if s["jump"] and t - s["out"] < XCUT:
+            prev = plan[plan.index(s) - 1]
+            k_ = ease((t - s["out"]) / XCUT)
+            scr = screen(src_end(prev) - 0.01).astype(np.float32) * (1 - k_) + scr * k_
         region = f[PHONE_Y:PHONE_Y + PHONE_H, PHONE_X:PHONE_X + SCREEN_W].astype(np.float32)
         f[PHONE_Y:PHONE_Y + PHONE_H, PHONE_X:PHONE_X + SCREEN_W] = (scr * mask + region * (1 - mask)).astype(np.uint8)
         start, cur, prev = next(c for c in reversed(cap_at) if c[0] <= t)
         k = ease((t - start) / 0.5)
         if prev and k < 1:
             f = over(f, cap_layers[prev], 1 - k)
+        f = over(f, badge, 1.0)
+        if s["think"]:
+            f = over(f, think_layer(t), ease((t - s["out"]) / 0.3))
         if cur == "summary":
             return over(f, info_panel(t - start), 1.0)
         return over(f, cap_layers[cur], k)
@@ -1000,6 +1263,7 @@ def compose(max_call_answer: float = 22.0) -> Path:
         (0.0, T_CS, lambda u, t: scene_cs(u, aurora(t))),
         (T_CS, T_PEN, lambda u, t: scene_penguins(u, aurora(t), pen, tl)),
         (T_CS + T_PEN, T_TAG, lambda u, t: scene_tagline(u, aurora(t), pen, tl)),
+        (dia0, T_DIA, lambda u, t: scene_dialect(u, aurora(t), dia, DIA_AUDIO)),
         (app0, app_len, lambda u, t: app_frame(t)),
         (app0 + app_len + T_SUM, T_OUT, lambda u, t: scene_outro(u, aurora(t), T_OUT, pen, tl)),
     ]
@@ -1046,11 +1310,13 @@ def main() -> None:
     ap.add_argument("--channel", default="msedge", help="browser for Playwright: msedge or chrome")
     ap.add_argument("--skip-capture", action="store_true", help="re-edit the last recording")
     ap.add_argument("--only-penguins", action="store_true", help="record only the title-card penguins again")
-    ap.add_argument("--max-call-answer", type=float, default=22.0, help="seconds of the spoken call answer to keep")
+    ap.add_argument("--max-call-answer", type=float, default=14.0, help="longest spoken call answer to keep (cut at a sentence end)")
     a = ap.parse_args()
     BUILD.mkdir(parents=True, exist_ok=True)
     print("voice-over")
     make_voiceover()
+    make_max_voice()
+    make_dialect()
     if not a.skip_capture:
         print("recording the penguins")
         asyncio.run(capture_penguins(a.base, a.channel))
