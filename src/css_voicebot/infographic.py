@@ -465,8 +465,8 @@ def to_svg(v: Visual, seed: int = 7, lang: str = "de", pal: str | None = None, l
     rnd = random.Random(seed)
     W = 2 * PANEL_W + GAP + 2 * PAD
     branches = v.branches[:4]
-    if len(branches) < 2:
-        branches = (branches + [Branch("💡", v.center or v.title, [])])[:2]
+    if not branches:
+        branches = [Branch("💡", v.center or v.title, [])]
     # Header: title (1-2 lines), then the key idea as a pill with its own small patch.
     tl = _wrap(v.title, 30)[:2]
     out = []
