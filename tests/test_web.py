@@ -40,6 +40,7 @@ def test_pages_and_widget(client):
     assert "tel:+41844277277" in w.text and "tel:+41582777777" in w.text
     page = client.get("/assistant").text
     assert "tel:+41844277277" in page and "144|112|145|143|147" in page
+    assert 'class="sent"' in page and "markSentence" in page
     assert "data-hide-on" in w.text and "window.Claris" in w.text   # portal can hide / tuck the launcher
     assert client.get("/static/../web.py").status_code == 404
 
