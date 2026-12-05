@@ -71,13 +71,14 @@ def _first_sentence(text: str, n: int = 60) -> str:
     return t if len(t) <= n else t[: n - 1].rstrip() + "…"
 
 
-def summary_prompt(turns: list[Turn], lang: str, panels: int) -> list[dict]:
+def summary_prompt(turns: list[Turn], lang: str, panels: int, has_calc: bool = False) -> list[dict]:
     lang_name = {"fr": "français", "it": "italiano", "en": "English"}.get(lang, "Deutsch")
     convo = "\n\n".join(f"FRAGE: {t.question}\nANTWORT: {t.answer[:700]}" for t in turns[-6:])
     return [{"role": "user", "content": (
         "Fasse das folgende Gespräch über die Schweizer Grundversicherung als Tafel zusammen: "
         f"genau {panels} Felder, jedes ein Thema aus dem Gespräch, mit den wichtigsten Punkten. "
         "Nur was im Gespräch steht. Keine CHF-Beträge aus Berechnungen (die ergänzt das Programm). "
+        + ("Kein Feld zur Berechnung oder Rechnung: dieses Feld ergänzt das Programm. " if has_calc else "") +
         "Keine Empfehlung für eine Franchise oder Versicherung, keine medizinische Beratung.\n"
         "FAKTEN (nie widersprechen): Franchise = fester Betrag pro Kalenderjahr, den man zuerst selbst zahlt "
         "(Erwachsene CHF 300–2500, Kinder CHF 0–600). "
@@ -105,7 +106,7 @@ def summarize(transcript: Transcript, lang: str, chat=None) -> Visual | None:
     panels: list[Branch] = []
     if chat is not None:
         try:
-            v = parse_visual(chat(summary_prompt(turns, lang, min(room, max(2, n_q)))))
+            v = parse_visual(chat(summary_prompt(turns, lang, min(room, max(2, n_q)), calc is not None)))
             if v:
                 panels = v.branches[:room]
         except Exception:

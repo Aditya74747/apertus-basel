@@ -371,7 +371,7 @@ P_TITLE_PX, P_TITLE_WRAP, P_PT_PX, P_PT_LH, P_PT_WRAP = 28, 14, 23, 30, 22
 
 def _point_lines(p: str) -> list[str]:
     """A point wrapped for a card (same rule for measuring and drawing): "CHF 700" stays on one line."""
-    return _wrap(re.sub(r"CHF (?=\d)", "CHF\u00a0", p), P_PT_WRAP)[:3]
+    return _wrap(re.sub(r"CHF (?=\d)", "CHF\u00a0", p), P_PT_WRAP)   # points are at most 66 characters: never cut
 
 
 def _panel_height(b: Branch) -> int:
