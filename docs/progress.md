@@ -553,3 +553,10 @@ when CUDA DLLs are missing.
 - Transcripts are tidied (`asr.tidy`): Chinese punctuation (。，) becomes Western, stray CJK filler characters in a Latin sentence and "uh/äh" fillers are dropped.
 - Tests 306 pass, intents 10/10. Live answers to check on the Mac (needs the key).
 - Live check on the Mac (70B): injury questions now get warm answers in it/en/de; headache + pill still refused; capital of France refused with the new wording. Slips fixed in the prompt: the bot greeted the user with its own name ("Hello Klaus"), "dottora", "models lower the franchise" (they lower the premium), numbered list in a spoken answer. Injury answers now get accident follow-ups (`suggestions.INJURY_FOLLOWUPS`).
+
+### 2026-12-05 · Jiaqi + Claude · Pitch deck (5 minutes, 7 slides)
+- `docs/pitch/index.html`: one self-contained HTML deck (white + CSS blue, the website's own 3D Claris and Claus
+  inlined, no external files except Google Fonts). Story told through a fictional persona, Nina (Bern, franchise
+  300, bill 1'000 → pays 370, insurer 630), with timing cues for 5 minutes. Team Sustainable: Jiaqi Yu,
+  Aditya Prabhakar Ghatage, Mert Kitas. Published on GitHub Pages from branch `gh-pages`.
+- Numbers on the slides come from this log, `eval/` and `docs/` (live eval 66/66, voice sets, 303 tests).
