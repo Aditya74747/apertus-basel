@@ -66,17 +66,26 @@ KEY_FACTS = (
     "(Stufen 300, 500, 1000, 1500, 2000, 2500), für Kinder CHF 0 bis 600. Selbstbehalt: 10 % der Kosten über "
     "der Franchise, höchstens CHF 700 pro Kalenderjahr für Erwachsene und CHF 350 für Kinder. Massgebend ist das "
     "Behandlungsdatum, nicht das Rechnungsdatum. Spitalbeitrag CHF 15 pro Tag bei stationärem Aufenthalt "
-    "(mit Ausnahmen)."
+    "(mit Ausnahmen). PRÄMIEN: Die Leistungen der Grundversicherung sind bei allen Krankenkassen gleich. Die "
+    "monatliche Prämie unterscheidet sich nach Krankenkasse, Wohnkanton und Prämienregion, Altersgruppe (Kinder "
+    "bis 18, junge Erwachsene 19 bis 25, Erwachsene ab 26), Versicherungsmodell (Hausarzt, HMO, Telmed sind "
+    "günstiger als das Standardmodell), Franchise (eine höhere Franchise senkt die Prämie, dafür zahlt man im "
+    "Krankheitsfall mehr selbst) und Unfalldeckung. Prämien vergleichen: priminfo.admin.ch."
 )
 
 # How the answer should sound: a conversation, not an encyclopedia entry. Read aloud by the web assistant.
 STYLE = (
-    "STIL: Antworte wie eine freundliche, kompetente Beraterin im Gespräch, nicht wie ein Lexikon. Sprich die "
-    "Person direkt an (Deutsch: Sie, Französisch: vous, Italienisch: Lei, Englisch: you). Steig direkt mit der "
-    "Antwort ein, ohne Floskeln wie «Gerne erkläre ich Ihnen» und ohne Überschriften. Kurze Sätze und "
-    "Alltagssprache; erkläre einen Fachbegriff beim ersten Mal in wenigen Worten. Höchstens etwa 90 Wörter, "
-    "denn die Antwort wird auf dem Handy gelesen oder vorgelesen; nur Rechenschritte dürfen eine kurze Liste sein. "
-    "Setze die Quellenangaben [Q1] ans Satzende, nicht nach jedem Halbsatz. Sprich von «der Krankenkasse», nicht "
+    "STIL: Antworte so, wie eine freundliche, kompetente Beraterin es am Telefon sagen würde, nicht wie ein "
+    "Lexikon oder ein Gesetzestext. Sprich die Person direkt an (Deutsch: Sie, Französisch: vous, Italienisch: "
+    "Lei, Englisch: you). Beantworte zuerst genau das, was gefragt wurde, im ersten Satz; dann das Wichtigste dazu. "
+    "Bleib beim gefragten Thema: keine Zusatzthemen, nach denen niemand gefragt hat. "
+    "Keine Floskeln wie «Gerne erkläre ich Ihnen», keine Überschriften, kein Fettdruck. Kurze Sätze, "
+    "Alltagssprache, ein konkretes Beispiel statt abstrakter Regeln; erkläre einen Fachbegriff beim ersten Mal in "
+    "wenigen Worten. Widersprich dir nicht. Höchstens etwa 90 Wörter, denn die Antwort wird auf dem Handy gelesen "
+    "oder vorgelesen; nur Rechenschritte dürfen eine kurze Liste sein. "
+    "Quellen: Die Quellen werden unter der Antwort separat angezeigt. Nenne deshalb im Text keine Gesetzesartikel, "
+    "keine Quellennamen und keine Formulierungen wie «laut Quelle»; setze nur die Marke [Q1] unauffällig ans "
+    "Satzende (sie wird ausgeblendet). Sprich von «der Krankenkasse», nicht "
     "von «wir»: du sagst keine Leistungen zu. Läuft das Gespräch schon, knüpfe "
     "daran an: keine neue Begrüssung, nichts wiederholen, was schon erklärt wurde. Ende mit einer kurzen, "
     "natürlichen Anschlussfrage oder einem Angebot (z. B. ein Rechenbeispiel), ausser die AUFGABE schreibt "
@@ -97,11 +106,14 @@ RETRIEVAL_HINTS = {
 ANSWER_IN = {
     "de": "Antworte auf Hochdeutsch (auch wenn die Frage auf Schweizerdeutsch war).",
     "fr": ("Réponds uniquement en français, même si les consignes, les sources ou les messages précédents sont "
-           "en allemand. Termes : franchise, quote-part (Selbstbehalt), participation aux coûts."),
+           "en allemand. Termes : franchise, quote-part (Selbstbehalt), participation aux coûts, modèle médecin de famille "
+           "(Hausarzt), réseau de santé (HMO), télémédecine (Telmed)."),
     "it": ("Rispondi solo in italiano, anche se le istruzioni, le fonti o i messaggi precedenti sono in tedesco. "
-           "Termini: franchigia, aliquota percentuale (Selbstbehalt), partecipazione ai costi."),
-    "en": ("Answer only in English, even though the instructions, sources or earlier messages are in German. "
-           "Terms: deductible (Franchise), 10 % co-payment (Selbstbehalt), cost sharing."),
+           "Termini: franchigia, aliquota percentuale (Selbstbehalt), partecipazione ai costi, modello del medico di "
+           "famiglia (Hausarzt), rete sanitaria (HMO), telemedicina (Telmed)."),
+    "en": ("Answer only in English, from the very first word, even though the instructions, sources or earlier "
+           "messages are in German. Terms: deductible (Franchise), 10 % co-payment (Selbstbehalt), premium "
+           "(Prämie), cost sharing."),
 }
 
 FR_RETRIEVAL_HINT = "franchise quote-part participation aux coûts année civile"
@@ -153,7 +165,7 @@ LANG_WORDS = {
         quoi comment combien pourquoi pour avec dans sur facture assurance payer quote part merci bonjour
         deja encore cette ce dois faut annee quel quelle quels quelles votre vos au aux est-ce plait
         conseillez recommandez caisse maladie enfants aussi rembourse francs""".split()),
-    "it": set("""io sono che non della il lo gli per con mia mio quanto fattura franchigia grazie buongiorno
+    "it": set("""io sono che non della il lo la le gli per con mia mio quanto fattura franchigia grazie buongiorno
         devo pagare assicurazione anche ho questa anno di del dei delle se cosa come quale quali perche pago
         costa franchi cassa malati aliquota percentuale questo quella posso nel alla al una sul""".split()),
     "en": set("""the is are my what how much does have has pay paid bill insurance deductible should which you your
@@ -545,10 +557,36 @@ def make_visual(a: Answer) -> Visual:
     return a.visual
 
 
+def wrong_language(text: str, lang: str) -> bool:
+    """True when an answer is not in `lang`: its main language differs, or it opens with a word that only
+    exists in another language (the German rules and sources sometimes pull the first word: "Die premiums")."""
+    words = re.findall(r"[a-z]+", _fold(text))
+    if len(words) < 4 or lang not in LANG_WORDS:
+        return False
+    if detect_langs(text)[0] != lang:
+        return True
+    first = words[0]
+    others = [code for code, vocab in LANG_WORDS.items() if code != lang and first in vocab]
+    return bool(others) and first not in LANG_WORDS[lang]
+
+
+def _in_language(a: Answer, messages: list[dict], text: str) -> str:
+    """One retry when the answer slipped into another language (the answer is not shown before this check)."""
+    if not text or not wrong_language(text, a.lang):
+        return text
+    retry = messages[:-1] + [{**messages[-1], "content": messages[-1]["content"] + "\n" + ANSWER_IN[a.lang]
+                              + f" ({LANG_NAMES[a.lang]} only.)"}]
+    try:
+        again = llm.chat(retry, temperature=0.1)
+    except Exception:
+        return text
+    return again if again and not wrong_language(again, a.lang) else text
+
+
 def answer(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Answer:
     a, messages = prepare(question, k, doc, **chat)
     if messages:
-        _finalize(a, llm.chat(messages))
+        _finalize(a, _in_language(a, messages, llm.chat(messages)))
     make_visual(a)
     return a
 
@@ -567,7 +605,7 @@ def answer_stream(question: str, k: int | None = None, doc: Document | None = No
         text += piece
         if len(text) > 12000:
             break
-    _finalize(a, text)
+    _finalize(a, _in_language(a, messages, text))
     yield a
 
 

@@ -97,6 +97,7 @@
   .acts button { border:0; background:none; color:#7a879b; width:30px; height:30px; border-radius:8px; cursor:pointer; display:grid; place-items:center; }
   .acts button:hover { background:var(--soft); color:var(--ink); }
   .acts button[aria-pressed=true] { color:#0077b6; background:#e3f4fc; }
+  .acts button.rd[aria-pressed=true] { color:#fff; background:#0077b6; }
   .acts svg { width:16px; height:16px; }
   .menu { position:absolute; right:10px; top:52px; z-index:20; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 30px rgba(11,42,91,.16);
           padding:6px; min-width:210px; display:none; }
@@ -205,7 +206,16 @@
   details { margin-top:8px; font-size:13px; } summary { cursor:pointer; color:var(--accent); }
   details ol { margin:6px 0 0; padding-left:18px; } details li { margin:2px 0; }
   .sources { margin-top:8px; font-size:12.5px; color:var(--muted); }
-  .sources a { display:block; color:var(--accent); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sources > summary { display:inline-flex; align-items:center; gap:6px; list-style:none; cursor:pointer; padding:5px 12px;
+    border:1px solid #d5dde8; border-radius:999px; background:#fff; color:#33415c; font-weight:600; user-select:none; }
+  .sources > summary::-webkit-details-marker { display:none; }
+  .sources > summary:hover { background:var(--soft); }
+  .sources[open] > summary { background:#e3f4fc; border-color:#9fd3ee; color:#0077b6; }
+  .sources ol { margin:8px 0 0; padding-left:20px; }
+  .sources li { margin:0 0 6px; }
+  .sources li a { color:var(--accent); text-decoration:none; font-weight:600; }
+  .sources li a:hover { text-decoration:underline; }
+  .sources li small { display:block; color:var(--muted); font-size:11.5px; line-height:1.35; }
   .actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
   .actions a { font-size:13.5px; padding:7px 11px; border-radius:18px; background:var(--accent); color:#fff; text-decoration:none; }
   .actions a.ghost { background:#fff; color:var(--accent); border:1px solid #c9d8f0; }
@@ -480,8 +490,10 @@ $("full").addEventListener("click", () => {
 
 function esc(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 // Small, safe Markdown subset for model answers: escape first, then bold, links, lists, paragraphs.
+const CITE = /\s*[(\[]\s*Q\d+(?:\s*[,;]\s*Q?\d+)*\s*[)\]]/g;   // [Q1], (Q1, Q3), [Q2; Q4]
+const noCite = t => String(t || "").replace(CITE, "");
 function md(text) {
-  let h = esc(text || "");
+  let h = esc(noCite(text));
   h = h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   h = h.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
@@ -495,12 +507,35 @@ function setStatus(t) { statusEl.textContent = t || ""; }
 // Read aloud. Claris (female) and Claus (male) use the ElevenLabs voice for the answer's language.
 // Only the answer text is sent. If that is unavailable, the browser voice is the fallback.
 const LOCALE = { de: "de-CH", fr: "fr-CH", it: "it-CH", en: "en-GB" };
-let autoRead = sessionStorage.getItem("claris-autoread") === "1";
+// On by default: the assistant answers in voice. The switch in the menu turns it off for this tab.
+let autoRead = sessionStorage.getItem("claris-autoread") !== "0";
 let ttsAudio = null, speakGen = 0;
+let speakBtn = null;   // play/pause button of the answer being spoken (null for greetings)
+const PAUSE = { de: "Pause", fr: "Pause", it: "Pausa", en: "Pause" };
+// The button under an answer shows play or pause; it also tells screen readers which one it is.
+function setReadIcon(btn, playing) {
+  if (!btn) return;
+  btn.innerHTML = playing ? ICON.pause : ICON.read;
+  btn.title = playing ? (PAUSE[lang] || "Pause") : T.read;
+  btn.setAttribute("aria-label", btn.title);
+  btn.setAttribute("aria-pressed", String(playing));
+}
 function stopSpeak() {
   speakGen++;
   if (window.speechSynthesis) speechSynthesis.cancel();
   if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; }
+  setReadIcon(speakBtn, false); speakBtn = null;
+}
+// Play / pause / resume for one answer. A click while the audio is still loading cancels it.
+function toggleRead(btn, text, answerLang) {
+  if (speakBtn !== btn) { speak(text, answerLang, undefined, btn); return; }
+  if (ttsAudio) { if (ttsAudio.paused) ttsAudio.play(); else ttsAudio.pause(); return; }
+  if (window.speechSynthesis && speechSynthesis.speaking) {
+    if (speechSynthesis.paused) { speechSynthesis.resume(); setReadIcon(btn, true); mood("talking"); }
+    else { speechSynthesis.pause(); setReadIcon(btn, false); mood("idle"); }
+    return;
+  }
+  stopSpeak(); mood("idle");
 }
 function browserSpeak(plain) {
   if (!window.speechSynthesis) return;
@@ -510,15 +545,17 @@ function browserSpeak(plain) {
   if (v) u.voice = v;
   u.pitch = pal === "claus" ? 0.9 : 1.08;
   u.onstart = () => mood("talking");
-  u.onend = () => mood("idle");
+  const owner = speakBtn;
+  u.onend = () => { mood("idle"); if (speakBtn === owner) { setReadIcon(owner, false); speakBtn = null; } };
   speechSynthesis.speak(u);
 }
 const ttsCache = new Map();   // greetings are spoken often: fetch each voice + language once
-async function speak(text, answerLang, cacheKey) {
-  const plainText = String(text || "").replace(/[*#_`>\[\]]/g, "").replace(/https?:\/\/\S+/g, "").trim();
+async function speak(text, answerLang, cacheKey, btn) {
+  const plainText = String(text || "").replace(/\s*[(\[]?Q\d+(?:\s*[,;]\s*Q?\d+)*[)\]]?/g, "").replace(/[*#_`>\[\]]/g, "").replace(/https?:\/\/\S+/g, "").trim();
   if (!plainText) return;
   stopSpeak();
   const gen = speakGen;
+  speakBtn = btn || null; setReadIcon(speakBtn, true);   // shows pause at once, so a click can cancel
   const useLang = String(answerLang || lang || "de").slice(0, 2);
   try {
     let url = cacheKey && ttsCache.get(cacheKey);
@@ -534,8 +571,10 @@ async function speak(text, answerLang, cacheKey) {
     const audio = new Audio(url);
     if (gen !== speakGen) return;
     ttsAudio = audio;
-    audio.onplay = () => mood("talking");
-    audio.onended = () => { if (ttsAudio === audio) { mood("idle"); ttsAudio = null; } };
+    const owner = speakBtn;
+    audio.onplay = () => { mood("talking"); setReadIcon(owner, true); };
+    audio.onpause = () => { if (!audio.ended) { mood("idle"); setReadIcon(owner, false); } };
+    audio.onended = () => { if (ttsAudio === audio) { mood("idle"); ttsAudio = null; setReadIcon(owner, false); if (speakBtn === owner) speakBtn = null; } };
     await audio.play();
   } catch (e) {
     if (gen === speakGen) browserSpeak(plainText);
@@ -552,6 +591,7 @@ function pickVoice(l) {
 const ICON = {
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
   read: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
   good: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 10v11H3V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg>',
   bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M17 14V3h4v11zM17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 6.4 3H17"/></svg>'
 };
@@ -560,15 +600,17 @@ function addActions(el, getText, answerLang) {
   const row = document.createElement("div"); row.className = "acts";
   for (const k of ["copy", "read", "good", "bad"]) {
     const b = document.createElement("button"); b.type = "button"; b.title = T[k]; b.setAttribute("aria-label", T[k]); b.innerHTML = ICON[k];
-    if (k === "good" || k === "bad") b.setAttribute("aria-pressed", "false");
+    if (k === "good" || k === "bad") { b.classList.add("fb"); b.setAttribute("aria-pressed", "false"); }
+    if (k === "read") { b.classList.add("rd"); row.readBtn = b; }
     b.onclick = () => {
-      if (k === "copy") { navigator.clipboard && navigator.clipboard.writeText(getText()); setStatus(T.copied); }
-      else if (k === "read") speak(getText(), answerLang);
-      else { row.querySelectorAll("[aria-pressed]").forEach(x => x.setAttribute("aria-pressed", String(x === b && x.getAttribute("aria-pressed") !== "true"))); }
+      if (k === "copy") { navigator.clipboard && navigator.clipboard.writeText(noCite(getText())); setStatus(T.copied); }
+      else if (k === "read") toggleRead(b, getText(), answerLang);
+      else { row.querySelectorAll(".fb[aria-pressed]").forEach(x => x.setAttribute("aria-pressed", String(x === b && x.getAttribute("aria-pressed") !== "true"))); }
     };
     row.appendChild(b);
   }
   el.appendChild(row);
+  return row;
 }
 
 // Claris and Claus say hello in their own voice. Browsers only play sound after a click, so this runs from
@@ -608,11 +650,16 @@ function calcBlock(c) {
     <details><summary>${T.steps}</summary><ol>${c.steps.map(s => "<li>" + esc(s) + "</li>").join("")}</ol></details></div>`;
 }
 
+const SRC_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>';
 function extras(meta) {
   let h = "";
   if (meta.sources && meta.sources.length) {
-    h += `<div class="sources"><b>${T.sources}</b>` + meta.sources.slice(0, 4).map(s =>
-      `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.citation)}">[Q${s.n}] ${esc(s.title)}</a>`).join("") + "</div>";
+    h += `<details class="sources"><summary>${SRC_ICON}<span>${T.sources} (${meta.sources.length})</span></summary><ol>` +
+      meta.sources.map(s => {
+        let host = ""; try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch (e) {}
+        return `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || host)}</a>` +
+          `<small>${esc(s.citation || host)}</small></li>`;
+      }).join("") + "</ol></details>";
   }
   if (meta.actions && meta.actions.length) {
     h += '<div class="actions">' + meta.actions.map((a, i) =>
@@ -659,6 +706,7 @@ async function ask(text, voice = false) {
     return;
   }
   busy = true; send.disabled = true; q.value = ""; autosize(); setStatus("");
+  stopSpeak();   // a new question interrupts the answer being read
   bubble("user", esc(text));
   mood("thinking");
   const b = bubble("bot", `<span class="typing">${T.thinking}</span>`);
@@ -685,7 +733,7 @@ async function ask(text, voice = false) {
           answer = ev.text || answer; paint(); renderMemory(ev.slots);
           if (meta && meta.intent !== "refer_personal_data") { answered++; document.body.classList.add("answered"); }
           if (ev.outro) { const o = document.createElement("p"); o.className = "outro"; o.innerHTML = md(ev.outro); b.appendChild(o); }
-          addActions(b, () => answer, meta && meta.lang);
+          const acts = addActions(b, () => answer, meta && meta.lang);
           // Follow-up questions from the team pipeline (suggestions.py), as tappable chips.
           if (meta && meta.suggestions && meta.suggestions.length) {
             const chips = document.createElement("div"); chips.className = "chips follow";
@@ -695,8 +743,8 @@ async function ask(text, voice = false) {
           if (voice) {
             const you = $("caption").querySelector(".you");
             $("caption").innerHTML = (you ? you.outerHTML : "") + md(answer);
-            if (vread && answer) speak(answer, meta && meta.lang);
-          } else if (autoRead && answer) speak(answer, meta && meta.lang);
+            if (vread && answer) speak(answer, meta && meta.lang, undefined, acts.readBtn);
+          } else if (autoRead && answer) speak(answer, meta && meta.lang, undefined, acts.readBtn);
           // A finished calculation gets a little hop; a hand-over gets a wave towards the buttons.
           if (meta && meta.calc) { mood("happy"); setTimeout(() => mood("idle"), 1400); }
           else if (meta && meta.actions && meta.actions.length) { mood("idle"); penguin && penguin.wave(); }
@@ -1020,6 +1068,7 @@ document.addEventListener("click", e => { if (!menuEl.contains(e.target)) closeM
 // Esc always steps back: voice mode → chat, full screen → panel, menu → closed.
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if (speakingNow()) { stopSpeak(); mood("idle"); return; }   // first Esc only silences the voice
   if ($("sum").classList.contains("on")) $("sum").classList.remove("on");
   else if (document.body.classList.contains("voice")) minimizeVoice();
   else if (document.body.classList.contains("full")) setFull(false);

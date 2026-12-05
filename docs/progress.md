@@ -356,3 +356,19 @@ when CUDA DLLs are missing.
 - Follow-up: `features.md` updated (status of every feature, new sections 9–13, recommended next steps in 14);
   `technical_report.md` drafted from the code and measurements (team, demo link, commit still to fill in);
   AGENTS.md points to the live eval and the Azure document.
+
+### 2026-12-05 · Aditya + Claude · Natural voice, play/pause, sources button, one language per answer
+- **Voice:** answers are read aloud by default with the team's ElevenLabs voices (now built-in defaults,
+  overridable per `ELEVENLABS_VOICE_<LANG>_<GENDER>`): Mia Swiss / Amir Bajwa (de), Lina / Adrien (fr),
+  Marcella / Perseo (it), Alice / George (en). Before, no voice ids were set, so the robotic browser voice
+  played. Spoken text drops citations, links and Markdown; "CHF 300.00" is read "300 Franken / francs".
+  Natural `voice_settings`; 0.4–0.7 s per answer.
+- **Play / pause:** the button under each answer is a play/pause toggle (pause icon while it speaks, resume
+  where it stopped); a new question or Esc interrupts.
+- **Sources button:** `[Q1]` markers stay in the model output (grounding + output check) but are hidden in the
+  text, the copy and the voice; all sources open from a "Quellen (n)" button under the answer. The prompt no
+  longer puts article numbers or "laut Quelle" into sentences.
+- **One language:** `wrong_language()` checks the finished answer (main language and first word, e.g.
+  "Die premiums …"); on a slip the answer is regenerated once. Premium facts added to `KEY_FACTS` (the model had
+  contradicted itself on premiums vs deductible); answers stay on the question asked.
+- Tests 290 passed, intents 10/10; premiums question live in de/fr/en: one language, 80–95 words, correct.
