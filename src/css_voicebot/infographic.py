@@ -89,7 +89,7 @@ def parse_visual(raw: str) -> Visual | None:
     try:
         d = json.loads(m.group(0))
         branches = [Branch(ICONS.get(str(b.get("icon", "")).strip().lower(), "💡"), _cut(str(b["title"]), 26),
-                           [_cut(str(p), 60) for p in (b.get("points") or [])[:3] if str(p).strip()])
+                           [_cut(str(p), 66) for p in (b.get("points") or [])[:3] if str(p).strip()])
                     for b in d["branches"][:4] if str(b.get("title", "")).strip()]
         if len(branches) < 2:
             return None
@@ -369,9 +369,14 @@ PANEL_W, GAP, PAD = 344, 24, 24
 P_TITLE_PX, P_TITLE_WRAP, P_PT_PX, P_PT_LH, P_PT_WRAP = 28, 14, 23, 30, 22
 
 
+def _point_lines(p: str) -> list[str]:
+    """A point wrapped for a card (same rule for measuring and drawing): "CHF 700" stays on one line."""
+    return _wrap(re.sub(r"CHF (?=\d)", "CHF\u00a0", p), P_PT_WRAP)[:3]
+
+
 def _panel_height(b: Branch) -> int:
     head = max(96, 34 * len(_wrap(b.title, P_TITLE_WRAP)[:2]) + 40)
-    pts = sum(P_PT_LH * len(_wrap(p, P_PT_WRAP)[:3]) + 6 for p in b.points[:3])
+    pts = sum(P_PT_LH * len(_point_lines(p)) + 6 for p in b.points[:3])
     return 22 + head + pts + 18
 
 
@@ -401,7 +406,7 @@ def _panel(i: int, b: Branch, x: float, y: float, w: float, h: float, rnd: rando
                'stroke-width="4" fill="none" stroke-linecap="round" opacity="0.55"/>')
     py = y + 22 + max(96, 34 * len(hl) + 40) + 26
     for p in b.points[:3]:
-        for k, line in enumerate(_wrap(re.sub(r"CHF (?=\d)", "CHF\u00a0", p), P_PT_WRAP)[:3]):
+        for k, line in enumerate(_point_lines(p)):
             dot = (f'<circle cx="{x + 30}" cy="{py - 8}" r="5" fill="{BLUE}"/>' if k == 0 else "")
             out.append(dot + f'<text x="{x + 46}" y="{py}" font-family="{SANS}" font-size="{P_PT_PX}" '
                        f'fill="#1F2937">{escape(line.replace(NB, " "))}</text>')

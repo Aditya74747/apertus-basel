@@ -79,9 +79,10 @@ def summary_prompt(turns: list[Turn], lang: str, panels: int) -> list[dict]:
         f"genau {panels} Felder, jedes ein Thema aus dem Gespräch, mit den wichtigsten Punkten. "
         "Nur was im Gespräch steht. Keine CHF-Beträge aus Berechnungen (die ergänzt das Programm). "
         "Keine Empfehlung für eine Franchise oder Versicherung, keine medizinische Beratung.\n"
-        "FAKTEN (nie widersprechen): Franchise = fester Betrag pro Kalenderjahr, den man zuerst selbst zahlt. "
+        "FAKTEN (nie widersprechen): Franchise = fester Betrag pro Kalenderjahr, den man zuerst selbst zahlt "
+        "(Erwachsene CHF 300–2500, Kinder CHF 0–600). "
         "Selbstbehalt = 10 % der Kosten über der Franchise, max. CHF 700 pro Jahr (Kinder CHF 350).\n"
-        f"Sprache der Texte: {lang_name}. Sehr kurze Stichworte.\n" + TERMS.get(lang, "") +
+        f"Sprache der Texte: {lang_name}. Sehr kurze Stichworte, keine Klammern, je Punkt nur eine Aussage.\n" + TERMS.get(lang, "") +
         "Gib NUR JSON zurück:\n"
         '{"title": "max 40 Zeichen", "center_icon": "<icon>", "center": "max 24 Zeichen", '
         '"branches": [{"icon": "<icon>", "title": "max 16 Zeichen", "points": ["max 40 Zeichen", "..."]}]}\n'
