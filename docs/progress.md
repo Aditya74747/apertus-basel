@@ -78,7 +78,7 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 ## 2026-12-04 (evening): Jiaqi: mic opens the full-screen call
 
-- The microphone in the Ask CSTwin panel opens the full-screen call (Claris / Claus). **Verkleinern** on that screen shrinks it back to the side panel. The call's own microphone still records.
+- The microphone in the Ask CSTwins panel opens the full-screen call (Claris / Claus). **Verkleinern** on that screen shrinks it back to the side panel. The call's own microphone still records.
 
 ## 2026-12-04 (evening): Jiaqi: close button on the greeting screen
 
@@ -263,10 +263,10 @@ when CUDA DLLs are missing.
 - Merged team `main` (photos back with local OCR + redaction, "not from CSS" outro) into `yu`, no conflicts.
 - The web assistant drives the same team pipeline and now also shows its follow-up questions (`suggestions.py`), the outro, and the sketchnote infographic (`infographic.py`, sent as a `visual` event after the answer). Tests 148 passed, eval intents 10/10.
 
-### 2026-12-04 · Jiaqi + Claude · mascots renamed Claris & Claus; "Ask CSTwin" entry
+### 2026-12-04 · Jiaqi + Claude · mascots renamed Claris & Claus; "Ask CSTwins" entry
 
 - Jiaqi decided the names: **Claris** (female, bow + lashes) and **Claus** (male, bow tie + tuft), replacing Franzi / Luca. Both start with C-S like CSS. JS API is `window.Claris` (`window.Franzi` stays as an alias); storage keys renamed (`claris-*`).
-- The pair is called **CSTwin**. The help-menu entry is now "CSTwin fragen / Ask CSTwin" as a gradient card with both penguin faces (new `penguin-claris.svg`, `penguin-claus.svg`) that say "Hoi! / Grüezi!" on hover; the launcher and greeting bubble mention CSTwin. de/fr/it/en. Tests 148 passed.
+- The pair is called **CSTwins**. The help-menu entry is now "CSTwins fragen / Ask CSTwins" as a gradient card with both penguin faces (new `penguin-claris.svg`, `penguin-claus.svg`) that say "Hoi! / Grüezi!" on hover; the launcher and greeting bubble mention CSTwins. de/fr/it/en. Tests 148 passed.
 
 ### 2026-12-04 · Jiaqi + Claude · quiet-time show for the penguins
 
@@ -284,7 +284,7 @@ when CUDA DLLs are missing.
 
 ### 2026-12-04 · Jiaqi + Claude · pick Claris or Claus from the card and the chat header
 
-- Asked by Jiaqi: on the "Ask CSTwin" card each penguin is its own choice (tap Claris or Claus; the text part opens the last one). The card keeps its earlier look (overlapping tilted faces, "Hi!/Hello!" on hover; Jiaqi preferred it to name labels); the hovered face comes to the front with a yellow ring. The widget passes `&pal=` to `/assistant` or sends `vb-pal` to an open panel. The chat header has a small Claris/Claus switch, and the first-run card's 3D penguin follows the chosen pal.
+- Asked by Jiaqi: on the "Ask CSTwins" card each penguin is its own choice (tap Claris or Claus; the text part opens the last one). The card keeps its earlier look (overlapping tilted faces, "Hi!/Hello!" on hover; Jiaqi preferred it to name labels); the hovered face comes to the front with a yellow ring. The widget passes `&pal=` to `/assistant` or sends `vb-pal` to an open panel. The chat header has a small Claris/Claus switch, and the first-run card's 3D penguin follows the chosen pal.
 
 ### 2026-12-04 · Jiaqi + Claude · smoother dialogue: pause ends the recording, answer comes automatically
 
@@ -419,6 +419,62 @@ when CUDA DLLs are missing.
 - Greetings of Claris and Claus now say "I'm here to help and to make sure you feel great" (de/fr/it/en, voice).
 - Tests 294 passed, intents 10/10. Live check on Jiaqi's Mac with her exact question.
 
+### 2026-12-05 · Jiaqi + Claude · WhatsApp-style voice messages and a sound switch
+- Asked by Jiaqi: voice messages like WhatsApp, a sound on/off switch so the bot can be text-only, friendlier
+  buttons, and spoken instructions in the dial mode.
+- Composer: one round button that is the mic while the box is empty and the send arrow once you type. Hold
+  to talk (release sends), slide up to lock hands-free (then trash or send), slide left to cancel; a quick
+  tap or Enter/Space also starts hands-free; Esc deletes a recording. The penguin face sits in the recording
+  bar and its mouth follows your voice. Voice messages are sent right after transcription.
+- Sound switch: speaker button in the header (also in the menu and the voice-mode pill, all in sync). Off =
+  text only: no answers or greetings are read aloud (the greeting's own play button still works).
+- Dial mode: the picker says "Who would you like to talk to? Tap Claris … or Claus …", and the call's
+  greeting ends with how it works ("Tap the blue button and ask your question. When you pause, I answer.").
+- Checked in headless Chromium with a fake microphone: hold, lock, delete, hold-and-release, tap, send,
+  sound switch; no page errors. Tests 294 passed.
+
+### 2026-12-05 · Jiaqi + Claude · Answers with a human touch
+- Jiaqi: answers were correct but robotic and the same every time ("I don't offer insurance products or make
+  recommendations. Swiss basic health insurance (KVG) covers …"). She collected what the CSS partner needs:
+  no medical advice (point to the right number), compliance, myCSS context, answers for the person's own
+  situation, people without insurance knowledge, mood, clarify the situation and the next step, say when human
+  support is needed, people stay in control, natural / personal / reliable, FOPH (bag.admin.ch).
+- `STYLE` in `pipeline.py` rewritten around these: read the situation and mood, vary the opening, never open
+  with what the bot doesn't do, everyday language, only the facts that matter, one concrete next step (myCSS,
+  priminfo.admin.ch, bag.admin.ch, CSS medical line, 144), say when the CSS customer centre helps better, end
+  with a question that clarifies. `KEY_FACTS` are used only where they matter. Answer temperature 0.2 → 0.35
+  for some variety (numbers still come from code; every answer passes the output check).
+- `eval/style_compare.py`: six everyday questions to compare answer styles before and after.
+- After the first live comparison on Jiaqi's Mac: fixed four slips of the new style. Students ≥ 19 are adults
+  (the model said "no deductible, CHF 350 cap"); a bill amount without a franchise now asks for the franchise
+  (the model had assumed CHF 300); no promises the bot can't keep ("wir prüfen"); phone numbers only the
+  known ones (CSS medical line, 144, 145, 143), the customer centre via the "talk to a person" button.
+  Temperature 0.35. Tests 295 passed, intents 10/10.
+- Jiaqi preferred her penguin mic: the composer button is Claris's / Claus's face again (mouth follows your
+  voice), with the WhatsApp behaviour kept (hold, slide up to lock, slide left to cancel). A language picked
+  inside the panel is now passed to the page (`vb-lang`), so the portal's De/Fr/It/En shows the same language.
+- Live eval on Jiaqi's Mac (846fec2): 61/66. Fixed: a correct physiotherapy answer was blocked by the answer
+  check (new OK example for covered treatments on prescription); the two "language" cases now expect the
+  picked language (Jiaqi's rule), they were written for the old rule.
+
+### 2026-12-05 · Jiaqi + Claude · Kid mode
+- Asked by Jiaqi: a cuter child mode. Decided by Jiaqi: it is part of "For a child (0–18)" on the first-run
+  card (child caps + kid mode together); the menu entry "Kid mode 🐧" is the same setting and starts a new chat. Prompt
+  `KIDS_STYLE`: du/tu, very short sentences, ≤ 60 words, one playful comparison, at most one emoji; same rules
+  (no recommendation, no medical advice, numbers from code); own bills → with parents in myCSS; worries → 147.
+- Look: rounded font, pastel bubbles with a penguin sticker, warm stage gradient, ✨ chips. Voice: livelier
+  ElevenLabs settings (more style, slightly faster). Kid greetings in de/fr/it/en.
+- Not done: the 3D penguins don't wear a cap and scarf yet.
+
+### 2026-12-05 · Jiaqi + Claude · Renamed to CSTwins
+- Decided by Jiaqi: the pair is "CSTwins" (plural, grammatically correct), e.g. "Ask CSTwins", in every
+  language, the widget wordmark, the summary sheet and the docs.
+
+### 2026-12-05 · Jiaqi + Claude · Coin rain on calculations
+- Demo "wow" (option picked from four): every calculation card opens with a coin rain. Coins pour from the bill
+  first into the Franchise piggy bank 🐷, then 10 % into the Selbstbehalt jar 🫙, the rest to the insurer 🛡️;
+  the totals count up to the exact amounts from `calculator.py`. Static with reduced motion; the card is kept
+  across repaints so the animation is not restarted.
 ### 2026-12-05 · Aditya + Claude · Voice evaluation on the ElevenLabs synthetic recordings
 - New `eval/voice_eval.py`: each recording → speech-to-text (ElevenLabs Scribe) → full assistant. Checks: not
   refused, answer language, both totals when the calculator ran, transcript start vs. file name. Results per
@@ -481,3 +537,16 @@ when CUDA DLLs are missing.
   `uv run --with playwright python video/make_demo_video.py` (`--skip-capture` re-edits the last recording).
   Needs ffmpeg, Edge, LLM and ElevenLabs keys. Recordings (`video/build/`) and output are git-ignored.
 - No CSS logo; "Prototype" is shown on the outro.
+### 2026-12-05 · Jiaqi + Claude · Swiss German health questions
+- Seven typed Swiss German health questions on Jiaqi's Mac: all in standard German, none wrongly refused; the
+  child-with-fever answer was exactly right. Fixed: "Notfallapotheke" is no longer treated as an emergency;
+  `KEY_FACTS` now cover accidents (employer insurance vs. health insurer), what basic insurance pays (official
+  lists, WZW), the flu jab for risk groups, and why premiums rise.
+- Merged team main (Aditya: answer language only from an explicit pick, voice eval, `_neutral`) into yu; the
+  widget passes the visitor's pick, so Jiaqi's rule still holds there. Tests 302 passed, intents 10/10.
+
+### 2026-12-05 · Jiaqi + Claude · What-if year slider (Jiaqi's pick)
+- Under every calculation ("🎚️ What if the year costs more?") and in the menu: pick the franchise (adult
+  300–2500, child 0–600), drag the year's medical costs 0–10'000, and the split updates live, with a
+  "cap reached" note. Numbers from `calculator.py` via `GET /api/whatif` (no LLM, nothing stored). Costs only,
+  no premiums, so it shows how the rules work and never which franchise is better (no recommendation).

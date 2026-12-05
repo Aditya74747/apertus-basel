@@ -336,6 +336,29 @@ def test_english_student_question_is_answered_in_english(monkeypatch):
     assert conv.lang == "en"   # asked in German, English picked: answered in English
 
 
+def test_bill_without_franchise_asks_instead_of_assuming():
+    """The model once assumed a CHF 300 franchise for 'I got a bill of 800 francs' (2026-12-05)."""
+    conv, ts = turns("Ich habe eine Rechnung von 800 Franken bekommen und bin echt gestresst, ich verstehe das alles nicht.")
+    assert ts[0].intent.name == "clarify" and ts[0].calc is None and ts[0].ask
+
+
+def test_kid_mode_reaches_the_prompt():
+    from css_voicebot.pipeline import build_messages
+    from css_voicebot.intents import Intent
+    msgs = build_messages("Was ist die Franchise?", Intent("explain"), [], None, "en", kids=True)
+    assert "KINDERMODUS" in msgs[0]["content"] and "Kid mode" in msgs[-1]["content"]
+    assert "KINDERMODUS" not in build_messages("Was ist die Franchise?", Intent("explain"), [], None, "en")[0]["content"]
+
+
+def test_kids_trim_keeps_short_answers_and_the_question():
+    from css_voicebot.pipeline import kids_trim
+    short = "Du zahlst zuerst die Franchise. Danach 10 Prozent."
+    assert kids_trim(short) == short
+    long = " ".join(["Das ist ein ganz normaler Satz mit genau zehn Wörtern drin."] * 12) + " Wie hoch ist deine Franchise?"
+    out = kids_trim(long)
+    assert len(out.split()) <= 80 and out.endswith("Wie hoch ist deine Franchise?")
+
+
 def test_voice_eval_routing_cases():
     from css_voicebot.intents import classify
 

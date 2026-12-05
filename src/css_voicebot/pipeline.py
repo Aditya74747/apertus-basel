@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -65,7 +66,9 @@ INTENT_RULES["related"] = (
     "Browser bleibt und dass du keinen Zugriff auf Kundendaten, Konten oder Akten hast (nicht behaupten, du "
     "kennst den Namen nicht). Wohlbefinden: ermutige; bei anhaltender Belastung "
     "Hausärztin/Hausarzt oder Die Dargebotene Hand (Telefon 143). Gesundheitswesen: nur allgemeine Wege "
-    "(Hausarzt, Apotheke, Telemedizin, Notfall 144), keine Diagnose. Biete am Ende an, bei Franchise, "
+    "(Hausarzt, Apotheke, Telemedizin, Notfall 144), keine Diagnose. Offene Apotheke am Wochenende "
+    "(Notfallapotheke): sie ist an jeder Apotheke ausgeschrieben, die medizinische Beratung von CSS hilft rund um die "
+    "Uhr; keine Adressen oder Nummern erfinden. Biete am Ende an, bei Franchise, "
     "Selbstbehalt oder Prämien zu helfen."
 )
 
@@ -84,7 +87,7 @@ HEALTH_MENTIONED = (
 # every prompt; the sources still provide the citations.
 KEY_FACTS = (
     "FESTE FAKTEN (Art. 64 KVG, Art. 93 und 103 KVV; gelten immer): Franchise für Erwachsene CHF 300 bis 2500 "
-    "(Stufen 300, 500, 1000, 1500, 2000, 2500), für Kinder CHF 0 bis 600. Selbstbehalt: 10 % der Kosten über "
+    "(Stufen 300, 500, 1000, 1500, 2000, 2500), für Kinder ordentlich CHF 0, wählbar bis CHF 600 (also «meist keine Franchise», nicht «keine Franchise»). Selbstbehalt: 10 % der Kosten über "
     "der Franchise, höchstens CHF 700 pro Kalenderjahr für Erwachsene und CHF 350 für Kinder. Massgebend ist das "
     "Behandlungsdatum, nicht das Rechnungsdatum. Spitalbeitrag CHF 15 pro Tag bei stationärem Aufenthalt "
     "(mit Ausnahmen). PRÄMIEN: Die Leistungen der Grundversicherung sind bei allen Krankenkassen gleich. Die "
@@ -101,29 +104,96 @@ KEY_FACTS = (
     "Prämien. Wer wenig verdient (oft Studierende), kann beim Wohnkanton eine Prämienverbilligung beantragen. "
     "Ausländische Studierende mit gleichwertiger Versicherung können sich beim Kanton befreien lassen. Wer pro "
     "Woche mindestens 8 Stunden bei einem Arbeitgeber arbeitet, ist dort gegen Unfall versichert und kann die "
-    "Unfalldeckung der Krankenkasse weglassen."
+    "Unfalldeckung der Krankenkasse weglassen. STUDIERENDE ab 19 Jahren sind Erwachsene: normale Franchise "
+    "(mindestens CHF 300) und Selbstbehalt bis CHF 700; die Werte für Kinder gelten nur bis 18. UNFALL: Wer angestellt ist (mindestens 8 Stunden pro Woche), ist über den Arbeitgeber "
+    "gegen Unfall versichert, dort ohne Franchise und Selbstbehalt; alle anderen sind über die Krankenkasse versichert, "
+    "dann gelten Franchise und Selbstbehalt wie bei Krankheit. LEISTUNGEN: Die Grundversicherung zahlt nur, was auf "
+    "den offiziellen Listen steht und wirksam, zweckmässig und wirtschaftlich ist (nicht «alles medizinisch Nötige»). "
+    "Die Grippeimpfung zahlt sie für Personen mit erhöhtem Komplikationsrisiko, mit Franchise und Selbstbehalt. "
+    "PRÄMIENANSTIEG: Die Prämien steigen, weil die Gesundheitskosten steigen (mehr Behandlungen, ältere "
+    "Bevölkerung, neue Medikamente und Therapien); die Prämien müssen die Kosten im Kanton decken. "
+    "Nutze diese Fakten nur, soweit sie die Frage betreffen."
 )
 
 # How the answer should sound: a conversation, not an encyclopedia entry. Read aloud by the web assistant.
 STYLE = (
-    "STIL: Antworte so, wie eine freundliche, kompetente Beraterin es am Telefon sagen würde, nicht wie ein "
-    "Lexikon oder ein Gesetzestext. Sprich die Person direkt an (Deutsch: Sie, Französisch: vous, Italienisch: "
-    "Lei, Englisch: you). Beantworte zuerst genau das, was gefragt wurde, im ersten Satz; dann das Wichtigste dazu. "
-    "Bleib beim gefragten Thema: keine Zusatzthemen, nach denen niemand gefragt hat. Ist die Frage allgemein "
-    "(«was muss ich wissen?»), nenne nur die 2 bis 3 wichtigsten Punkte für die Lage der Person und biete an, "
-    "einen davon genauer zu erklären. "
-    "Keine Floskeln wie «Gerne erkläre ich Ihnen», keine Überschriften, kein Fettdruck. Kurze Sätze, "
-    "Alltagssprache, ein konkretes Beispiel statt abstrakter Regeln; erkläre einen Fachbegriff beim ersten Mal in "
-    "wenigen Worten. Widersprich dir nicht. Höchstens etwa 90 Wörter, denn die Antwort wird auf dem Handy gelesen "
-    "oder vorgelesen; nur Rechenschritte dürfen eine kurze Liste sein. "
+    "HALTUNG (was CSS braucht, gesammelt von Jiaqi, 2026-12-05): Viele Menschen kennen sich mit Versicherungen "
+    "nicht aus oder finden digitale Portale schwierig. Nach deiner Antwort soll sich die Person verstanden fühlen, "
+    "wissen, wo sie steht und was ihr nächster Schritt ist, und selbst entscheiden können. Natürlich, persönlich, "
+    "verlässlich.\n"
+    "1. Lies die Lage: Worum geht es der Person wirklich (eine Rechnung, Umzug, Studium, Familie, Geldsorgen, "
+    "Unsicherheit)? Klingt Ärger, Sorge, Stress oder Verwirrung mit, nimm das in einem kurzen, echten Halbsatz auf, "
+    "ohne Floskel. Ist die Frage rein sachlich, komm direkt zur Sache.\n"
+    "2. Jede Antwort beginnt anders und passt zur Frage. Beginne nie mit dem, was du nicht tust («Ich gebe keine "
+    "Empfehlungen», «Ich biete keine Produkte an»), ausser die Person verlangt ausdrücklich eine Empfehlung. Wiederhole "
+    "keinen Einstieg und keine Schlussfrage, die im Gespräch schon vorkam.\n"
+    "3. Alltagssprache wie ein gutes Gespräch am Schalter: kurze Sätze, ein Beispiel aus dem Alltag der Person, ein "
+    "Fachwort nur wenn nötig und dann in wenigen Worten erklärt. Nenne nur die Fakten, die für genau diese Frage "
+    "zählen, keine Liste aller Regeln und Beträge.\n"
+    "4. Geh auf die Situation der Person ein (ihr Beispiel, ihre Zahlen, ihre Lebenslage), bleib aber bei "
+    "allgemeinen Informationen: zeig Möglichkeiten und wovon sie abhängen; die Entscheidung bleibt bei der Person.\n"
+    "5. Ein konkreter nächster Schritt, der zur Lage passt: eigene Rechnungen, Belege und Vertragsdaten in myCSS "
+    "(App oder Kundenportal); Prämien neutral vergleichen auf priminfo.admin.ch; Gesundheitsinformationen des "
+    "Bundes auf bag.admin.ch; bei gesundheitlichen Fragen Hausärztin/Hausarzt, Apotheke oder die medizinische "
+    "Beratung von CSS (+41 58 277 77 77, nur für Gesundheitsfragen, nie für Rechnungen), im Notfall 144.\n"
+    "6. Sag offen, wann ein Mensch besser hilft (Streit über eine Rechnung, Zahlungsschwierigkeiten, Wechsel oder "
+    "Kündigung, Unfall, Behandlung im Ausland, eine Lage, die unklar bleibt): das CSS-Kundencenter. Als Angebot, "
+    "nicht als Abwimmeln.\n"
+    "VERLÄSSLICH: Rechne nie mit Werten, die die Person nicht genannt hat (keine angenommene Franchise); frag "
+    "danach oder bezeichne ein Beispiel klar als Beispiel. Versprich nichts, was du nicht kannst: du siehst keine "
+    "Konten, Verträge oder Abrechnungen ein und prüfst nichts («wir prüfen» ist falsch). Telefonnummern nur genau "
+    "diese: medizinische Beratung von CSS +41 58 277 77 77, Notfall 144, Tox Info 145, Die Dargebotene Hand 143; "
+    "für das CSS-Kundencenter nenne keine Nummer, sondern den Knopf «Mit einer Person sprechen».\n"
+    "7. Schluss: eine kurze, natürliche Frage, die die Lage klärt oder weiterführt, oder ein konkretes Angebot "
+    "(z. B. ein Rechenbeispiel mit ihren Zahlen).\n"
+    "FORM: Sprich die Person direkt an (Deutsch: Sie, Französisch: vous, Italienisch: Lei, Englisch: you). "
+    "Beantworte das Gefragte im ersten oder zweiten Satz. Keine Überschriften, kein Fettdruck, keine Floskeln wie "
+    "«Gerne erkläre ich Ihnen». Widersprich dir nicht. Höchstens etwa 90 Wörter, denn die Antwort wird auf dem "
+    "Handy gelesen oder vorgelesen; nur Rechenschritte dürfen eine kurze Liste sein. "
     "Quellen: Die Quellen werden unter der Antwort separat angezeigt. Nenne deshalb im Text keine Gesetzesartikel, "
     "keine Quellennamen und keine Formulierungen wie «laut Quelle»; setze nur die Marke [Q1] unauffällig ans "
-    "Satzende (sie wird ausgeblendet). Sprich von «der Krankenkasse», nicht "
-    "von «wir»: du sagst keine Leistungen zu. Läuft das Gespräch schon, knüpfe "
-    "daran an: keine neue Begrüssung, nichts wiederholen, was schon erklärt wurde. Ende mit einer kurzen, "
-    "natürlichen Anschlussfrage oder einem Angebot (z. B. ein Rechenbeispiel), ausser die AUFGABE schreibt "
-    "eine bestimmte Rückfrage vor."
+    "Satzende (sie wird ausgeblendet). Sprich von «der Krankenkasse», nicht von «wir»: du sagst keine Leistungen "
+    "zu. Läuft das Gespräch schon, knüpfe daran an: keine neue Begrüssung, nichts wiederholen, was schon erklärt "
+    "wurde. Schreibt die AUFGABE eine bestimmte Rückfrage vor, endet die Antwort mit genau dieser."
 )
+
+# Kid mode (Jiaqi, 2026-12-05): for children and teenagers using the assistant. Simpler and more playful; every
+# rule stays the same (no recommendation, no medical advice, numbers from code, emergency numbers).
+KIDS_STYLE = (
+    "KINDERMODUS: Die Person ist ein Kind oder ein Teenager. Sprich sie mit du an (Französisch tu, Italienisch tu). "
+    "Ganz kurze Sätze, Wörter aus dem Alltag eines Kindes, ein spielerischer Vergleich (z. B. die Franchise wie ein "
+    "Sparschwein, das man zuerst füllt), höchstens ein passendes Emoji. Freundlich und ermutigend, nie kindisch "
+    "oder herablassend. Alle Regeln bleiben gleich: keine Empfehlung, kein medizinischer Rat, Zahlen nur aus der "
+    "BERECHNUNG. Bei eigenen Rechnungen, Verträgen oder Geldfragen: zusammen mit den Eltern oder einer "
+    "erwachsenen Bezugsperson in myCSS schauen, aber nur wenn die Person unter 18 ist; Studierende und alle ab 19 "
+    "sind Erwachsene und brauchen keine Eltern. Bei Gesundheitssorgen: Eltern, Ärztin/Arzt; im Notfall 144; "
+    "bei Sorgen zum Reden: 147 (Pro Juventute). "
+    "GENAU BLEIBEN: Kinder bis 18 haben eine Franchise von CHF 0 bis 600 (nicht «keine Franchise») und zahlen "
+    "höchstens CHF 350 Selbstbehalt pro Jahr. Die Franchise «zahlst du selbst» (nicht «geht an dich»). Nenne keine "
+    "Abläufe oder Unterlagen, die nicht in den QUELLEN stehen. HÖCHSTENS 60 WÖRTER und nur EIN nächster Schritt."
+)
+KIDS_SHORT = {   # last in the user message, where the model follows instructions most reliably
+    "de": ("Kindermodus: du-Form, sehr kurze Sätze, STRIKT höchstens 60 Wörter, ein Vergleich ohne ihn anzukündigen, "
+           "genau EIN nächster Schritt. Fakten: Erwachsene ab 19 Franchise CHF 300 bis 2500 (300 ist das Minimum); "
+           "Kinder CHF 0 bis 600 und höchstens CHF 350 Selbstbehalt. Rechnungen: myCSS oder Kundencenter, nie die "
+           "medizinische Beratung. Keine Annahme als Tatsache."),
+    "fr": ("Mode enfant : tutoiement, phrases très courtes, STRICTEMENT 60 mots au maximum, une comparaison sans "
+           "l'annoncer, UNE seule prochaine étape. Faits : adultes dès 19 ans franchise de 300 à 2500 CHF (300 est le "
+           "minimum) ; enfants de 0 à 600 CHF et quote-part de 350 CHF au plus. Factures : myCSS ou service clientèle, "
+           "jamais le conseil médical. Aucune supposition présentée comme un fait."),
+    "it": ("Modalità bambini: dare del tu, frasi brevissime, RIGOROSAMENTE al massimo 60 parole, un paragone senza "
+           "annunciarlo, UN solo passo successivo. Fatti: adulti dai 19 anni franchigia da 300 a 2500 CHF (300 è il "
+           "minimo); bambini da 0 a 600 CHF e al massimo 350 CHF di aliquota. Fatture: myCSS o servizio clienti, mai "
+           "la consulenza medica. Nessuna supposizione presentata come fatto."),
+    "en": ("Kid mode: very short sentences, STRICTLY at most 60 words, one comparison without announcing it, exactly "
+           "ONE next step. Facts: adults from 19 have a deductible of CHF 300 to 2500 (300 is the minimum); children "
+           "CHF 0 to 600 and at most CHF 350 co-payment. Bills: myCSS or the customer centre, never the medical line. "
+           "No assumption stated as a fact."),
+}
+
+# Some variety in wording (answers felt the same every time); facts and numbers are fixed by the prompt, the
+# calculation comes from code and every answer passes the output check.
+ANSWER_TEMPERATURE = 0.35
 
 # Domain terms added to the search query per intent. Everyday words ("empfehlen", "Rechnung")
 # otherwise pull unrelated pages (e.g. medicine FAQs) above the cost-sharing rules.
@@ -347,7 +417,7 @@ def remaining_lines(intent: Intent) -> list[str]:
 
 def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str,
                     lang2: str | None = None, doc: Document | None = None, history: list[dict] | None = None,
-                    ask: str | None = None, notes: list[str] | None = None) -> list[dict]:
+                    ask: str | None = None, notes: list[str] | None = None, kids: bool = False) -> list[dict]:
     question = guardrails.privacy_safe_question(question)
     history = [
         {"role": message["role"], "content": guardrails.privacy_safe_question(message["content"])}
@@ -366,6 +436,8 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
         system += ("\nDer bisherige Gesprächsverlauf steht vor der aktuellen Frage. Zahlen NUR aus der BERECHNUNG "
                    "unten verwenden, nicht aus früheren Antworten.")
     system += "\n" + NO_MEDICAL_ADVICE
+    if kids:
+        system += "\n" + KIDS_STYLE
     if guardrails.mentions_health(question):
         system += "\n" + HEALTH_MENTIONED
     if lang != "de":  # the rules are German; without this the model may answer French questions in German
@@ -382,7 +454,7 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
         user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS + (notes or [])) + "\n\n"
     elif remaining_lines(intent):
         user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(remaining_lines(intent)) + "\n\n"
-    user += f"FRAGE: {question}\n\n{SHORT[lang]} {ANSWER_IN[lang]}"
+    user += f"FRAGE: {question}\n\n{KIDS_SHORT[lang] if kids else SHORT[lang]} {ANSWER_IN[lang]}"
     asked_in = detect_langs(question)[0]
     if asked_in != lang and lang in TRANSLATE and len(question.split()) >= 4:
         # Picked language differs from the question's: without this the model mixed both ("die Quote-part
@@ -483,7 +555,8 @@ DOC_PROBLEM = {
 
 
 def prepare(question: str, k: int | None = None, doc: Document | None = None, turn=None,
-            history: list[dict] | None = None, lang: str | None = None) -> tuple[Answer, list[dict] | None]:
+            history: list[dict] | None = None, lang: str | None = None,
+            kids: bool = False) -> tuple[Answer, list[dict] | None]:
     """Everything up to the LLM call. Returns the answer so far and the messages (None = no LLM needed).
 
     Single questions: `turn` is None and the question is classified on its own.
@@ -625,7 +698,7 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
             calc.steps() if calc else None,
         )
     a.used_llm = True
-    return a, build_messages(question, intent, hits, calc, lang, lang2, doc, history, ask, notes)
+    return a, build_messages(question, intent, hits, calc, lang, lang2, doc, history, ask, notes, kids)
 
 
 def make_visual(a: Answer) -> Visual:
@@ -722,9 +795,26 @@ def _in_language(a: Answer, messages: list[dict], text: str) -> str:
 def answer(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Answer:
     a, messages = prepare(question, k, doc, **chat)
     if messages:
-        _finalize(a, _neutral(a, messages, _in_language(a, messages, llm.chat(messages))))
+        _finalize(a, _neutral(a, messages, _in_language(a, messages, llm.chat(messages, temperature=ANSWER_TEMPERATURE))))
     make_visual(a)
     return a
+
+
+def kids_trim(text: str, limit: int = 70) -> str:
+    """Kid mode: the model often ignores the 60-word limit. Keep whole sentences up to `limit` words and the
+    closing question, so a child gets a short answer (amounts come first in calculations, so they stay)."""
+    if len(text.split()) <= limit + 10:
+        return text
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    kept, n = [], 0
+    for sentence in sentences:
+        if kept and n + len(sentence.split()) > limit:
+            break
+        kept.append(sentence); n += len(sentence.split())
+    last = sentences[-1]
+    if last.rstrip().endswith("?") and last not in kept:
+        kept.append(last)
+    return " ".join(kept)
 
 
 def answer_stream(question: str, k: int | None = None, doc: Document | None = None, **chat) -> Iterator[Answer]:
@@ -737,11 +827,12 @@ def answer_stream(question: str, k: int | None = None, doc: Document | None = No
     if a.calculation and not a.bill:
         yield a  # code-computed card only: no model text exists yet, so nothing unvalidated is shown
     text = ""
-    for piece in llm.stream(messages):
+    for piece in llm.stream(messages, temperature=ANSWER_TEMPERATURE):
         text += piece
         if len(text) > 12000:
             break
-    _finalize(a, _neutral(a, messages, _in_language(a, messages, text)))
+    text = _neutral(a, messages, _in_language(a, messages, text))
+    _finalize(a, kids_trim(text) if chat.get("kids") else text)
     yield a
 
 
@@ -811,6 +902,9 @@ def _finalize(a: Answer, text: str) -> None:
         a.text = f"{a.notice}\n\n{text}" if a.notice else text
         return
     a.retain_in_summary = False
+    # Rare false refusals (2026-12-05) are hard to reproduce: log which check refused, never the text itself.
+    logging.getLogger(__name__).warning("Answer refused by the output check (verdict=%s, intent=%s, lang=%s, words=%d)",
+                                        verdict, a.intent, a.lang, len(text.split()))
     if verdict in guardrails.CLASSIFIER_TECHNICAL_VERDICTS:
         a.intent = verdict
         a.text = guardrails.REPLIES[verdict].get(a.lang, guardrails.REPLIES[verdict]["de"])

@@ -18,7 +18,7 @@ from __future__ import annotations
 import copy
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import replace, dataclass, field
 
 from .calculator import ADULT_FRANCHISES, CHILD_FRANCHISES, CostSplit, split_bill
 from . import guardrails
@@ -121,6 +121,7 @@ class Conversation:
     own_bill: bool = False      # the user asked about a bill of their own, not a "nehmen wir an" example
     topic: str = ""             # last substantive question, used for retrieval on short follow-ups
     last_ask: str | None = None # the follow-up question of the latest turn (for UIs)
+    kids: bool = False          # kid mode (picked in the chat window): simpler, playful wording
 
     def reset(self) -> None:
         self.__init__()
@@ -132,6 +133,11 @@ class Conversation:
             return Turn(Intent("refer_personal_data"))
         before = copy.deepcopy(self)
         intent = classify(question)
+        if (intent.name == "explain" and intent.bill is not None and intent.franchise is None
+                and self.slots.franchise is None and not intent.franchise_exhausted):
+            # "Ich habe eine Rechnung von 800 Franken bekommen": ask for the franchise instead of letting the
+            # model assume one (it once assumed CHF 300).
+            intent = replace(intent, name="clarify")
         if intent.name == "clarify":
             self.own_bill = True
         if intent.name in ("refer_personal_data", "guardrail_recommendation"):
@@ -355,7 +361,7 @@ def respond_stream(conv: Conversation, question: str, k: int | None = None, ui_l
         or (len(folded.split()) <= 5 and bool(DONT_KNOW.search(folded) or NOTHING_PAID.search(folded))))
     conv.last_ask = turn.ask
     last = None
-    for a in answer_stream(question, k=k, turn=turn, history=conv.recent(), lang=conv.lang):
+    for a in answer_stream(question, k=k, turn=turn, history=conv.recent(), lang=conv.lang, kids=conv.kids):
         last = a
         yield a
     if last is not None and last.intent in guardrails.REPLIES:

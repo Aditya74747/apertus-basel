@@ -293,3 +293,16 @@ def test_without_a_picked_language_the_question_decides_and_a_pick_wins(client):
     page = client.get("/assistant").text
     assert "langPicked() ? lang : null" in page and "claris-lang-picked" in page
     assert "picked=1" in client.get("/widget.js").text
+
+
+def test_whatif_uses_the_calculator_and_rejects_odd_values():
+    from fastapi.testclient import TestClient
+    from css_voicebot.web import create_app
+    c = TestClient(create_app())
+    r = c.get("/api/whatif", params={"cost": 1000, "franchise": 300}).json()
+    assert (r["patient_total"], r["insurer_total"]) == (370, 630)
+    r = c.get("/api/whatif", params={"cost": 20000, "franchise": 2500}).json()
+    assert r["patient_total"] == 3200   # 2500 + capped 700
+    r = c.get("/api/whatif", params={"cost": 5000, "franchise": 0, "person": "child"}).json()
+    assert r["patient_total"] == 350
+    assert c.get("/api/whatif", params={"cost": 100, "franchise": 777}).status_code == 400

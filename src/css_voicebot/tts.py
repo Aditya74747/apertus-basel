@@ -22,6 +22,8 @@ MAX_CHARS = 2500
 
 # Natural delivery: a little expressive variation, the voice's own timbre, no exaggerated style.
 VOICE_SETTINGS = {"stability": 0.45, "similarity_boost": 0.8, "style": 0.15, "use_speaker_boost": True}
+# Kid mode: livelier and a touch brighter (more expressive, slightly faster), same voice.
+KIDS_VOICE_SETTINGS = {"stability": 0.3, "similarity_boost": 0.8, "style": 0.5, "use_speaker_boost": True, "speed": 1.06}
 
 
 def _amount(number: str, lang: str) -> str:
@@ -41,7 +43,7 @@ def plain(text: str, lang: str = "de") -> str:
     return " ".join(cleaned.split())[:MAX_CHARS]
 
 
-def synthesize(text: str, lang: str, pal: str) -> bytes:
+def synthesize(text: str, lang: str, pal: str, kids: bool = False) -> bytes:
     """MP3 bytes for this penguin and language. Raises RuntimeError when TTS is not configured."""
     code = (lang or "de").lower()[:2]
     spoken = plain(text, code)
@@ -54,7 +56,7 @@ def synthesize(text: str, lang: str, pal: str) -> bytes:
     response = httpx.post(
         f"https://api.elevenlabs.io/v1/text-to-speech/{voice}",
         headers={"xi-api-key": settings.elevenlabs_api_key, "accept": "audio/mpeg"},
-        json={"text": spoken, "model_id": model, "voice_settings": VOICE_SETTINGS},
+        json={"text": spoken, "model_id": model, "voice_settings": KIDS_VOICE_SETTINGS if kids else VOICE_SETTINGS},
         timeout=60,
     )
     response.raise_for_status()
