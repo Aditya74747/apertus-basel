@@ -2,7 +2,7 @@
 
 **Hack Apertus Basel 2026 · Challenge partner CSS · Voicebot for Swiss Health Insurance Customers**  
 **Team Sustainable:** Aditya Prabhakar Ghatage, Mert Kirtas, Jiaqi Yu  
-Code: <https://github.com/Aditya74747/apertus-basel> (CC-BY-4.0) · Demo video: `CStwins_demo_1080p.mp4`
+Code: <https://github.com/Aditya74747/apertus-basel> (CC-BY-4.0)
 
 ## 1. Summary
 
