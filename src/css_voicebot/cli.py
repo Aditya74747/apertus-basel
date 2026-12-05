@@ -58,9 +58,21 @@ def cmd_chat(args) -> None:
 
 
 def cmd_web(args) -> None:
+    from .config import settings
     from .web import launch
 
-    launch(port=args.port)
+    port = args.port or settings.port
+    if args.share:  # public HTTPS link for phones (microphone needs HTTPS), via Gradio's share tunnel
+        import secrets
+
+        from gradio import networking
+
+        from .qr import make_qr
+
+        url = networking.setup_tunnel("127.0.0.1", port, secrets.token_urlsafe(32), None, None)
+        print(f"Public link (changes on every start): {url}")
+        make_qr(url, ROOT / "demo_qr.png")
+    launch(port=port)
 
 
 def cmd_calc(args) -> None:
@@ -163,6 +175,7 @@ def main(argv: list[str] | None = None) -> None:
 
     w = sub.add_parser("web", help="portal demo page with the embeddable assistant widget (needs: --extra ui)")
     w.add_argument("--port", type=int, default=None)
+    w.add_argument("--share", action="store_true", help="public HTTPS link via Gradio's tunnel + QR code (demo_qr.png)")
     w.set_defaults(func=cmd_web)
 
     ch = sub.add_parser("chat", help="multi-turn conversation that remembers amounts between questions")
