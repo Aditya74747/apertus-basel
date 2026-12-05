@@ -591,3 +591,8 @@ when CUDA DLLs are missing.
   300, bill 1'000 → pays 370, insurer 630), with timing cues for 5 minutes. Team Sustainable: Jiaqi Yu,
   Aditya Prabhakar Ghatage, Mert Kitas. Published on GitHub Pages from branch `gh-pages`.
 - Numbers on the slides come from this log, `eval/` and `docs/` (live eval 66/66, voice sets, 303 tests).
+
+### 2026-12-05 · Jiaqi + Claude · Final local test prep
+- Merged team main (Aditya's healthcare-calls PRs #4–#8: kind health answers, dialable numbers, no invented names, "Francis" → franchise, read-aloud sentence highlight) into yu. Team main's medical routing wins (health questions → related, answered kindly); kept the accident-cover facts, the own-name rule and the penguin bank.
+- The disclaimer bar under the header is CSS blue (#E6F6FC / #0B3C5D) instead of yellow.
+- Two tests already fail on team main itself (`test_rejected_input_shows_no_card`, `test_semantic_output_denial_fails_closed`); not touched here.
