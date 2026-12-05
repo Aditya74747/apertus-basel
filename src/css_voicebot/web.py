@@ -68,6 +68,7 @@ class ChatIn(BaseModel):
     person: str | None = Field(default=None, pattern="^(adult|child)$")
     lang: str | None = Field(default=None, pattern="^(de|fr|it|en)$")  # language picked in the chat window
     pal: str | None = Field(default=None, pattern="^(claris|claus)$")  # the penguin shown on the sketchnote
+    kids: bool = False  # kid mode: simpler, playful wording (same rules)
 
 
 class SummaryIn(BaseModel):
@@ -84,6 +85,7 @@ class SpeakIn(BaseModel):
     text: str = Field(min_length=1, max_length=2500)
     lang: str = Field(default="de", pattern="^(de|fr|it|en)$")
     pal: str = Field(default="claris", pattern="^(claris|claus)$")  # Claris female, Claus male
+    kids: bool = False  # kid mode: a brighter, livelier delivery
 
 _lock = threading.Lock()
 
@@ -275,6 +277,7 @@ def create_app():
         logo = logo_uri(LOCAL) if _is_local(request) else None
 
         conv = _conversation(body.session)
+        conv.kids = body.kids
         if body.person and not conv.history:  # first turn only; later text can change it
             conv.slots.person = body.person
             conv.slots.person_known = True
@@ -383,7 +386,7 @@ def create_app():
         from .tts import synthesize
 
         try:
-            audio = await run_in_threadpool(synthesize, body.text, body.lang, body.pal)
+            audio = await run_in_threadpool(synthesize, body.text, body.lang, body.pal, body.kids)
         except Exception as e:
             return JSONResponse({"error": f"Vorlesen nicht verfügbar: {e}"[:300]}, status_code=503)
         return Response(content=audio, media_type="audio/mpeg")

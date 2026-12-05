@@ -139,6 +139,24 @@ STYLE = (
     "wurde. Schreibt die AUFGABE eine bestimmte Rückfrage vor, endet die Antwort mit genau dieser."
 )
 
+# Kid mode (Jiaqi, 2026-12-05): for children and teenagers using the assistant. Simpler and more playful; every
+# rule stays the same (no recommendation, no medical advice, numbers from code, emergency numbers).
+KIDS_STYLE = (
+    "KINDERMODUS: Die Person ist ein Kind oder ein Teenager. Sprich sie mit du an (Französisch tu, Italienisch tu). "
+    "Ganz kurze Sätze, Wörter aus dem Alltag eines Kindes, ein spielerischer Vergleich (z. B. die Franchise wie ein "
+    "Sparschwein, das man zuerst füllt), höchstens ein passendes Emoji. Freundlich und ermutigend, nie kindisch "
+    "oder herablassend. Alle Regeln bleiben gleich: keine Empfehlung, kein medizinischer Rat, Zahlen nur aus der "
+    "BERECHNUNG. Bei eigenen Rechnungen, Verträgen oder Geldfragen: zusammen mit den Eltern oder einer "
+    "erwachsenen Bezugsperson in myCSS schauen. Bei Gesundheitssorgen: Eltern, Ärztin/Arzt; im Notfall 144; "
+    "bei Sorgen zum Reden: 147 (Pro Juventute)."
+)
+KIDS_SHORT = {
+    "de": "Kindermodus: du-Form, sehr kurze Sätze, höchstens 60 Wörter, ein spielerischer Vergleich.",
+    "fr": "Mode enfant : tutoiement, phrases très courtes, 60 mots au maximum, une comparaison ludique.",
+    "it": "Modalità bambini: dare del tu, frasi brevissime, al massimo 60 parole, un paragone giocoso.",
+    "en": "Kid mode: very short sentences, at most 60 words, one playful everyday comparison.",
+}
+
 # Some variety in wording (answers felt the same every time); facts and numbers are fixed by the prompt, the
 # calculation comes from code and every answer passes the output check.
 ANSWER_TEMPERATURE = 0.35
@@ -335,7 +353,7 @@ def _bill_check_lines(doc: Document) -> list[str]:
 
 def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSplit | None, lang: str,
                     lang2: str | None = None, doc: Document | None = None, history: list[dict] | None = None,
-                    ask: str | None = None, notes: list[str] | None = None) -> list[dict]:
+                    ask: str | None = None, notes: list[str] | None = None, kids: bool = False) -> list[dict]:
     question = guardrails.privacy_safe_question(question)
     history = [
         {"role": message["role"], "content": guardrails.privacy_safe_question(message["content"])}
@@ -354,6 +372,8 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
         system += ("\nDer bisherige Gesprächsverlauf steht vor der aktuellen Frage. Zahlen NUR aus der BERECHNUNG "
                    "unten verwenden, nicht aus früheren Antworten.")
     system += "\n" + NO_MEDICAL_ADVICE
+    if kids:
+        system += "\n" + KIDS_STYLE
     if guardrails.mentions_health(question):
         system += "\n" + HEALTH_MENTIONED
     if lang != "de":  # the rules are German; without this the model may answer French questions in German
@@ -368,7 +388,7 @@ def build_messages(question: str, intent: Intent, hits: list[Hit], calc: CostSpl
     elif calc:
         user += "BERECHNUNG (vom System gerechnet):\n" + "\n".join(calc.steps())
         user += "\nAnnahmen:\n- " + "\n- ".join(ASSUMPTIONS + (notes or [])) + "\n\n"
-    user += f"FRAGE: {question}\n\n{SHORT[lang]} {ANSWER_IN[lang]}"
+    user += f"FRAGE: {question}\n\n{KIDS_SHORT[lang] if kids else SHORT[lang]} {ANSWER_IN[lang]}"
     if lang2:
         user += f" {SUMMARY_IN[lang2]}"
     return [{"role": "system", "content": system}, *(history or []),
@@ -464,7 +484,8 @@ DOC_PROBLEM = {
 
 
 def prepare(question: str, k: int | None = None, doc: Document | None = None, turn=None,
-            history: list[dict] | None = None, lang: str | None = None) -> tuple[Answer, list[dict] | None]:
+            history: list[dict] | None = None, lang: str | None = None,
+            kids: bool = False) -> tuple[Answer, list[dict] | None]:
     """Everything up to the LLM call. Returns the answer so far and the messages (None = no LLM needed).
 
     Single questions: `turn` is None and the question is classified on its own.
@@ -602,7 +623,7 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
             calc.steps() if calc else None,
         )
     a.used_llm = True
-    return a, build_messages(question, intent, hits, calc, lang, lang2, doc, history, ask, notes)
+    return a, build_messages(question, intent, hits, calc, lang, lang2, doc, history, ask, notes, kids)
 
 
 def make_visual(a: Answer) -> Visual:

@@ -340,3 +340,11 @@ def test_bill_without_franchise_asks_instead_of_assuming():
     """The model once assumed a CHF 300 franchise for 'I got a bill of 800 francs' (2026-12-05)."""
     conv, ts = turns("Ich habe eine Rechnung von 800 Franken bekommen und bin echt gestresst, ich verstehe das alles nicht.")
     assert ts[0].intent.name == "clarify" and ts[0].calc is None and ts[0].ask
+
+
+def test_kid_mode_reaches_the_prompt():
+    from css_voicebot.pipeline import build_messages
+    from css_voicebot.intents import Intent
+    msgs = build_messages("Was ist die Franchise?", Intent("explain"), [], None, "en", kids=True)
+    assert "KINDERMODUS" in msgs[0]["content"] and "Kid mode" in msgs[-1]["content"]
+    assert "KINDERMODUS" not in build_messages("Was ist die Franchise?", Intent("explain"), [], None, "en")[0]["content"]

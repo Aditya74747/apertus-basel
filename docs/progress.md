@@ -456,3 +456,11 @@ when CUDA DLLs are missing.
 - Live eval on Jiaqi's Mac (846fec2): 61/66. Fixed: a correct physiotherapy answer was blocked by the answer
   check (new OK example for covered treatments on prescription); the two "language" cases now expect the
   picked language (Jiaqi's rule), they were written for the old rule.
+
+### 2026-12-05 · Jiaqi + Claude · Kid mode
+- Asked by Jiaqi: a cuter child mode. Switch in the menu ("Kid mode 🐧") and on the first-run card. Prompt
+  `KIDS_STYLE`: du/tu, very short sentences, ≤ 60 words, one playful comparison, at most one emoji; same rules
+  (no recommendation, no medical advice, numbers from code); own bills → with parents in myCSS; worries → 147.
+- Look: rounded font, pastel bubbles with a penguin sticker, warm stage gradient, ✨ chips. Voice: livelier
+  ElevenLabs settings (more style, slightly faster). Kid greetings in de/fr/it/en.
+- Not done: the 3D penguins don't wear a cap and scarf yet.
