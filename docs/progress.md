@@ -399,3 +399,15 @@ when CUDA DLLs are missing.
   language when detection is unsure (< 0.5) or finds another language.
 - Decided by Jiaqi: the picked language is always the answer language; people may ask in any language
   (`respond_stream`). Without a picked language the answer follows the question.
+
+### 2026-12-05 · Jiaqi + Claude · Related questions get a warm answer
+- Decided by Jiaqi: the scope guard was too strict ("who knows my name? I feel strange… which insurers are
+  the best?" got "Sorry, I can't help with that"). Related questions are now answered warmly instead of
+  refused: the Swiss health system in general, choosing an insurer (neutral, no ranking, priminfo.admin.ch),
+  well-being, and questions about the assistant ("you typed your name here; I have no access to customer data").
+- New classifier label `NAHE` → verdict `related` → intent `related` with its own prompt (`INTENT_RULES`).
+  The answer check accepts supportive sentences, general health-system info and neutral insurer guidance;
+  a ranking or "best insurer" is still a violation. Injection, emergencies, medical advice and truly
+  off-topic tasks are blocked as before.
+- Greetings of Claris and Claus now say "I'm here to help and to make sure you feel great" (de/fr/it/en, voice).
+- Tests 294 passed, intents 10/10. Live check on Jiaqi's Mac with her exact question.
