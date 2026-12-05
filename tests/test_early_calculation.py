@@ -22,7 +22,7 @@ def test_calculation_card_comes_before_model_and_has_no_model_text(monkeypatch):
     it = pipeline.answer_stream(Q)
     first = next(it)
     assert order == [] and first.text == "" and first.calculation.patient_total == 370
-    assert list(it)[-1].text == "MODELLTEXT"
+    assert list(it)[-1].text.startswith("MODELLTEXT")  # + totals line when the model left them out
 
 
 def test_rejected_input_shows_no_card(monkeypatch):

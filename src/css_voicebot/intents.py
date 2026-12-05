@@ -36,7 +36,14 @@ RECOMMENDATION = re.compile(
     r"|lohnt sich|recommand|conseill|quelle franchise (choisir|dois)|consigli|raccomand|which deductible"
     r"|(welche|weli|welli) (kranken)?(kasse|versicherung) (ist|isch) (besser|gunstig|billig)|besser,? (die )?css oder"
     r"|(quelle|meilleure) (caisse|assurance)|which (insurer|insurance company)|(quale|migliore) cassa"
+    r"|(sollte|soll|sott|sotti|sott\w*) (ich|i) .{0,40}(franchise|modell|kasse)"
+    r"|devrais.{0,30}(choisir|prendre|passer)|dois-je (choisir|prendre)|should i (choose|take|pick|go for)"
 )
+# "Is there a maximum per year?" asks for the rule, not for an individual amount.
+MAXIMUM = re.compile(r"maximal|maximum|obergrenze|hochstens|plafond|plafonn|massimo|at most|\bcap\b")
+CURRENCY_AFTER = r"\s*(?:franken|franke|frank|stutz|francs|franchi|chf|fr\.?)\b"
+# "bin uf 700 Franke cho": an amount reached so far, not a bill.
+REACHED_BEFORE = re.compile(r"(uf|auf|bis|schon|scho|bereits|deja|gia|already)\s*$")
 # "How much do *I* pay?" -- a request for an individual amount.
 OWN_COSTS = re.compile(
     r"wie ?viel (ich|muss ich|musste ich)\b.{0,40}(be)?zahl|muss ich (die|das|sie|diese|den betrag)?\s?(\w+ )?(selber|selbst) (be)?zahlen|was (muss|musste) ich.{0,20}(be)?zahl|was ich.{0,20}(be)?zahlen muss"
@@ -64,6 +71,8 @@ ALREADY_PAID = [
     re.compile(_ALREADY + r"\D{0,25}?" + _AMT + r"\D{0,25}?" + _PAID),   # schon 150 Franken bezahlt
     re.compile(_AMT + r"\D{0,20}?" + _ALREADY + r"\s+(\w+\s+){0,2}" + _PAID),  # 150 Fr. habe ich schon bezahlt
     re.compile(_ALREADY + r"\s+" + _PAID + r"\D{0,15}?" + _AMT),          # j'ai déjà payé 150 francs
+    # "ich bi uf 700 Franke cho" / "ich bin auf 700 Franken gekommen": reached so far this year
+    re.compile(r"\b(uf|auf)\s+" + _AMT + r"\s*(franken|franke|fr\.?|chf)?\s+(cho|choo|gekommen|kommen|erreicht)\b"),
 ]
 # A spoken correction between two numbers ("300, nein, 2500"): never guess which one counts.
 CORRECTION = re.compile(
@@ -134,13 +143,20 @@ def classify(question: str) -> Intent:
         return Intent("clarify", amounts=amounts, franchise_used=used, person=person, ambiguous=True)
     franchise = _near(FRANCHISE_WORD, q)
     bill = _near(BILL_WORD, q)
+    if franchise is not None and bill is None and used is None:
+        # "Wenn [Rächnig, misheard] 600 Franken ist und Franchise 300": the one other amount in francs is the bill,
+        # so the calculator runs instead of the model doing arithmetic.
+        others = [m for m in re.finditer(AMOUNT + CURRENCY_AFTER, q)
+                  if _num(m.group(1)) != franchise and not REACHED_BEFORE.search(q[max(0, m.start() - 12):m.start()])]
+        if len(others) == 1 and re.search(r"zahl|payer|paie|pag|pay\b", q):
+            bill = _num(others[0].group(1))
     exhausted = bool(EXHAUSTED.search(q))
     # Equal values are only trusted when the amount really occurs twice ("Franchise 300, Rechnung 300"),
     # not when both keywords grabbed the same number.
     if franchise is not None and bill is not None and (franchise != bill or amounts.count(bill) >= 2):
         return Intent("calculate", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted,
                       franchise_used=used, person=person)
-    if OWN_COSTS.search(q):
+    if OWN_COSTS.search(q) and not (bill is None and MAXIMUM.search(q)):
         return Intent("clarify", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted,
                       franchise_used=used, person=person)
     return Intent("explain", franchise=franchise, bill=bill, amounts=amounts, franchise_exhausted=exhausted,

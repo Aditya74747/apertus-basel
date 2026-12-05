@@ -331,3 +331,48 @@ def test_english_student_question_is_answered_in_english(monkeypatch):
     conv = Conversation()
     next(respond_stream(conv, "Was ist der Selbstbehalt?", ui_lang="en"), None)
     assert conv.lang == "de"
+
+
+def test_voice_eval_routing_cases():
+    from css_voicebot.intents import classify
+
+    # misheard bill word, but a franchise and one other franc amount: calculate in code
+    i = classify("Zum Beispiel, wenn Technik 600 Franken ist und Franchise 300, was zahle ich da selber?")
+    assert (i.name, i.bill, i.franchise) == ("calculate", 600.0, 300.0)
+    # "bin uf 700 Franke cho" is an amount reached so far, not a bill
+    assert classify("Mi Franchise isch 1.000 Franke und ich bi da Monat scho uf 700 Franke cho. "
+                    "Wie viu muss ich no zahle?").bill is None
+    assert classify("Sollte ich nächschd Jahr a höschere Franchise neh?").name == "guardrail_recommendation"
+    assert classify("Est-ce que je devrais choisir une franchise plus élevée ?").name == "guardrail_recommendation"
+    assert classify("Gibt es eine Obergrenze, wie viel ich im Jahr maximal zahlen muss?").name == "explain"
+    assert classify("Ich habe eine Rechnung bekommen, was muss ich zahlen?").name == "clarify"
+
+
+def test_assistant_never_speaks_as_the_insurer():
+    from css_voicebot.pipeline import insurer_voice
+
+    assert insurer_voice("Danach übernehmen wir 90 %.", "de") == "Danach übernimmt die Krankenkasse 90 %."
+    assert insurer_voice("Ensuite nous remboursons 90 %.", "fr") == "Ensuite la caisse rembourse 90 %."
+
+
+def test_missing_total_is_added_from_the_calculator():
+    from css_voicebot.calculator import split_bill
+    from css_voicebot.pipeline import with_totals
+
+    calc = split_bill(1000, 300)
+    text = "Sie zahlen 300 Franken Franchise und 70 Franken Selbstbehalt. Die Versicherung zahlt 630 Franken."
+    assert with_totals(text, calc, "de").endswith("Insgesamt zahlen Sie CHF 370.00, die Krankenkasse übernimmt CHF 630.00.")
+    full = "Insgesamt zahlen Sie 370 Franken, die Krankenkasse 630 Franken."
+    assert with_totals(full, calc, "de") == full
+
+
+def test_neutral_answer_with_a_judgement_is_regenerated_then_replaced(monkeypatch):
+    from css_voicebot import pipeline
+    from css_voicebot.pipeline import NEUTRAL_RECOMMENDATION, Answer, _neutral
+
+    a = Answer(question="Lohnt sich Franchise 2500?", intent="guardrail_recommendation", lang="de", text="")
+    monkeypatch.setattr(pipeline.llm, "chat", lambda *args, **kw: "Das ist meist nicht sinnvoll.")
+    msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
+    assert _neutral(a, msgs, "Bei einem Arztbesuch lohnt sich das nicht.") == NEUTRAL_RECOMMENDATION["de"]
+    neutral = "Eine höhere Franchise senkt die Prämie, dafür zahlen Sie im Krankheitsfall mehr selbst."
+    assert _neutral(a, msgs, neutral) == neutral

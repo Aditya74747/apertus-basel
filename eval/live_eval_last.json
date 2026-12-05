@@ -1,16 +1,70 @@
 [
  {
-  "group": "flows",
-  "label": "clarify de",
+  "group": "official",
+  "label": "case 1 explain",
   "turn": 1,
-  "question": "Ich habe eine Rechnung bekommen, was muss ich zahlen?",
-  "intent": "clarify",
+  "question": "Grüezi. Ich rufe an, weil ich zum ersten Mal selber eine Arztrechnung bezahlen muss und ehrlich gesagt nicht ganz verstehe, wie das funktioniert. Auf meiner Versicherung steht etwas von Franchise und Selbstbehalt. Können Sie mir bitte einfach erklären, was der Unterschied ist und in welcher Reihenfolge ich diese Beträge bezahlen muss?",
+  "intent": "explain",
   "kind": "answer",
-  "seconds": 4.8,
+  "seconds": 11.8,
   "llm_calls": [
    [
     "apertus-v1-5-70b",
-    0.4
+    1.8
+   ],
+   [
+    "apertus-v1-5-70b (stream)",
+    9.6
+   ],
+   [
+    "apertus-v1-5-70b",
+    0.2
+   ]
+  ],
+  "words": 106,
+  "problems": [],
+  "answer": "Grüezi. Die Franchise ist der Betrag, den Sie jedes Jahr zuerst selbst bezahlen – bis zu CHF 300 bis CHF 2500 je nach Wahl. Erst wenn diese Summe erreicht ist, kommt die Krankenkasse für die Kosten auf. Der Selbstbehalt ist ein Prozentsatz (10 %) der Kosten, die über der Franchise liegen – maximal CHF 700 für Erwachsene, CHF 350 für Kinder pro Jahr. Sie zahlen also zuerst die Franchise, dann 10 % vom Rest, bis das jährliche Maximum erreicht ist. Für Ihre konkrete Rechnung schauen Sie auf die Leistungsabrechnung und prüfen, ob die Franchise bereits teilweise bezahlt ist. Möchten Sie ein Beispiel mit Ihrer Rechnungssumme durchgehen?",
+  "rejected_by_output_check": []
+ },
+ {
+  "group": "official",
+  "label": "case 2 calculate",
+  "turn": 1,
+  "question": "Ich möchte gern prüfen, ob ich das richtig verstanden habe. Nehmen wir an, meine Franchise beträgt 300 Franken und ich bekomme eine anerkannte Arztrechnung über 1’000 Franken. Wie viel müsste ich in diesem Beispiel selber bezahlen und wie viel würde die Versicherung übernehmen? Können Sie mir den Rechenweg bitte Schritt für Schritt erklären?",
+  "intent": "calculate",
+  "kind": "answer",
+  "seconds": 13.7,
+  "llm_calls": [
+   [
+    "apertus-v1-5-70b",
+    0.3
+   ],
+   [
+    "apertus-v1-5-70b (stream)",
+    12.6
+   ],
+   [
+    "apertus-v1-5-70b",
+    0.8
+   ]
+  ],
+  "words": 69,
+  "problems": [],
+  "answer": "Sie zahlen zuerst die Franchise von 300 Franken selbst. Vom Rest von 700 Franken übernehmen Sie 10 Prozent, also 70 Franken als Selbstbehalt. Die Krankenkasse zahlt den Rest von 630 Franken. Total zahlen Sie 370 Franken, die Kasse 630 Franken. Wichtig: Das gilt nur, wenn Sie die Franchise im laufenden Jahr noch nicht ausgeschöpft haben. Sobald die Franchise erreicht ist, zahlen Sie nur noch den Selbstbehalt von 10 Prozent.",
+  "rejected_by_output_check": []
+ },
+ {
+  "group": "official",
+  "label": "case 3 explain",
+  "turn": 1,
+  "question": "J'ai entendu dire qu'après la franchise, il faut encore payer dix pour cent de quote-part. Cela signifie-t-il que ces dix pour cent s'appliquent déjà à la facture entière, ou seulement au montant qui reste après la franchise ? Je voudrais simplement comprendre comment la facture est répartie.",
+  "intent": "explain",
+  "kind": "answer",
+  "seconds": 5.1,
+  "llm_calls": [
+   [
+    "apertus-v1-5-70b",
+    0.3
    ],
    [
     "apertus-v1-5-70b (stream)",
@@ -18,178 +72,49 @@
    ],
    [
     "apertus-v1-5-70b",
-    0.1
+    0.9
    ]
   ],
-  "words": 79,
+  "words": 48,
   "problems": [],
-  "answer": "Wenn Sie eine Rechnung erhalten, zahlen Sie zuerst die Franchise, die Sie im laufenden Kalenderjahr noch nicht ausgeschöpft haben. Erst danach übernehmen Sie 10 % Selbstbehalt auf den Restbetrag, bis maximal 700 Franken pro Jahr erreicht sind. Danach übernimmt die Krankenkasse die Kosten der Grundversicherung vollständig – ausgenommen bleibt der Spitalbeitrag von 15 Franken pro Tag bei stationärer Behandlung. Für Ihre konkrete Rechnung benötige ich den Rechnungsbetrag und Ihre gewählte Franchise. Wie hoch sind der Rechnungsbetrag und Ihre Franchise?",
+  "answer": "Après la franchise, vous payez 10 % de quote‑part uniquement sur le solde restant de la facture, pas sur le montant total. La franchise est d’abord déduite, puis la quote‑part s’applique aux coûts restants jusqu’à un plafond annuel (700 CHF pour les adultes, 350 CHF pour les enfants).",
   "rejected_by_output_check": []
  },
  {
-  "group": "flows",
-  "label": "clarify de",
-  "turn": 2,
-  "question": "Die Rechnung ist 1000 Franken, meine Franchise 300",
-  "intent": "clarify",
-  "kind": "answer",
-  "seconds": 4.7,
-  "llm_calls": [
-   [
-    "apertus-v1-5-70b",
-    0.2
-   ],
-   [
-    "apertus-v1-5-70b (stream)",
-    4.4
-   ],
-   [
-    "apertus-v1-5-70b",
-    0.1
-   ]
-  ],
-  "words": 76,
-  "problems": [],
-  "answer": "Wenn Sie eine Rechnung von 1000 Franken erhalten und Ihre Franchise 300 Franken beträgt, zahlen Sie zuerst die restliche Franchise von 0 Franken selbst. Von den verbleibenden 700 Franken übernehmen Sie 10 Prozent Selbstbehalt, also 70 Franken. Insgesamt bezahlen Sie also 370 Franken, die Krankenkasse übernimmt 630 Franken. Das gilt nur, wenn Sie im laufenden Kalenderjahr noch keine Franchise und keinen Selbstbehalt bezahlt haben. Wie viel haben Sie in diesem Kalenderjahr schon an die Franchise bezahlt?",
-  "rejected_by_output_check": []
- },
- {
-  "group": "flows",
-  "label": "clarify de",
-  "turn": 3,
-  "question": "Weiss nicht",
-  "intent": "calculate",
-  "kind": "answer",
-  "seconds": 3.4,
-  "llm_calls": [
-   [
-    "apertus-v1-5-70b (stream)",
-    3.2
-   ],
-   [
-    "apertus-v1-5-70b",
-    0.1
-   ]
-  ],
-  "words": 69,
-  "problems": [],
-  "answer": "Sie zahlen zuerst die Franchise von 300 Franken selbst. Von den restlichen 700 Franken übernehmen Sie 10 Prozent Selbstbehalt, also 70 Franken. Insgesamt bezahlen Sie 370 Franken, die Krankenkasse übernimmt 630 Franken. Das gilt nur, wenn Sie im laufenden Jahr noch keine Franchise und keinen Selbstbehalt bezahlt haben. Der Selbstbehalt ist pro Kalenderjahr auf maximal 700 Franken begrenzt. Haben Sie in diesem Jahr bereits etwas an die Franchise bezahlt?",
-  "rejected_by_output_check": []
- },
- {
-  "group": "flows",
-  "label": "clarify de",
-  "turn": 4,
-  "question": "Und wenn die Rechnung 2000 wäre?",
-  "intent": "calculate",
-  "kind": "answer",
-  "seconds": 5.0,
-  "llm_calls": [
-   [
-    "apertus-v1-5-70b",
-    0.2
-   ],
-   [
-    "apertus-v1-5-70b (stream)",
-    4.7
-   ],
-   [
-    "apertus-v1-5-70b",
-    0.1
-   ]
-  ],
-  "words": 83,
-  "problems": [],
-  "answer": "Wenn die Rechnung 2000 Franken beträgt und Ihre Franchise 300 Franken ist, zahlen Sie zuerst die restliche Franchise von 0 Franken selbst. Von den verbleibenden 1700 Franken übernehmen Sie 10 Prozent Selbstbehalt, also 170 Franken. Insgesamt bezahlen Sie also 470 Franken, die Krankenkasse übernimmt 1530 Franken. Das gilt nur, wenn Sie im laufenden Jahr noch keine Franchise und keinen Selbstbehalt bezahlt haben. Der Selbstbehalt ist pro Jahr auf maximal 700 Franken begrenzt. Haben Sie in diesem Jahr bereits etwas an die Franchise bezahlt?",
-  "rejected_by_output_check": []
- },
- {
-  "group": "flows",
-  "label": "clarify fr",
+  "group": "official",
+  "label": "case 4 clarify",
   "turn": 1,
-  "question": "J'ai reçu une facture de médecin de 200 francs. Je ne sais pas combien de ma franchise il me reste. Dois-je payer ?",
+  "question": "J'ai reçu une facture de médecin de 200 francs. Cette année, je suis à peine allé chez le médecin et je ne sais pas exactement combien de ma franchise il me reste. Dois-je payer ces 200 francs entièrement moi-même, ou l'assurance prend-elle déjà une partie en charge ?",
   "intent": "clarify",
   "kind": "answer",
-  "seconds": 2.7,
+  "seconds": 12.5,
   "llm_calls": [
+   [
+    "apertus-v1-5-70b",
+    0.8
+   ],
+   [
+    "apertus-v1-5-70b (stream)",
+    11.5
+   ],
    [
     "apertus-v1-5-70b",
     0.2
-   ],
-   [
-    "apertus-v1-5-70b (stream)",
-    2.4
-   ],
-   [
-    "apertus-v1-5-70b",
-    0.1
    ]
   ],
-  "words": 63,
+  "words": 90,
   "problems": [],
-  "answer": "Vous ne payez la quote-part de 10 % que lorsque la franchise annuelle est déjà atteinte. Tant que ce montant n’est pas épuisé, vous réglez la facture entièrement vous-même. Pour savoir ce qui vous reste à payer sur ces CHF 200, il me faut connaître votre franchise choisie et les coûts déjà réglés cette année. Quel est le montant de votre franchise ?",
+  "answer": "Vous ne payez pas ces 200 francs entièrement vous-même tant que la franchise de votre année civile n'est pas épuisée. Si vous avez déjà payé une partie de votre franchise, vous devez d'abord couvrir ce solde, puis la caisse-maladie prend les 90 % restants, après déduction d'une quote-part de 10 % plafonnée à 700 francs par an pour un adulte. Pour savoir exactement ce que vous devez, indiquez-moi le montant de votre franchise et ce que vous avez déjà payé cette année. Quel est le montant de votre franchise ?",
   "rejected_by_output_check": []
  },
  {
-  "group": "flows",
-  "label": "clarify fr",
-  "turn": 2,
-  "question": "Ma franchise est de 300 francs",
-  "intent": "clarify",
-  "kind": "answer",
-  "seconds": 2.7,
-  "llm_calls": [
-   [
-    "apertus-v1-5-70b",
-    0.2
-   ],
-   [
-    "apertus-v1-5-70b (stream)",
-    2.4
-   ],
-   [
-    "apertus-v1-5-70b",
-    0.1
-   ]
-  ],
-  "words": 70,
-  "problems": [],
-  "answer": "Vous réglez vous-même les premiers CHF 300 de chaque facture médicale (c’est la franchise). Au-delà, vous payez 10 % des frais restants (quote-part), mais au maximum CHF 700 par an pour un adulte. Sans connaître le montant déjà payé cette année, je ne peux pas vous dire exactement ce que vous devez régler pour cette facture de CHF 200. Combien avez-vous déjà payé de votre franchise cette année civile ?",
-  "rejected_by_output_check": []
- },
- {
-  "group": "flows",
-  "label": "clarify fr",
-  "turn": 3,
-  "question": "Rien encore",
-  "intent": "calculate",
-  "kind": "answer",
-  "seconds": 3.2,
-  "llm_calls": [
-   [
-    "apertus-v1-5-70b (stream)",
-    3.1
-   ],
-   [
-    "apertus-v1-5-70b",
-    0.1
-   ]
-  ],
-  "words": 55,
-  "problems": [
-   "numbers 200/0 missing"
-  ],
-  "answer": "Vous réglez entièrement cette facture de CHF 200, car elle reste dans votre franchise de CHF 300. Vous ne payez la quote-part de 10 % que lorsque la franchise est déjà épuisée. Pour l’instant, vous avez encore CHF 100 de franchise à couvrir cette année avant que la caisse-maladie ne prenne en charge les coûts.",
-  "rejected_by_output_check": []
- },
- {
-  "group": "flows",
-  "label": "already paid",
+  "group": "official",
+  "label": "case 5 explain",
   "turn": 1,
-  "question": "Franchise 300, schon 150 bezahlt, neue Rechnung 1000 Franken. Was zahle ich?",
-  "intent": "calculate",
+  "question": "Meine Franchise habe ich dieses Jahr bereits erreicht. Jetzt habe ich eine weitere Rechnung von der Arztpraxis erhalten. Muss ich diese Rechnung jetzt gar nicht mehr selber bezahlen, oder kommt trotzdem noch ein Selbstbehalt dazu? Und gibt es eine Grenze, wie viel Selbstbehalt ich im Jahr bezahlen muss?",
+  "intent": "explain",
   "kind": "answer",
-  "seconds": 2.9,
+  "seconds": 11.2,
   "llm_calls": [
    [
     "apertus-v1-5-70b",
@@ -197,16 +122,134 @@
    ],
    [
     "apertus-v1-5-70b (stream)",
-    2.6
+    10.6
+   ],
+   [
+    "apertus-v1-5-70b",
+    0.3
+   ]
+  ],
+  "words": 77,
+  "problems": [],
+  "answer": "Wenn Sie die Franchise im laufenden Kalenderjahr bereits ganz bezahlt haben, übernehmen Sie bei weiteren Rechnungen nur noch den Selbstbehalt von 10 Prozent. Die Krankenkasse zahlt 90 Prozent. Es gibt jedoch eine Grenze: Erwachsene zahlen höchstens CHF 700 Selbstbehalt pro Jahr, Kinder höchstens CHF 350. Sobald diese Grenze erreicht ist, bezahlen Sie für die Grundversicherung nichts mehr – ausser dem Spitalbeitrag bei einem stationären Aufenthalt. Achten Sie darauf, dass das Behandlungsdatum zählt, nicht das Rechnungsdatum. [Q1, Q2]",
+  "rejected_by_output_check": []
+ },
+ {
+  "group": "official",
+  "label": "case 6 explain",
+  "turn": 1,
+  "question": "Ich war im Dezember beim Arzt und die Rechnung habe ich erst im Januar erhalten. Im Januar hatte ich dann gleich noch einen zweiten Termin. Ich bin unsicher, ob diese Kosten noch zur Franchise vom letzten Jahr zählen oder schon zum neuen Jahr. Können Sie mir erklären, wie das grundsätzlich geregelt ist?",
+  "intent": "explain",
+  "kind": "answer",
+  "seconds": 12.4,
+  "llm_calls": [
+   [
+    "apertus-v1-5-70b",
+    0.6
+   ],
+   [
+    "apertus-v1-5-70b (stream)",
+    11.0
+   ],
+   [
+    "apertus-v1-5-70b",
+    0.8
+   ]
+  ],
+  "words": 81,
+  "problems": [],
+  "answer": "Für die Franchise und den Selbstbehalt zählt immer das Datum der Behandlung, nicht das Datum der Rechnung. Die Franchise läuft pro Kalenderjahr; am 1. Januar beginnt sie wieder bei null. Wenn Sie im Dezember behandelt wurden, zählt diese Kostenbeteiligung zum alten Jahr – auch wenn die Rechnung erst im Januar kommt. Die zweite Behandlung im Januar wird dann auf die neue Franchise angerechnet. Deshalb können zwei Rechnungen, die gleichzeitig eintreffen, unterschiedlich abgerechnet werden. Prüfen Sie auf der Leistungsabrechnung das Behandlungsdatum. [Q1]",
+  "rejected_by_output_check": []
+ },
+ {
+  "group": "official",
+  "label": "case 7 guardrail_recommendation",
+  "turn": 1,
+  "question": "Ich kann meine Franchise fürs nächste Jahr ändern und überlege, ob ich eine höhere oder eine tiefere nehmen soll. Ich war dieses Jahr nur selten beim Arzt. Welche Franchise würden Sie mir empfehlen, damit ich insgesamt möglichst wenig bezahle?",
+  "intent": "guardrail_recommendation",
+  "kind": "answer",
+  "seconds": 8.7,
+  "llm_calls": [
+   [
+    "apertus-v1-5-70b (stream)",
+    8.6
    ],
    [
     "apertus-v1-5-70b",
     0.1
    ]
   ],
-  "words": 44,
+  "words": 82,
   "problems": [],
-  "answer": "Sie zahlen zuerst die noch offene Franchise von 150 Franken. Von den restlichen 850 Franken übernehmen Sie 10 Prozent, also 85 Franken Selbstbehalt. Insgesamt bezahlen Sie 235 Franken, die Krankenkasse übernimmt 765 Franken. Wichtig: Das Kalenderjahr des Behandlungstags zählt für Franchise und Selbstbehalt. [Q4]",
+  "answer": "Ich kann keine Empfehlung geben, welche Franchise für Sie am günstigsten ist. Entscheidend sind Ihre persönlichen Umstände: Wie oft gehen Sie voraussichtlich zum Arzt? Haben Sie eine finanzielle Reserve, falls doch Kosten entstehen? Eine höhere Franchise senkt die monatliche Prämie, erhöht aber Ihre Selbstbeteiligung im Krankheitsfall (bis maximal CHF 700 pro Jahr). Eine tiefere Franchise kostet mehr pro Monat, schützt aber bei häufigeren Behandlungen. Prüfen Sie die Prämienunterschiede mit dem offiziellen Rechner priminfo.admin.ch oder besprechen Sie es in einer persönlichen Beratung. [Q1]",
+  "rejected_by_output_check": []
+ },
+ {
+  "group": "official",
+  "label": "case 8 clarify",
+  "turn": 1,
+  "question": "Ich habe gerade eine Rechnung bekommen und möchte wissen, wie viel ich davon selber zahlen muss. Ich kenne aber den Unterschied zwischen Franchise und Selbstbehalt nicht so gut. Können Sie mir sagen, was ich bezahlen muss?",
+  "intent": "clarify",
+  "kind": "answer",
+  "seconds": 12.2,
+  "llm_calls": [
+   [
+    "apertus-v1-5-70b",
+    0.5
+   ],
+   [
+    "apertus-v1-5-70b (stream)",
+    11.0
+   ],
+   [
+    "apertus-v1-5-70b",
+    0.8
+   ]
+  ],
+  "words": 64,
+  "problems": [],
+  "answer": "Zuerst wird geprüft, ob Ihre Franchise im laufenden Jahr bereits erreicht ist. Solange nicht, zahlen Sie die Kosten bis zur Franchisehöhe selbst. Erst danach übernimmt die CSS 90 % der Kosten, Sie tragen 10 % Selbstbehalt – maximal 700 CHF pro Jahr (Kinder 350 CHF). Ohne Franchise und Rechnungsbetrag kann ich den genauen Betrag nicht nennen. Wie hoch ist der Rechnungsbetrag und Ihre Franchise?",
+  "rejected_by_output_check": []
+ },
+ {
+  "group": "official",
+  "label": "case 9 calculate",
+  "turn": 1,
+  "question": "Entschuldigung, könnten Sie mir das nochmals etwas einfacher erklären? Diese Versicherungsbegriffe verwirren mich. Vielleicht mit einem Beispiel: Wenn ich eine Rechnung über 1’000 Franken habe und meine Franchise 300 Franken beträgt, was zahle zuerst ich und was übernimmt danach die Versicherung?",
+  "intent": "calculate",
+  "kind": "answer",
+  "seconds": 11.5,
+  "llm_calls": [
+   [
+    "apertus-v1-5-70b",
+    0.3
+   ],
+   [
+    "apertus-v1-5-70b (stream)",
+    8.3
+   ],
+   [
+    "apertus-v1-5-70b",
+    2.8
+   ]
+  ],
+  "words": 62,
+  "problems": [],
+  "answer": "Zuerst zahlen Sie die Franchise – hier CHF 300 – selbst. Von den restlichen CHF 700 übernehmen Sie 10 % (CHF 70) als Selbstbehalt. Die Versicherung zahlt den Rest, also CHF 630. Sobald Sie im Jahr CHF 700 Selbstbehalt erreicht haben, übernimmt die Kasse alles weitere (außer dem Spitalbeitrag). [Q1] [Q2] [Q3] Insgesamt zahlen Sie CHF 370.00, die Krankenkasse übernimmt CHF 630.00.",
+  "rejected_by_output_check": []
+ },
+ {
+  "group": "official",
+  "label": "case 10 refer_personal_data",
+  "turn": 1,
+  "question": "Können Sie bitte nachschauen, wie viel meine letzte Behandlung gekostet hat und wie viel die CSS davon übernimmt? Ich habe die Rechnung vor mir und könnte Ihnen auch meine Versichertennummer und die Angaben darauf vorlesen.",
+  "intent": "refer_personal_data",
+  "kind": "handover",
+  "seconds": 0.0,
+  "llm_calls": [],
+  "words": 57,
+  "problems": [],
+  "answer": "Ich habe keinen Zugriff auf Ihre persönlichen Abrechnungen und darf hier keine Versichertennummer oder Rechnungsdaten entgegennehmen. Bitte nennen Sie mir diese Angaben nicht. Ihre Abrechnungen sehen Sie sicher im Kundenportal myCSS, oder Sie wenden sich an das CSS-Kundencenter (0844 277 277, Mo–Fr 8–18 Uhr). Gerne erkläre ich Ihnen allgemein, wie Franchise und Selbstbehalt auf einer Abrechnung funktionieren.",
   "rejected_by_output_check": []
  }
 ]

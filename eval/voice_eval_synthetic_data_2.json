@@ -1,0 +1,66 @@
+{
+ "backend": "elevenlabs",
+ "model": "apertus-v1-5-70b",
+ "results": [
+  {
+   "file": "Voice 1.mp3",
+   "asr_language": "deu",
+   "transcript": "Grüezi. Ich habe vielleicht zum ersten Mal selber Datentechnik müsse zahle und hätte gern es ganz verstand, wie das lauft. Mini Versicherung statt öppis vor Franchise und Selbsthalt. Kenne Sie mir die einfach erkläre, was der Unterschied isch?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Grüezi. Ihre Franchise ist der Betrag, den Sie pro Jahr zuerst selbst bezahlen – bei Erwachsenen mindestens 300 Franken, bis maximal 2500 Franken. Erst wenn Sie diesen Betrag erreicht haben, übernimmt die Kasse die Kosten. Der Selbstbehalt kommt erst danach: Sie bezahlen 10 Prozent von den Kosten, die über der Franchise liegen, bis maximal 700 Franken pro Jahr (für Erwachsene). Kurz gesagt: Zuerst Franchise, dann 10 % Selbstbehalt bis zum Jahresmaximum. Beide zählen pro Kalenderjahr, nicht nach Rechnungsdatum. [Q5] [Q4] Möchten Sie ein konkretes Beispiel mit Zahlen?",
+   "words": 87,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://om-kv.ch/",
+    "https://om-kv.ch/angebot",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64"
+   ],
+   "asr_seconds": 1.5,
+   "total_seconds": 9.8,
+   "heard": -1.0,
+   "problems": []
+  },
+  {
+   "file": "Voice 2.mp3",
+   "asr_language": "deu",
+   "transcript": "Grüezi. Ich ha da vielleicht zum erste Mal selber Datenträchnik müsse zahle und hätt gern es ganz verstand, wie das lauft. Mini Versichering staat öppis vo Franchise und Söibschthalt. Könne Sie mir de eifach erkläre, was der Unterschied isch?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Grüezi. Franchise und Selbstbehalt sind Ihre Kostenbeteiligung an medizinische Leistungen. Die Franchise ist ein fester Betrag pro Jahr (300 bis 2500 CHF), den Sie zuerst selbst bezahlen, bevor die Kasse etwas übernimmt. Der Selbstbehalt ist 10 % der Kosten über der Franchise, maximal 700 CHF für Erwachsene pro Jahr. Sobald die Franchise erreicht ist, zahlen Sie nur noch den Selbstbehalt. Beide zählen pro Kalenderjahr, nicht nach Rechnungsdatum. [Q1] [Q5] Möchten Sie ein konkretes Beispiel mit Zahlen?",
+   "words": 76,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://om-kv.ch/",
+    "https://om-kv.ch/angebot",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/versicherungstipps/selbstbehalt-reduzieren.html",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64"
+   ],
+   "asr_seconds": 1.7,
+   "total_seconds": 9.2,
+   "heard": -1.0,
+   "problems": []
+  },
+  {
+   "file": "Voice 3.mp3",
+   "asr_language": "deu",
+   "transcript": "Grüezi. Ich hatte vielleicht zum ersten Mal selber Arztrechnung müssen zahlen und hätte gern erst ganz verstanden, wie das läuft. Meine Versicherung steht etwas vor Franchise und Selbstbehalt. Können Sie mir die einfach erklären, was der Unterschied ist?",
+   "intent": "explain",
+   "answer_lang": "de",
+   "answer": "Grüezi. Franchise ist der Betrag, den Sie jedes Jahr selbst bezahlen, bevor die Krankenkasse etwas übernimmt – bis zu CHF 2500, je nach Wahl. Selbstbehalt ist der Anteil von 10 % an den Kosten, den Sie nach Ausschöpfen der Franchise tragen, maximal CHF 700 pro Jahr für Erwachsene. Kurz: Zuerst zahlen Sie die Franchise, danach übernehmen Sie 10 % der Kosten bis zur Grenze. Ihre Leistungsabrechnung zeigt, welches Datum zählt und wie viel Sie bereits bezahlt haben. [Q1] [Q4] [Q5] Möchten Sie ein konkretes Beispiel mit Ihrer Franchise und einem Rechnungsbetrag?",
+   "words": 91,
+   "sources": [
+    "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de#art_103",
+    "https://www.css.ch/de/privatkunden/richtig-versichert/gut-zu-wissen/versicherungstipps/selbstbehalt-reduzieren.html",
+    "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de#art_64",
+    "https://www.priminfo.admin.ch/de/versicherungen/grundversicherung",
+    "https://www.priminfo.admin.ch/de/versicherungen/infos"
+   ],
+   "asr_seconds": 1.5,
+   "total_seconds": 13.2,
+   "heard": -1.0,
+   "problems": []
+  }
+ ]
+}
