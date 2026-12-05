@@ -65,6 +65,19 @@ def _calc_panel(c: CostSplit, w: dict) -> Branch:
                   [f"{w['pay']} CHF {chf(c.patient_total)}", f"{w['ins']} CHF {chf(c.insurer_total)}"])
 
 
+# A calculation card is drawn from calculator.py; the model's own version (any title) is dropped.
+CALC_TITLE = re.compile(r"calc|rechn|bill|beispiel|example|factur|fattur|esempio|exemple|beispiel|kosten\s*\w*\s*split|total", re.I)
+
+
+def _split_points(points: list[str]) -> list[str]:
+    """Long model points become several short ones at commas/semicolons, so nothing is ever cut."""
+    out: list[str] = []
+    for p in points:
+        parts = [x.strip() for x in re.split(r"[;,]\s+(?![^()]*\))", p) if x.strip()] if len(p) > 44 else [p]
+        out.extend(parts)
+    return out[:6]
+
+
 def _first_sentence(text: str, n: int = 60) -> str:
     t = re.sub(r"[*_#>`]|\[\d+\]", "", text or "").strip()
     t = re.split(r"(?<=[.!?])\s", t, maxsplit=1)[0]
@@ -106,9 +119,10 @@ def summarize(transcript: Transcript, lang: str, chat=None) -> Visual | None:
     panels: list[Branch] = []
     if chat is not None:
         try:
-            v = parse_visual(chat(summary_prompt(turns, lang, min(room, max(2, n_q)), calc is not None)))
+            v = parse_visual(chat(summary_prompt(turns, lang, min(room, max(2, n_q)), calc is not None)), 160)
             if v:
-                panels = v.branches[:room]
+                panels = [Branch(b.icon, b.title, _split_points(b.points)) for b in v.branches
+                          if not (calc and CALC_TITLE.search(b.title))][:room]
         except Exception:
             panels = []
     if not panels:  # each question a panel: what it was, and the first sentence of the answer

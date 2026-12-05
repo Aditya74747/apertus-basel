@@ -183,3 +183,19 @@ def test_sketchnote_shows_the_penguin_and_stays_an_explainer():
     ET.fromstring(svg)
     assert "Claus explains" in svg and "not an official CSS document" in svg
     assert "Claus" not in to_svg(static_visual("explain", "en"), lang="en")
+
+
+def test_summary_never_cuts_points_and_keeps_one_calculation_card():
+    from css_voicebot.calculator import split_bill
+    from css_voicebot.summary import Transcript, summarize
+
+    t = Transcript()
+    t.add("q1", "a1", "explain", "en", None)
+    t.add("q2", "a2", "calculate", "en", split_bill(1000, 300))
+    raw = ('{"title": "x", "center_icon": "idea", "center": "y", "branches": ['
+           '{"icon": "percent", "title": "Co-payment", "points": ["10% of costs exceeding deductible, max CHF 700 adults, CHF 350 children"]},'
+           '{"icon": "calculator", "title": "Calculation Example", "points": ["total CHF 370"]}]}')
+    v = summarize(t, "en", chat=lambda m: raw)
+    titles = [b.title for b in v.branches]
+    assert "Calculation Example" not in titles and titles[-1].startswith("Your bill")
+    assert "CHF 350 children" in v.branches[0].points

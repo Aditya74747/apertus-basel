@@ -81,7 +81,7 @@ def visual_prompt(question: str, sources_text: str, lang: str, calc_lines: list[
     )}]
 
 
-def parse_visual(raw: str) -> Visual | None:
+def parse_visual(raw: str, max_point: int = 66) -> Visual | None:
     """Validate the model's JSON; None if unusable (then a deterministic picture is used)."""
     m = re.search(r"\{.*\}", raw or "", re.S)
     if not m:
@@ -89,7 +89,7 @@ def parse_visual(raw: str) -> Visual | None:
     try:
         d = json.loads(m.group(0))
         branches = [Branch(ICONS.get(str(b.get("icon", "")).strip().lower(), "💡"), _cut(str(b["title"]), 26),
-                           [_cut(str(p), 66) for p in (b.get("points") or [])[:3] if str(p).strip()])
+                           [_cut(str(p), max_point) for p in (b.get("points") or [])[:3] if str(p).strip()])
                     for b in d["branches"][:4] if str(b.get("title", "")).strip()]
         if len(branches) < 2:
             return None
@@ -376,7 +376,7 @@ def _point_lines(p: str) -> list[str]:
 
 def _panel_height(b: Branch) -> int:
     head = max(96, 34 * len(_wrap(b.title, P_TITLE_WRAP)[:2]) + 40)
-    pts = sum(P_PT_LH * len(_point_lines(p)) + 6 for p in b.points[:3])
+    pts = sum(P_PT_LH * len(_point_lines(p)) + 6 for p in b.points[:6])
     return 22 + head + pts + 18
 
 
@@ -405,7 +405,7 @@ def _panel(i: int, b: Branch, x: float, y: float, w: float, h: float, rnd: rando
     out.append(f'<path d="M{x + 124} {ty + 34 * (len(hl) - 1) + 12} q{ul / 2:.0f} -6 {ul:.0f} 0" stroke="{BLUE}" '
                'stroke-width="4" fill="none" stroke-linecap="round" opacity="0.55"/>')
     py = y + 22 + max(96, 34 * len(hl) + 40) + 26
-    for p in b.points[:3]:
+    for p in b.points[:6]:
         for k, line in enumerate(_point_lines(p)):
             dot = (f'<circle cx="{x + 30}" cy="{py - 8}" r="5" fill="{BLUE}"/>' if k == 0 else "")
             out.append(dot + f'<text x="{x + 46}" y="{py}" font-family="{SANS}" font-size="{P_PT_PX}" '
