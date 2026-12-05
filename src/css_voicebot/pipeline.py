@@ -155,8 +155,10 @@ STYLE = (
     "Fettdruck, keine Zeile, die mit einem Begriff und einem Doppelpunkt beginnt (nicht «Franchise: …»). "
     "Keine Floskeln wie «Gerne erkläre ich Ihnen». Widersprich dir nicht. Höchstens 70 Wörter und 4 Sätze: nur "
     "die Frage, die gestellt wurde, nicht die ganze Preisliste und nicht Hausarzt, HMO oder Telmed, ausser die "
-    "Person fragt danach. Ein Satz aus dem Alltag und am Schluss eine kurze Frage. Nur Rechenschritte dürfen "
-    "eine kurze Liste sein. "
+    "Person fragt danach. Ein Satz aus dem Alltag und am Schluss eine kurze Frage. Die Person hat keinen Namen "
+    "genannt, ausser er steht wörtlich in der Frage: erfinde keinen Vornamen und sprich sie nie so an. "
+    "Claris und Claus sind die Pinguine, nicht die Person. Clarice, Claire und Clara gibt es nicht. "
+    "Nur Rechenschritte dürfen eine kurze Liste sein. "
     "Quellen: Die Quellen werden unter der Antwort separat angezeigt. Nenne deshalb im Text keine Gesetzesartikel, "
     "keine Quellennamen und keine Formulierungen wie «laut Quelle»; setze nur die Marke [Q1] unauffällig ans "
     "Satzende (sie wird ausgeblendet). Sprich von «der Krankenkasse», nicht von «wir»: du sagst keine Leistungen "
@@ -833,6 +835,26 @@ def _fit(answer: Answer, text: str, chat: dict) -> str:
     return kids_trim(text, 60) if chat.get("kids") else speak_trim(text)
 
 
+def drop_invented_name(text: str, question: str) -> str:
+    """The model once greeted the person as "Clarice". A name is used only if they wrote it themselves."""
+    folded = question.casefold()
+
+    def greeting(match: re.Match) -> str:
+        return match.group(0) if match.group(1).casefold() in folded else ""
+
+    text = re.sub(
+        r"^(?:Hallo|Hoi|Grüezi|Gruezi|Bonjour|Salut|Ciao|Buongiorno|Hello|Hi)\s+"
+        r"([A-ZÄÖÜÉÈ][\w'’-]{1,30})[,!]?\s*",
+        greeting, text, count=1,
+    )
+    text = re.sub(
+        r"\b(?:Clarice|Claire|Clara)\b",
+        lambda match: match.group(0) if match.group(0).casefold() in folded else "",
+        text,
+    )
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
+
+
 def _keep_sentences(text: str, limit: int) -> str:
     if len(text.split()) <= limit + 8:
         return text
@@ -928,6 +950,7 @@ def with_totals(text: str, calc: CostSplit | None, lang: str) -> str:
 
 
 def _finalize(a: Answer, text: str) -> None:
+    text = drop_invented_name(text, a.question)
     text = with_totals(insurer_voice(text, a.lang), None if a.bill else a.calculation, a.lang)
     # The model sometimes shortens the federal comparison site to "priminfo.ch", which is not an official domain.
     text = re.sub(r"(?<![\w.])priminfo\.ch\b", "priminfo.admin.ch", text)
