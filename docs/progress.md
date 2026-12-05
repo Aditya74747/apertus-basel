@@ -544,3 +544,11 @@ when CUDA DLLs are missing.
 - Full screen now opens the same chat, bigger (it used to jump into the voice picker, so the chat seemed gone). Voice mode stays in the "…" menu and on the welcome screen.
 - The penguin no longer shows "Zzz…" right after an answer (dozes after 20 s before any question, 90 s after an answer).
 - Tested in Chromium: full screen, a second question answered, exit works, no console errors.
+
+### 2026-12-05 · Jiaqi + Claude · Dial mode as a fluent conversation
+- Jiaqi's test: in Italian dial mode, a spoken "I'm injured, how could I recover?" got the flat refusal, which pointed to "the questions below" that dial mode does not show.
+- Injury, accident and recovery questions are now related (warm answer): get well soon, the doctor decides on treatment, CSS medical line, accident cover via the employer (≥ 8 h/week) or the health insurer, physio on prescription. Asking for a drug or diagnosis still gets the medical refusal (`guardrails.RECOVERY`, NAHE prompt, answer-check example, `INTENT_RULES["related"]`).
+- The off-topic reply no longer says "try one of the questions below"; it names an example question instead.
+- Dial mode shows two follow-up questions under the caption (tap to ask) and the voice offers one ("You could also ask me: …") unless the answer already ends with a question.
+- Transcripts are tidied (`asr.tidy`): Chinese punctuation (。，) becomes Western, stray CJK filler characters in a Latin sentence and "uh/äh" fillers are dropped.
+- Tests 306 pass, intents 10/10. Live answers to check on the Mac (needs the key).

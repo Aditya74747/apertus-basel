@@ -306,3 +306,12 @@ def test_whatif_uses_the_calculator_and_rejects_odd_values():
     r = c.get("/api/whatif", params={"cost": 5000, "franchise": 0, "person": "child"}).json()
     assert r["patient_total"] == 350
     assert c.get("/api/whatif", params={"cost": 100, "franchise": 777}).status_code == 400
+
+
+def test_transcript_tidy_removes_chinese_punctuation_and_fillers():
+    from css_voicebot.asr import tidy
+    raw = "Hi，Klaus。Uh，I'm injured。No good啊。How could I recover from my injur——injury? "
+    assert tidy(raw) == "Hi, Klaus. I'm injured. No good. How could I recover from my injur – injury?"
+    assert tidy("1.000 Franken, was zahle ich?") == "1.000 Franken, was zahle ich?"
+    assert tidy("um 10 Uhr") == "Um 10 Uhr"
+    assert tidy("我的保险费是多少？") == "我的保险费是多少?"

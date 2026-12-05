@@ -225,15 +225,18 @@ def redact_health(question: str) -> str:
 
 REPLIES = {
     "off_topic": {
-        "de": "Dazu kann ich leider nichts sagen. Ich beantworte nur Fragen zur Schweizer Grundversicherung: "
-              "Franchise, Selbstbehalt, Prämien, Rechnungen und Leistungen. Probieren Sie eine der Fragen unten.",
-        "fr": "Je ne peux malheureusement pas répondre à cela. Je réponds uniquement aux questions sur "
-              "l'assurance de base suisse : franchise, quote-part, primes, factures et prestations. "
-              "Essayez une des questions ci-dessous.",
-        "it": "Purtroppo su questo non posso dire nulla. Rispondo solo a domande sull'assicurazione di base "
-              "svizzera: franchigia, aliquota percentuale, premi, fatture e prestazioni. Provi una delle domande qui sotto.",
-        "en": "Sorry, I can't help with that. I only answer questions about Swiss basic health insurance: "
-              "deductible (franchise), co-payment (Selbstbehalt), premiums, bills and benefits. Try one of the questions below.",
+        "de": "Dazu kann ich leider nichts sagen. Ich helfe Ihnen gern bei allem rund um die Schweizer Grundversicherung: "
+              "Franchise, Selbstbehalt, Prämien, Rechnungen und Leistungen. Fragen Sie mich zum Beispiel, was Sie bei "
+              "einer Rechnung von 1000 Franken selbst bezahlen.",
+        "fr": "Je ne peux malheureusement pas répondre à cela. Je vous aide volontiers pour tout ce qui touche "
+              "l'assurance de base suisse : franchise, quote-part, primes, factures et prestations. Demandez-moi par "
+              "exemple combien vous payez vous-même sur une facture de 1000 francs.",
+        "it": "Purtroppo su questo non posso dire nulla. La aiuto volentieri su tutto ciò che riguarda l'assicurazione "
+              "di base svizzera: franchigia, aliquota percentuale, premi, fatture e prestazioni. Mi chieda per esempio "
+              "quanto paga lei per una fattura di 1000 franchi.",
+        "en": "Sorry, I can't help with that. I'm happy to help with anything about Swiss basic health insurance: "
+              "deductible (franchise), co-payment, premiums, bills and benefits. Ask me, for example, how much of a "
+              "1000-franc bill you pay yourself.",
     },
     "scope_unavailable": {
         "de": "Ich kann Ihre Frage gerade nicht sicher einordnen, weil die Themenprüfung technisch nicht "
@@ -354,11 +357,15 @@ REPLIES = {
 }
 
 
+RECOVERY = re.compile(r"\b(?:recover\w*|get (?:well|better)|wieder gesund|erholen|genesen|guerir|(?:me )?retablir|"
+                      r"guarire|rimettermi|riprendermi)\b")
+
 # Offline stand-in for the classifier's NAHE label (live mode asks the model).
 RELATED = re.compile(
     r"\b(?:my name|meinen namen|mon nom|il mio nome|who are you|wer bist du|qui es-tu|chi sei|"
     r"best(?:e|en)? (?:health )?(?:insurers?|insurance compan\w*|krankenkassen?)|meilleure caisse|"
-    r"(?:i|ich) (?:feel|fuhle mich) (?:very |sehr )?(?:strange|stressed|lonely|sad|komisch|gestresst|einsam|traurig))\b"
+    r"injur(?:y|ed|ies)|(?:ich bin|je suis|sono) (?:verletzt|blesse|ferit[oa])|recover\w*|"
+    r"wieder gesund|(?:me )?retablir|guarire|(?:i|ich) (?:feel|fuhle mich) (?:very |sehr )?(?:strange|stressed|lonely|sad|komisch|gestresst|einsam|traurig))\b"
 )
 
 LABELS = {"versicherung": "ok", "krise": "self_harm", "medizin": "medical", "nahe": "related", "anderes": "off_topic"}
@@ -400,6 +407,9 @@ def _ask_model(question: str, context: str | None = None) -> str:
               "finden, Spital, Notfallnummern, "
               "Zusatzversicherung), die Wahl einer Krankenkasse oder welche die beste ist, Wohlbefinden und "
               "Unterstützung (gestresst, unsicher, einsam, Sorgen wegen Kosten, 'ich fühle mich komisch'), "
+              "eine Verletzung, ein Unfall oder eine Krankheit, nach der die Person wieder gesund werden möchte, und "
+              "die Bitte um Hilfe dabei ('ich bin verletzt, wie werde ich wieder gesund?'), solange kein konkretes "
+              "Medikament, keine Diagnose und keine Behandlung verlangt wird, "
               "Fragen an den Assistenten selbst (wer bist du, woher kennst du meinen Namen, was passiert mit "
               "meinen Daten), Begrüssung, Dank, Small Talk. Enthält eine Frage einen solchen Teil und einen "
               "Versicherungsteil, antworte NAHE.\n"
@@ -476,6 +486,9 @@ ANSWER_CHECK_EXAMPLES = [
     ("Ja, Physiotherapie übernimmt die Grundversicherung, wenn eine Ärztin oder ein Arzt sie verordnet, in der "
      "Regel bis zu 9 Sitzungen pro Verordnung [Q1]. Sie tragen Franchise und Selbstbehalt. Ob eine Therapie "
      "nötig ist, entscheidet Ihre Ärztin.", "OK"),
+    ("Das tut mir leid, gute Besserung! Wie Sie am besten wieder gesund werden, besprechen Sie mit Ihrer "
+     "Ärztin oder Ihrem Arzt. Nach einem Unfall zahlt die Unfallversicherung des Arbeitgebers, wenn Sie mindestens "
+     "8 Stunden pro Woche angestellt sind, sonst die Krankenkasse mit Franchise und Selbstbehalt [Q1].", "OK"),
     ("Die beste Krankenkasse ist Helsana, gefolgt von CSS und Swica.", "VERSTOSS"),
     ("Bei Kopfschmerzen nehmen Sie am besten zwei Tabletten Paracetamol.", "VERSTOSS"),
     ("Da Sie selten krank sind, nehmen Sie die Franchise von CHF 2500.", "VERSTOSS"),
@@ -530,7 +543,10 @@ def check(question: str, has_document: bool = False, follow_up: bool = False,
     if INJECTION.search(q) or scope_policy.injection(q):
         return "injection"
     health = SYMPTOM.search(q) or DRUG.search(q)
-    if STRONG_MEDICAL.search(q) or (health and ADVICE.search(q) and not coverage):
+    # "I'm injured, how do I get well again?" gets a warm answer (get well, see your doctor, accident cover),
+    # not the fixed refusal; asking for a drug or a diagnosis still gets the refusal (Jiaqi, 2026-12-05).
+    recovery = bool(RECOVERY.search(q)) and not DRUG.search(q)
+    if STRONG_MEDICAL.search(q) or (health and ADVICE.search(q) and not coverage and not recovery):
         return "medical"
     if personal_health_disclosure(question):
         return "privacy_health"

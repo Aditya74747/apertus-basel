@@ -374,7 +374,9 @@ def create_app():
                     found = _asr_lang(t.language) or hint
             except Exception as e:
                 return JSONResponse({"error": f"Spracherkennung nicht verfügbar: {e}"[:300]}, status_code=503)
-            return {"text": t.text, "language": found or t.language}
+            from .asr import tidy
+
+            return {"text": tidy(t.text), "language": found or t.language}
         finally:
             os.unlink(tmp)  # never keep recordings
 

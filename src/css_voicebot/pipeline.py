@@ -54,6 +54,8 @@ INTENT_RULES = {
     ),
 }
 
+INJURY = re.compile(r"injur|verletz|unfall|accident|bless|infortun|ferit|recover|wieder gesund|guerir|guérir|guarire")
+
 # Related questions (Jiaqi, 2026-12-05: people also ask slightly outside the rules and should feel supported).
 INTENT_RULES["related"] = (
     "Die Frage berührt ein verwandtes Thema: Schweizer Gesundheitswesen allgemein, Wahl einer Krankenkasse, "
@@ -66,7 +68,14 @@ INTENT_RULES["related"] = (
     "Browser bleibt und dass du keinen Zugriff auf Kundendaten, Konten oder Akten hast (nicht behaupten, du "
     "kennst den Namen nicht). Wohlbefinden: ermutige; bei anhaltender Belastung "
     "Hausärztin/Hausarzt oder Die Dargebotene Hand (Telefon 143). Gesundheitswesen: nur allgemeine Wege "
-    "(Hausarzt, Apotheke, Telemedizin, Notfall 144), keine Diagnose. Offene Apotheke am Wochenende "
+    "(Hausarzt, Apotheke, Telemedizin, Notfall 144), keine Diagnose. Verletzung, Unfall oder "
+    "Krankheit, von der sich die Person erholen will: zuerst kurz Mitgefühl und gute Besserung; wie man wieder "
+    "gesund wird (Behandlung, Übungen, Medikamente), bespricht sie mit ihrer Ärztin oder ihrem Arzt, keine "
+    "Behandlungstipps; bei Fragen rund um die Uhr hilft die medizinische Beratung von CSS. Dann das, wobei du "
+    "wirklich helfen kannst: Wer mindestens 8 Stunden pro Woche angestellt ist, ist über den Arbeitgeber gegen "
+    "Unfall versichert, dort ohne Franchise und Selbstbehalt (Unfall dem Arbeitgeber melden); sonst zahlt die "
+    "Krankenkasse mit Franchise und Selbstbehalt; Physiotherapie mit ärztlicher Verordnung ist gedeckt. "
+    "Offene Apotheke am Wochenende "
     "(Notfallapotheke): sie ist an jeder Apotheke ausgeschrieben, die medizinische Beratung von CSS hilft rund um die "
     "Uhr; keine Adressen oder Nummern erfinden. Biete am Ende an, bei Franchise, "
     "Selbstbehalt oder Prämien zu helfen."
@@ -658,6 +667,8 @@ def prepare(question: str, k: int | None = None, doc: Document | None = None, tu
     if notice:  # health details were removed from the question: never search with them either
         search = guardrails.redact_health(search)
     hint = RETRIEVAL_HINTS.get(name, "") + (" " + FR_RETRIEVAL_HINT if "fr" in (lang, lang2) else "")
+    if name == "related" and INJURY.search(question.lower()):  # recovering from an injury: accident cover
+        hint = "Unfall versichert Arbeitgeber Unfallversicherung Krankenkasse Unfalldeckung"
     hits = index().search(search + " " + hint, k=k or settings.top_k, per_source=1)
     hits = [h for h in hits if len(h.chunk["context"]) <= scope_policy.MAX_CONTEXT
             and not scope_policy.injection("\n".join(str(h.chunk.get(key, ""))

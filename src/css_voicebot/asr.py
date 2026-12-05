@@ -11,6 +11,7 @@ converted to CTranslate2 format) and compare word error rates per dialect on dat
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -107,3 +108,25 @@ def _elevenlabs(audio: str | Path, language: str | None) -> Transcript:
     r.raise_for_status()
     j = r.json()
     return Transcript(j.get("text", "").strip(), j.get("language_code", ""), j.get("language_probability", 0.0))
+
+
+# Speech recognition sometimes writes a European-language sentence with Chinese punctuation and stray filler
+# characters ("Hi，Klaus。no good啊", seen on Jiaqi's Mac, 2026-12-05). Tidy that before it is shown or routed.
+_CJK_PUNCT = str.maketrans({"。": ". ", "，": ", ", "、": ", ", "？": "? ", "！": "! ", "：": ": ", "；": "; ",
+                            "（": " (", "）": ") ", "「": '"', "」": '"', "“": '"', "”": '"'})
+_CJK = re.compile(r"[぀-ヿ㐀-鿿가-힯]")
+_FILLER = re.compile(r"(?i)(?<![\w'])(?:uh+|uhm+|ähm?|euh|ehm|erm)(?![\w'])[,.]?\s*")
+
+
+def tidy(text: str) -> str:
+    """Western punctuation, no stray CJK characters in a Latin-script sentence, no 'uh'/'äh' fillers."""
+    t = text.translate(_CJK_PUNCT).replace("——", " – ").replace("……", "…")
+    latin = len(re.findall(r"[A-Za-zÀ-ÿ]", t))
+    if latin and latin >= 4 * len(_CJK.findall(t)):
+        t = _CJK.sub("", t)
+    t = _FILLER.sub("", t)
+    t = re.sub(r"\.{3,}|…", "… ", t)
+    t = re.sub(r"\s+([,.?!:;…])", r"\1", t)
+    t = re.sub(r"([,.?!;])(?:\s*[,.;])+", r"\1", t)
+    t = re.sub(r"\s{2,}", " ", t).strip()
+    return t[:1].upper() + t[1:] if t else t
