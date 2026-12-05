@@ -222,6 +222,25 @@
   .coin { position:absolute; left:0; top:0; width:20px; height:20px; border-radius:50%; pointer-events:none;
           background:radial-gradient(circle at 35% 30%,#fff3b0 0 18%,#ffd34d 40%,#e0a800 100%); box-shadow:inset 0 -2px 0 rgba(0,0,0,.15),0 2px 4px rgba(0,0,0,.18);
           font:700 8px/20px system-ui,sans-serif; color:#8a6200; text-align:center; }
+  /* What-if year slider: drag the year's medical costs and watch the split change. Costs only (no premiums),
+     so it shows how the rules work and never which franchise is "better". Numbers from /api/whatif. */
+  .wi { margin:10px 0 4px; border:1.5px solid #bfe3f4; border-radius:14px; padding:12px; background:linear-gradient(180deg,#fff,#f3fbfe); }
+  .wi h4 { margin:0 0 8px; font-size:15px; }
+  .wi .lab { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin:6px 0 2px; }
+  .wi .lab b { color:var(--ink); font-size:16px; font-variant-numeric:tabular-nums; }
+  .wi input[type=range] { width:100%; accent-color:#00A5DF; height:28px; }
+  .wi .frs { display:flex; flex-wrap:wrap; gap:4px; margin:2px 0 6px; }
+  .wi .frs button { border:1px solid #cfe3ef; background:#fff; border-radius:14px; padding:4px 9px; font:inherit; font-size:12.5px; cursor:pointer; color:var(--ink); }
+  .wi .frs button[aria-pressed=true] { background:#00A5DF; border-color:#00A5DF; color:#fff; }
+  .wi .bar { margin:8px 0 4px; }
+  .wi .bar span { transition:width .25s ease; }
+  .wi .out { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px; }
+  .wi .out div { background:#fff; border:1px solid var(--line); border-radius:10px; padding:6px 8px; font-size:12px; color:var(--muted); }
+  .wi .out b { display:block; font-size:17px; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .wi .cap { font-size:12.5px; color:#0a7a4f; min-height:1.2em; margin-top:6px; }
+  .wi .note { font-size:11.5px; color:var(--muted); margin-top:4px; }
+  .wiopen { margin-top:8px; border:1px dashed #00A5DF; background:#f3fbfe; color:#0077b6; border-radius:14px; padding:6px 12px; font:inherit; font-size:13.5px; cursor:pointer; }
+  .wiopen:hover { background:#e3f4fc; }
   .calc { margin:10px 0 4px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; }
   .bar { display:flex; height:14px; border-radius:7px; overflow:hidden; background:#eef1f5; }
   .bar span { display:block; height:100%; }
@@ -336,6 +355,7 @@
 <div class="menu" id="menu" role="menu">
   <button type="button" role="menuitemcheckbox" id="autoread" aria-checked="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg><span data-t="autoRead"></span><span class="sw" aria-hidden="true"></span></button>
   <button type="button" role="menuitemcheckbox" id="kidsItem" aria-checked="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M9 12h.01M15 12h.01M9.5 16a3.5 3.5 0 0 0 5 0M7 7l-2-3M17 7l2-3"/></svg><span data-t="kidsMode"></span><span class="sw" aria-hidden="true"></span></button>
+  <button type="button" role="menuitem" id="whatIfItem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16M4 6h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="7" cy="18" r="2" fill="#fff"/></svg><span data-t="whatIf"></span></button>
   <button type="button" role="menuitem" id="new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span data-t="newChat"></span></button>
   <button type="button" role="menuitem" id="finishItem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 18.5 12 15.6 7 18.5l1.4-5.7L4 9l5.8-.7z"/></svg><span data-t="finish"></span></button>
   <button type="button" role="menuitem" id="voiceItem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></svg><span data-t="voiceMode"></span></button>
@@ -479,7 +499,7 @@ const langPicked = () => sessionStorage.getItem("claris-lang-picked") === "1";
 const TXT = {
   de: { title:"Claris", subtitle:"Ihr Pinguin für Franchise & Selbstbehalt", newChat:"Neues Gespräch", close:"Schliessen",
         notice:"Allgemeine Infos mit Quellen, keine Beratung. Bitte keine persönlichen Daten nennen, nichts wird gespeichert.",
-        placeholder:"Nachricht", kidsMode:"Kindermodus 🐧", kidsHint:"Einfache Wörter und verspielte Pinguine, für Kinder und Teens", helloKids:"Hallo{name}! Ich bin **Claris** 🐧 Ich erkläre dir ganz einfach, wie Krankenversicherung funktioniert. Frag mich einfach!", hiKids:{claris:"Hallo{name}! Ich bin Claris. Ich bin da, damit du dich gut fühlst. Frag mich alles zur Krankenversicherung, ich erkläre es dir ganz einfach!", claus:"Hoi{name}! Ich bin Claus. Ich bin da, damit du dich gut fühlst. Frag mich, ich erkläre dir alles ganz einfach!"}, mic:"Gedrückt halten zum Sprechen, tippen für freihändig", send:"Senden", recDel:"Aufnahme löschen", recSend:"Aufnahme senden", slideCancel:"‹ Zum Abbrechen wischen", lockUp:"Nach oben: freihändig", locked:"Ich höre zu. Tippen Sie auf Senden, wenn Sie fertig sind.", recShort:"Zum Sprechen gedrückt halten, oder kurz tippen für freihändig.", recGone:"Aufnahme gelöscht.", soundOn:"Ton an: Antworten werden vorgelesen", soundOff:"Ton aus: nur Text", pickSay:"Mit wem möchten Sie sprechen? Tippen Sie auf Claris für eine weibliche Stimme oder auf Claus für eine männliche Stimme.", callHow:"Tippen Sie auf den blauen Knopf und stellen Sie Ihre Frage. Wenn Sie eine Pause machen, antworte ich.",
+        whatIf:"Was wäre, wenn …?", whatIfOpen:"🎚️ Was wäre, wenn das Jahr mehr kostet?", whatIfTitle:"Was wäre, wenn …", whatIfCosts:"Arztkosten im ganzen Jahr", whatIfFr:"Franchise", whatIfYou:"Sie zahlen", whatIfIns:"Krankenkasse", whatIfCap:"Obergrenze erreicht: mehr zahlen Sie dieses Jahr nicht (ohne Prämie).", whatIfNote:"Nur Kosten, ohne Prämien, deshalb keine Empfehlung. Prämien vergleichen: priminfo.admin.ch", placeholder:"Nachricht", kidsMode:"Kindermodus 🐧", kidsHint:"Einfache Wörter und verspielte Pinguine, für Kinder und Teens", helloKids:"Hallo{name}! Ich bin **Claris** 🐧 Ich erkläre dir ganz einfach, wie Krankenversicherung funktioniert. Frag mich einfach!", hiKids:{claris:"Hallo{name}! Ich bin Claris. Ich bin da, damit du dich gut fühlst. Frag mich alles zur Krankenversicherung, ich erkläre es dir ganz einfach!", claus:"Hoi{name}! Ich bin Claus. Ich bin da, damit du dich gut fühlst. Frag mich, ich erkläre dir alles ganz einfach!"}, mic:"Gedrückt halten zum Sprechen, tippen für freihändig", send:"Senden", recDel:"Aufnahme löschen", recSend:"Aufnahme senden", slideCancel:"‹ Zum Abbrechen wischen", lockUp:"Nach oben: freihändig", locked:"Ich höre zu. Tippen Sie auf Senden, wenn Sie fertig sind.", recShort:"Zum Sprechen gedrückt halten, oder kurz tippen für freihändig.", recGone:"Aufnahme gelöscht.", soundOn:"Ton an: Antworten werden vorgelesen", soundOff:"Ton aus: nur Text", pickSay:"Mit wem möchten Sie sprechen? Tippen Sie auf Claris für eine weibliche Stimme oder auf Claus für eine männliche Stimme.", callHow:"Tippen Sie auf den blauen Knopf und stellen Sie Ihre Frage. Wenn Sie eine Pause machen, antworte ich.",
         human:"Mit einer Person sprechen", powered:"Antworten von Apertus v1.5 · können Fehler enthalten",
         hello:"Grüezi, ich bin **Claris**! Ich erkläre Ihnen, wie Franchise und Selbstbehalt funktionieren, auch an einem Rechenbeispiel. Sie können sprechen (auch Mundart) oder tippen.",
         chips:["Was ist der Unterschied zwischen Franchise und Selbstbehalt?","Meine Franchise ist 300 Franken, die Rechnung 1000 Franken. Was zahle ich?","Ich habe eine Rechnung bekommen. Muss ich die selber bezahlen?","Welche Franchise soll ich wählen?"],
@@ -496,7 +516,7 @@ const TXT = {
         external:"Spracherkennung über einen externen Dienst (ElevenLabs).", local:"Spracherkennung lokal (Whisper).", offline:"Demo-Modus ohne Sprachmodell: Antworten zeigen nur Berechnung und Quellen." },
   fr: { title:"Claris", subtitle:"Votre pingouin pour franchise et quote-part", newChat:"Nouvelle conversation", close:"Fermer",
         notice:"Infos générales avec sources, pas de conseil. Pas de données personnelles, rien n'est enregistré.",
-        placeholder:"Message", kidsMode:"Mode enfant 🐧", kidsHint:"Des mots simples et des pingouins rigolos, pour enfants et ados", helloKids:"Salut{name} ! Je suis **Claris** 🐧 Je t'explique très simplement comment marche l'assurance-maladie. Demande-moi !", hiKids:{claris:"Salut{name} ! Je suis Claris. Je suis là pour que tu te sentes bien. Pose-moi tes questions sur l'assurance-maladie, je t'explique tout simplement !", claus:"Coucou{name} ! Moi c'est Claus. Je suis là pour que tu te sentes bien. Demande-moi, je t'explique tout simplement !"}, mic:"Maintenir pour parler, toucher pour mains libres", send:"Envoyer", recDel:"Supprimer l'enregistrement", recSend:"Envoyer l'enregistrement", slideCancel:"‹ Glisser pour annuler", lockUp:"Vers le haut : mains libres", locked:"Je vous écoute. Touchez Envoyer quand vous avez fini.", recShort:"Maintenez pour parler, ou touchez brièvement pour les mains libres.", recGone:"Enregistrement supprimé.", soundOn:"Son activé : les réponses sont lues", soundOff:"Son coupé : texte seulement", pickSay:"Avec qui voulez-vous parler ? Touchez Claris pour une voix féminine ou Claus pour une voix masculine.", callHow:"Touchez le bouton bleu et posez votre question. Quand vous faites une pause, je réponds.",
+        whatIf:"Et si … ?", whatIfOpen:"🎚️ Et si l'année coûtait plus ?", whatIfTitle:"Et si …", whatIfCosts:"Frais médicaux sur l'année", whatIfFr:"Franchise", whatIfYou:"Vous payez", whatIfIns:"Caisse", whatIfCap:"Plafond atteint : vous ne payez pas plus cette année (hors prime).", whatIfNote:"Seulement les frais, sans les primes, donc aucune recommandation. Comparer les primes : priminfo.admin.ch", placeholder:"Message", kidsMode:"Mode enfant 🐧", kidsHint:"Des mots simples et des pingouins rigolos, pour enfants et ados", helloKids:"Salut{name} ! Je suis **Claris** 🐧 Je t'explique très simplement comment marche l'assurance-maladie. Demande-moi !", hiKids:{claris:"Salut{name} ! Je suis Claris. Je suis là pour que tu te sentes bien. Pose-moi tes questions sur l'assurance-maladie, je t'explique tout simplement !", claus:"Coucou{name} ! Moi c'est Claus. Je suis là pour que tu te sentes bien. Demande-moi, je t'explique tout simplement !"}, mic:"Maintenir pour parler, toucher pour mains libres", send:"Envoyer", recDel:"Supprimer l'enregistrement", recSend:"Envoyer l'enregistrement", slideCancel:"‹ Glisser pour annuler", lockUp:"Vers le haut : mains libres", locked:"Je vous écoute. Touchez Envoyer quand vous avez fini.", recShort:"Maintenez pour parler, ou touchez brièvement pour les mains libres.", recGone:"Enregistrement supprimé.", soundOn:"Son activé : les réponses sont lues", soundOff:"Son coupé : texte seulement", pickSay:"Avec qui voulez-vous parler ? Touchez Claris pour une voix féminine ou Claus pour une voix masculine.", callHow:"Touchez le bouton bleu et posez votre question. Quand vous faites une pause, je réponds.",
         human:"Parler à une personne", powered:"Réponses d'Apertus v1.5 · peuvent contenir des erreurs",
         hello:"Bonjour, je suis **Claris** ! Je vous explique comment fonctionnent la franchise et la quote-part, aussi avec un exemple chiffré. Vous pouvez parler ou écrire.",
         chips:["Quelle est la différence entre franchise et quote-part ?","Ma franchise est de 300 francs, la facture de 1000 francs. Combien dois-je payer ?","J'ai reçu une facture. Dois-je tout payer moi-même ?","Quelle franchise dois-je choisir ?"],
@@ -514,7 +534,7 @@ const TXT = {
 };
 TXT.it = { title:"Claris", subtitle:"Il suo pinguino per franchigia e aliquota percentuale", newChat:"Nuova conversazione", close:"Chiudi",
         notice:"Informazioni generali con fonti, nessuna consulenza. Niente dati personali, nulla viene salvato.",
-        placeholder:"Messaggio", kidsMode:"Modalità bambini 🐧", kidsHint:"Parole semplici e pinguini giocosi, per bambini e ragazzi", helloKids:"Ciao{name}! Sono **Claris** 🐧 Ti spiego in modo semplicissimo come funziona l'assicurazione malattie. Chiedimi pure!", hiKids:{claris:"Ciao{name}! Sono Claris. Sono qui perché tu ti senta bene. Chiedimi tutto sull'assicurazione malattie, te lo spiego in modo semplice!", claus:"Ciao{name}! Sono Claus. Sono qui perché tu ti senta bene. Chiedimi pure, ti spiego tutto in modo semplice!"}, mic:"Tenga premuto per parlare, tocchi per mani libere", send:"Invia", recDel:"Elimina registrazione", recSend:"Invia registrazione", slideCancel:"‹ Scorra per annullare", lockUp:"In alto: mani libere", locked:"La ascolto. Tocchi Invia quando ha finito.", recShort:"Tenga premuto per parlare, o tocchi brevemente per le mani libere.", recGone:"Registrazione eliminata.", soundOn:"Audio attivo: le risposte vengono lette", soundOff:"Audio disattivato: solo testo", pickSay:"Con chi vuole parlare? Tocchi Claris per una voce femminile o Claus per una voce maschile.", callHow:"Tocchi il pulsante blu e faccia la sua domanda. Quando fa una pausa, rispondo.",
+        whatIf:"E se …?", whatIfOpen:"🎚️ E se l'anno costasse di più?", whatIfTitle:"E se …", whatIfCosts:"Spese mediche nell'anno", whatIfFr:"Franchigia", whatIfYou:"Lei paga", whatIfIns:"Cassa malati", whatIfCap:"Tetto raggiunto: quest'anno non paga di più (premio escluso).", whatIfNote:"Solo i costi, senza premi, quindi nessuna raccomandazione. Confrontare i premi: priminfo.admin.ch", placeholder:"Messaggio", kidsMode:"Modalità bambini 🐧", kidsHint:"Parole semplici e pinguini giocosi, per bambini e ragazzi", helloKids:"Ciao{name}! Sono **Claris** 🐧 Ti spiego in modo semplicissimo come funziona l'assicurazione malattie. Chiedimi pure!", hiKids:{claris:"Ciao{name}! Sono Claris. Sono qui perché tu ti senta bene. Chiedimi tutto sull'assicurazione malattie, te lo spiego in modo semplice!", claus:"Ciao{name}! Sono Claus. Sono qui perché tu ti senta bene. Chiedimi pure, ti spiego tutto in modo semplice!"}, mic:"Tenga premuto per parlare, tocchi per mani libere", send:"Invia", recDel:"Elimina registrazione", recSend:"Invia registrazione", slideCancel:"‹ Scorra per annullare", lockUp:"In alto: mani libere", locked:"La ascolto. Tocchi Invia quando ha finito.", recShort:"Tenga premuto per parlare, o tocchi brevemente per le mani libere.", recGone:"Registrazione eliminata.", soundOn:"Audio attivo: le risposte vengono lette", soundOff:"Audio disattivato: solo testo", pickSay:"Con chi vuole parlare? Tocchi Claris per una voce femminile o Claus per una voce maschile.", callHow:"Tocchi il pulsante blu e faccia la sua domanda. Quando fa una pausa, rispondo.",
         human:"Parlare con una persona", powered:"Risposte di Apertus v1.5 · possono contenere errori",
         hello:"Buongiorno, sono **Claris**! Le spiego come funzionano la franchigia e l'aliquota percentuale, anche con un esempio di calcolo. Può parlare o scrivere.",
         chips:["Qual è la differenza tra franchigia e aliquota percentuale?","La mia franchigia è di 300 franchi, la fattura di 1000 franchi. Quanto pago?","Ho ricevuto una fattura. Devo pagarla io?","Quale franchigia devo scegliere?"],
@@ -531,7 +551,7 @@ TXT.it = { title:"Claris", subtitle:"Il suo pinguino per franchigia e aliquota p
         external:"Riconoscimento vocale tramite un servizio esterno (ElevenLabs).", local:"Riconoscimento vocale locale (Whisper).", offline:"Modalità demo senza modello linguistico: solo calcolo e fonti." };
 TXT.en = { title:"Claris", subtitle:"Your penguin for Franchise & Selbstbehalt", newChat:"New conversation", close:"Close",
         notice:"General information with sources, no advice. Please don't share personal data; nothing is stored.",
-        placeholder:"Message", kidsMode:"Kid mode 🐧", kidsHint:"Simple words and playful penguins, for kids and teens", helloKids:"Hi{name}! I'm **Claris** 🐧 I'll explain how health insurance works, super simply. Just ask me!", hiKids:{claris:"Hi{name}! I'm Claris. I'm here to make sure you feel great. Ask me anything about health insurance, I'll keep it super simple!", claus:"Hey{name}! I'm Claus. I'm here to make sure you feel great. Ask me anything, I'll keep it super simple!"}, mic:"Hold to talk, tap for hands-free", send:"Send", recDel:"Delete recording", recSend:"Send recording", slideCancel:"‹ Slide to cancel", lockUp:"Slide up: hands-free", locked:"I'm listening. Tap send when you're done.", recShort:"Hold to talk, or tap once for hands-free.", recGone:"Recording deleted.", soundOn:"Sound on: answers are read aloud", soundOff:"Sound off: text only", pickSay:"Who would you like to talk to? Tap Claris for a female voice or Claus for a male voice.", callHow:"Tap the blue button and ask your question. When you pause, I answer.",
+        whatIf:"What if …?", whatIfOpen:"🎚️ What if the year costs more?", whatIfTitle:"What if …", whatIfCosts:"Medical costs over the whole year", whatIfFr:"Deductible", whatIfYou:"You pay", whatIfIns:"Insurer", whatIfCap:"Cap reached: you pay no more this year (premium not included).", whatIfNote:"Costs only, without premiums, so no recommendation. Compare premiums: priminfo.admin.ch", placeholder:"Message", kidsMode:"Kid mode 🐧", kidsHint:"Simple words and playful penguins, for kids and teens", helloKids:"Hi{name}! I'm **Claris** 🐧 I'll explain how health insurance works, super simply. Just ask me!", hiKids:{claris:"Hi{name}! I'm Claris. I'm here to make sure you feel great. Ask me anything about health insurance, I'll keep it super simple!", claus:"Hey{name}! I'm Claus. I'm here to make sure you feel great. Ask me anything, I'll keep it super simple!"}, mic:"Hold to talk, tap for hands-free", send:"Send", recDel:"Delete recording", recSend:"Send recording", slideCancel:"‹ Slide to cancel", lockUp:"Slide up: hands-free", locked:"I'm listening. Tap send when you're done.", recShort:"Hold to talk, or tap once for hands-free.", recGone:"Recording deleted.", soundOn:"Sound on: answers are read aloud", soundOff:"Sound off: text only", pickSay:"Who would you like to talk to? Tap Claris for a female voice or Claus for a male voice.", callHow:"Tap the blue button and ask your question. When you pause, I answer.",
         human:"Talk to a person", powered:"Answers by Apertus v1.5 · may contain mistakes",
         hello:"Hi, I'm **Claris**! I explain how the deductible and the co-payment work, with a worked example if you like. You can speak or type.",
         chips:["What is the difference between Franchise and Selbstbehalt?","My Franchise is 300 francs and the bill is 1000 francs. How much do I pay?","I got a bill. Do I have to pay it myself?","Which Franchise should I choose?"],
@@ -793,6 +813,49 @@ function runCoins(box, c) {
     }
   });
 }
+const FRS = { adult: [300, 500, 1000, 1500, 2000, 2500], child: [0, 100, 200, 300, 400, 500, 600] };
+// What-if card. Every number comes from the server's calculator (/api/whatif); this only draws it.
+function whatIf(franchise, person, cost) {
+  person = person === "child" ? "child" : "adult";
+  const frs = FRS[person];
+  if (!frs.includes(franchise)) franchise = frs[0];
+  const el = document.createElement("div"); el.className = "wi";
+  el.innerHTML = `<h4>${esc(T.whatIfTitle)}</h4>
+    <div class="lab"><span>${esc(T.whatIfFr)}</span></div>
+    <div class="frs">${frs.map(f => `<button type="button" data-f="${f}" aria-pressed="${f === franchise}">CHF ${f}</button>`).join("")}</div>
+    <div class="lab"><span>${esc(T.whatIfCosts)}</span><b class="v"></b></div>
+    <input type="range" min="0" max="10000" step="100" value="${Math.round(cost || 1000)}" aria-label="${esc(T.whatIfCosts)}">
+    <div class="bar"><span style="background:var(--franchise)"></span><span style="background:var(--sb)"></span><span style="background:var(--insurer)"></span></div>
+    <div class="out"><div>${esc(T.whatIfYou)}<b class="you"></b></div><div>${esc(T.whatIfIns)}<b class="ins"></b></div></div>
+    <div class="cap" aria-live="polite"></div><div class="note">${esc(T.whatIfNote)}</div>`;
+  const range = el.querySelector("input"), parts = el.querySelectorAll(".bar span");
+  let f = franchise, seq = 0, timer = 0;
+  async function update() {
+    const cost = +range.value, my = ++seq;
+    el.querySelector(".v").textContent = "CHF " + chf(cost);
+    try {
+      const r = await fetch(`/api/whatif?cost=${cost}&franchise=${f}&person=${person}`);
+      const j = await r.json();
+      if (my !== seq || !r.ok) return;
+      const tot = cost || 1, w = x => (100 * x / tot).toFixed(2) + "%";
+      parts[0].style.width = w(j.franchise_part); parts[1].style.width = w(j.selbstbehalt_part); parts[2].style.width = w(j.insurer_total);
+      el.querySelector(".you").textContent = "CHF " + chf(j.patient_total);
+      el.querySelector(".ins").textContent = "CHF " + chf(j.insurer_total);
+      el.querySelector(".cap").textContent = cost > 0 && j.selbstbehalt_part >= j.cap ? "✓ " + T.whatIfCap : "";
+    } catch (e) { console.warn("whatif", e); }
+  }
+  range.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 40); });
+  el.querySelectorAll(".frs button").forEach(b => b.addEventListener("click", () => {
+    f = +b.dataset.f; el.querySelectorAll(".frs button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); update();
+  }));
+  update();
+  return el;
+}
+function openWhatIf(after, franchise, cost) {
+  const box = whatIf(franchise, sessionStorage.getItem("claris-person"), cost);
+  if (after) after.replaceWith(box); else { const b = bubble("bot", ""); b.appendChild(box); }
+  scroll();
+}
 function calcBlock(c) {
   const total = c.bill || 1, w = x => (100 * x / total).toFixed(2) + "%";
   return `<div class="calc" role="img" aria-label="${esc(T.youPay)} CHF ${chf(c.patient_total)}">${coinStage(c)}
@@ -879,6 +942,11 @@ async function ask(text, voice = false) {
       const slot = b.querySelector(".calc-slot");
       if (slot && card) slot.replaceWith(card);
       else if (slot) { slot.outerHTML = calcBlock(meta.calc); runCoins(b.querySelector(".coins"), meta.calc); }
+      if (meta && meta.calc && !b.querySelector(".wi")) {
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "wiopen"; btn.textContent = T.whatIfOpen;
+        btn.onclick = () => openWhatIf(btn, meta.calc.franchise, meta.calc.bill);
+        b.querySelector(".calc").after(btn);
+      }
       scroll();
     };
     for (;;) {
@@ -1294,6 +1362,7 @@ const ar = $("autoread");
 ar.addEventListener("click", () => setSound(!autoRead));
 // The menu switch is the same setting as "For a child (0–18)" on the welcome card (child caps + kid mode),
 // so a switch starts a new conversation, as changing it on the card does.
+$("whatIfItem").addEventListener("click", () => { closeMenu(); openWhatIf(null, sessionStorage.getItem("claris-person") === "child" ? 0 : 300, 1000); });
 $("kidsItem").addEventListener("click", () => { setKids(!kids); closeMenu(); reset(); if (penguin) penguin.wave(); });
 setKids(kids);
 $("sound").addEventListener("click", () => setSound(!autoRead));

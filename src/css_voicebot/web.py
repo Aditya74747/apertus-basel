@@ -378,6 +378,21 @@ def create_app():
         finally:
             os.unlink(tmp)  # never keep recordings
 
+    @app.get("/api/whatif")
+    def whatif(cost: float = 0, franchise: float = 300, person: str = "adult"):
+        """What-if year slider: the split of a year's medical costs, computed by calculator.py (no LLM, nothing
+        stored). Costs only: premiums are not part of it, so it never says which franchise is better."""
+        from .calculator import split_bill
+
+        person = "child" if person == "child" else "adult"
+        allowed = (0, 100, 200, 300, 400, 500, 600) if person == "child" else (300, 500, 1000, 1500, 2000, 2500)
+        if franchise not in allowed or not 0 <= cost <= 100000:
+            return JSONResponse({"error": "invalid"}, status_code=400)
+        c = split_bill(cost, franchise, person=person)
+        return {"cost": cost, "franchise": franchise, "person": person, "patient_total": c.patient_total,
+                "insurer_total": c.insurer_total, "franchise_part": c.franchise_part,
+                "selbstbehalt_part": c.selbstbehalt_part, "cap": c.cap}
+
     @app.post("/api/speak")
     async def speak(body: SpeakIn):
         from starlette.concurrency import run_in_threadpool

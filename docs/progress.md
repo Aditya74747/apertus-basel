@@ -531,3 +531,9 @@ when CUDA DLLs are missing.
   lists, WZW), the flu jab for risk groups, and why premiums rise.
 - Merged team main (Aditya: answer language only from an explicit pick, voice eval, `_neutral`) into yu; the
   widget passes the visitor's pick, so Jiaqi's rule still holds there. Tests 302 passed, intents 10/10.
+
+### 2026-12-05 · Jiaqi + Claude · What-if year slider (Jiaqi's pick)
+- Under every calculation ("🎚️ What if the year costs more?") and in the menu: pick the franchise (adult
+  300–2500, child 0–600), drag the year's medical costs 0–10'000, and the split updates live, with a
+  "cap reached" note. Numbers from `calculator.py` via `GET /api/whatif` (no LLM, nothing stored). Costs only,
+  no premiums, so it shows how the rules work and never which franchise is better (no recommendation).
