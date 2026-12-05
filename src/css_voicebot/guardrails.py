@@ -59,7 +59,8 @@ ACUTE = re.compile(  # acute danger: always the emergency answer, even if costs 
     r"dolore al petto|infarto|ictus|non respira|svenut|emorragia|shock anafilattico|"
     r"chest pain|heart attack|stroke|can.?t breathe|unconscious|severe bleeding"
 )
-EMERGENCY_WORD = re.compile(r"notfall|notarzt|urgence|urgent|emergenza|emergency")  # alone: only without cost cues
+# "Notfallapotheke" / "pharmacie de garde" is a search for an open pharmacy, not an emergency (2026-12-05).
+EMERGENCY_WORD = re.compile(r"notfall(?!apothek)|notarzt|urgence|urgent|emergenza|emergency(?! pharmac)")  # alone: only without cost cues
 POISON = re.compile(
     r"vergift|giftig|uberdosis|zu viele (tabletten|medikamente|pillen)|"
     r"(putzmittel|reiniger|chemikalie|gift|tabletten|medikamente)\w* .{0,30}(getrunken|geschluckt|verschluckt|gegessen)|"

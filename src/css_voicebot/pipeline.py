@@ -66,7 +66,9 @@ INTENT_RULES["related"] = (
     "Browser bleibt und dass du keinen Zugriff auf Kundendaten, Konten oder Akten hast (nicht behaupten, du "
     "kennst den Namen nicht). Wohlbefinden: ermutige; bei anhaltender Belastung "
     "Hausärztin/Hausarzt oder Die Dargebotene Hand (Telefon 143). Gesundheitswesen: nur allgemeine Wege "
-    "(Hausarzt, Apotheke, Telemedizin, Notfall 144), keine Diagnose. Biete am Ende an, bei Franchise, "
+    "(Hausarzt, Apotheke, Telemedizin, Notfall 144), keine Diagnose. Offene Apotheke am Wochenende "
+    "(Notfallapotheke): sie ist an jeder Apotheke ausgeschrieben, die medizinische Beratung von CSS hilft rund um die "
+    "Uhr; keine Adressen oder Nummern erfinden. Biete am Ende an, bei Franchise, "
     "Selbstbehalt oder Prämien zu helfen."
 )
 
@@ -103,7 +105,14 @@ KEY_FACTS = (
     "Ausländische Studierende mit gleichwertiger Versicherung können sich beim Kanton befreien lassen. Wer pro "
     "Woche mindestens 8 Stunden bei einem Arbeitgeber arbeitet, ist dort gegen Unfall versichert und kann die "
     "Unfalldeckung der Krankenkasse weglassen. STUDIERENDE ab 19 Jahren sind Erwachsene: normale Franchise "
-    "(mindestens CHF 300) und Selbstbehalt bis CHF 700; die Werte für Kinder gelten nur bis 18. Nutze diese Fakten nur, soweit sie die Frage betreffen."
+    "(mindestens CHF 300) und Selbstbehalt bis CHF 700; die Werte für Kinder gelten nur bis 18. UNFALL: Wer angestellt ist (mindestens 8 Stunden pro Woche), ist über den Arbeitgeber "
+    "gegen Unfall versichert, dort ohne Franchise und Selbstbehalt; alle anderen sind über die Krankenkasse versichert, "
+    "dann gelten Franchise und Selbstbehalt wie bei Krankheit. LEISTUNGEN: Die Grundversicherung zahlt nur, was auf "
+    "den offiziellen Listen steht und wirksam, zweckmässig und wirtschaftlich ist (nicht «alles medizinisch Nötige»). "
+    "Die Grippeimpfung zahlt sie für Personen mit erhöhtem Komplikationsrisiko, mit Franchise und Selbstbehalt. "
+    "PRÄMIENANSTIEG: Die Prämien steigen, weil die Gesundheitskosten steigen (mehr Behandlungen, ältere "
+    "Bevölkerung, neue Medikamente und Therapien); die Prämien müssen die Kosten im Kanton decken. "
+    "Nutze diese Fakten nur, soweit sie die Frage betreffen."
 )
 
 # How the answer should sound: a conversation, not an encyclopedia entry. Read aloud by the web assistant.

@@ -523,3 +523,11 @@ when CUDA DLLs are missing.
 - When the picked language differs from the question's, the prompt says to translate fully (`TRANSLATE`); a
   French question with German picked had been answered in mixed dialect/French.
 - Tests 300 passed, intents 10/10; live official 10/10, languages 10/10, attacks 13/13.
+
+### 2026-12-05 · Jiaqi + Claude · Swiss German health questions
+- Seven typed Swiss German health questions on Jiaqi's Mac: all in standard German, none wrongly refused; the
+  child-with-fever answer was exactly right. Fixed: "Notfallapotheke" is no longer treated as an emergency;
+  `KEY_FACTS` now cover accidents (employer insurance vs. health insurer), what basic insurance pays (official
+  lists, WZW), the flu jab for risk groups, and why premiums rise.
+- Merged team main (Aditya: answer language only from an explicit pick, voice eval, `_neutral`) into yu; the
+  widget passes the visitor's pick, so Jiaqi's rule still holds there. Tests 302 passed, intents 10/10.
