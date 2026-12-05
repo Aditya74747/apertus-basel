@@ -84,6 +84,13 @@ what is still open.** Keep it short; details belong in commits and in `docs/arch
 
 - The first-run card ("Salut, je suis Claus") covers the panel header, so the existing × was unreachable. The greeting now has its own × at the top right; in the portal widget it closes the panel, on the standalone page it leaves the greeting. The control stays fixed while the form scrolls.
 
+## 2026-12-05: Aditya, with Claude Code: Docker image for Swiss hosting (Infomaniak Jelastic) (branch `aditya/docker-jelastic`)
+
+- **Decision (Aditya):** host on Infomaniak Jelastic Cloud (Switzerland) instead of Hugging Face, because the organisers want the RAG data protected. ElevenLabs (US) for speech-to-text stays; Apertus via Keera (CSCS).
+- `Dockerfile`, `.dockerignore`, `docker-compose.yml`, guide in [deploy-jelastic.md](deploy-jelastic.md). One image (Gradio app by default, `APP=web` for the widget on branches that have it), no keys inside, non-root, healthcheck; raw scraper data, audio and `.env` excluded.
+- **Measured (local Docker, built from a clean checkout):** 30 simultaneous users, each with its own numbers (every fifth with a bill photo): 30/30 own correct answers, ~600 MB RAM. With a simulated 6 s Apertus, slowest of 30 simultaneous answers: 52 s at 4 parallel answers, 27 s at 8, 18 s at 16 → image default `DEMO_CONCURRENCY=16`.
+- **Open:** the Keera key is rejected since 2026-12-05 (403 "invalid API key"); live answers and the gateway's rate limit are untested until a new key arrives. Delete or privatise the HF Space once Jelastic runs (it exposes `chunks.core.jsonl`).
+
 ## 2026-12-04 (night, later): Aditya, with Claude Code: photos back, "not from CSS" note, dark-mode contrast
 
 - **Decision (Aditya): photos re-enabled** ("📷 Foto einer Rechnung" in the chat tools, camera or gallery). Safeguards: local OCR (RapidOCR), redaction before the model, nothing stored, notice to prefer sample bills. Type detected by content; scanned PDFs OCR'd. Tilted/blurred bill photo verified to the centime in tests.
